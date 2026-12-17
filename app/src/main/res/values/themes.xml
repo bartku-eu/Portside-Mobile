@@ -6,4 +6,10 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <style name="Theme.Portside.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/portside_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/portside_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.Portside</item>
+    </style>
 </resources>

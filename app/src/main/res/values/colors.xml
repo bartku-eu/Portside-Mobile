@@ -2,4 +2,5 @@
 <resources>
     <color name="ic_launcher_background">#EAF6FF</color>
     <color name="portside_window_background">#0F172A</color>
+    <color name="portside_splash_background">#F8FAFC</color>
 </resources>

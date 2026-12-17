@@ -13,6 +13,7 @@
 Zaimplementowany zakres:
 
 - fundament Gradle i pięć modułów aplikacji (`:app`, `:data`, `:ssh`, `:terminal-emulator`, `:terminal-view`);
+- **ikona aplikacji i splash screen** według trybu systemowego: jasne/ciemne tło ikony z delikatnym gradientem oraz splash screen z samym logo (bez tła), przeskalowanym z zapasem, aby nie zostało przycięte;
 - Material 3 z motywami ciemnym, jasnym i systemowym, polską i angielską lokalizacją oraz ikoną z dostarczonych zasobów marki;
 - nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, z Ustawieniami na dole szuflady; łagodne przejścia fade dopasowane do nawigacji;
 - Room v3 (migracje 1→2 i 2→3) dla hostów, snippetów i zaufanych kluczy hostów (Known Hosts), DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
