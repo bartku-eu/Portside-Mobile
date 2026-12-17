@@ -30,6 +30,7 @@ class SshConnectorTest {
                     port = server.port,
                     username = "tester",
                     auth = SshAuth.Password("secret"),
+                    hostKeyVerifier = SshHostKeyVerifier { _, _, _ -> true },
                 ),
                 columns = 80,
                 rows = 24,

@@ -2,6 +2,8 @@ package com.bartku.portsidemobile
 
 import android.app.Application
 import android.content.Context
+import com.bartku.portsidemobile.backup.BackupManager
+import com.bartku.portsidemobile.backup.PortsideBackupManager
 import com.bartku.portsidemobile.data.db.PortsideDatabase
 import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.repository.RoomHostRepository
@@ -11,9 +13,13 @@ import com.bartku.portsidemobile.data.secrets.KeystoreSecretStore
 import com.bartku.portsidemobile.data.secrets.SecretStore
 import com.bartku.portsidemobile.data.settings.DataStoreSettingsRepository
 import com.bartku.portsidemobile.data.settings.SettingsRepository
+import com.bartku.portsidemobile.security.HostKeyPromptCoordinator
+import com.bartku.portsidemobile.security.RoomKnownHostsStore
+import com.bartku.portsidemobile.ssh.KnownHostsVerifier
 import com.bartku.portsidemobile.ssh.NetworkProbe
 import com.bartku.portsidemobile.ssh.RemoteCommandExecutor
 import com.bartku.portsidemobile.ssh.SshCrypto
+import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
 import com.bartku.portsidemobile.ssh.SshRemoteCommandExecutor
 import com.bartku.portsidemobile.ssh.TcpHostProbe
 import com.bartku.portsidemobile.ssh.WakeOnLanGateway
@@ -37,8 +43,12 @@ class AppContainer(context: Context) {
 
     val hostRepository: HostRepository = RoomHostRepository(database.hostDao(), secretStore)
     val snippetRepository: SnippetRepository = RoomSnippetRepository(database.snippetDao())
+    val backupManager: BackupManager = PortsideBackupManager(hostRepository, snippetRepository, secretStore)
     val generatedKeyManager: GeneratedKeyManager = GeneratedKeyManager(context, secretStore)
     val settingsRepository: SettingsRepository = DataStoreSettingsRepository(context)
+    val knownHostsStore: RoomKnownHostsStore = RoomKnownHostsStore(database.knownHostDao())
+    val hostKeyPromptCoordinator: HostKeyPromptCoordinator = HostKeyPromptCoordinator()
+    val hostKeyVerifier: SshHostKeyVerifier = KnownHostsVerifier(knownHostsStore, hostKeyPromptCoordinator)
     val networkProbe: NetworkProbe = TcpHostProbe()
     val wakeOnLanGateway: WakeOnLanGateway = WakeOnLanSender()
     private val remoteCommandExecutor: RemoteCommandExecutor = SshRemoteCommandExecutor()
@@ -47,10 +57,12 @@ class AppContainer(context: Context) {
         secretStore = secretStore,
         directWakeOnLan = wakeOnLanGateway,
         commandExecutor = remoteCommandExecutor,
+        hostKeyVerifier = hostKeyVerifier,
     )
     val terminalSessionManager: TerminalSessionManager = TerminalSessionManager(
         context = context,
         hostRepository = hostRepository,
         secretStore = secretStore,
+        hostKeyVerifier = hostKeyVerifier,
     )
 }

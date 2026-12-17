@@ -14,6 +14,7 @@ import com.bartku.portsidemobile.data.secrets.SecretStore
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import com.bartku.portsidemobile.ssh.SftpSession
 import com.bartku.portsidemobile.ssh.SshAuth
+import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
 import com.bartku.portsidemobile.ssh.SshSessionOptions
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,7 @@ data class FilesUiState(
 class FilesViewModel(
     private val hostRepository: HostRepository,
     private val secretStore: SecretStore,
+    private val hostKeyVerifier: SshHostKeyVerifier,
 ) : ViewModel() {
     val hosts: StateFlow<List<Host>> = hostRepository.observeHosts().stateIn(
         scope = viewModelScope,
@@ -313,6 +315,7 @@ class FilesViewModel(
                 AuthType.PASSWORD -> SshAuth.Password(secret)
                 AuthType.PRIVATE_KEY -> SshAuth.PrivateKey(secret)
             },
+            hostKeyVerifier = hostKeyVerifier,
         )
     }
 
@@ -320,8 +323,9 @@ class FilesViewModel(
         fun factory(
             hostRepository: HostRepository,
             secretStore: SecretStore,
+            hostKeyVerifier: SshHostKeyVerifier,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { FilesViewModel(hostRepository, secretStore) }
+            initializer { FilesViewModel(hostRepository, secretStore, hostKeyVerifier) }
         }
     }
 }

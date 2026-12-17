@@ -338,7 +338,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Beta (etapy 3 i 4 są rozwijane jako Beta; zmiana na RC wymaga zgody właściciela po testach)
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261217045` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261217052` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)
@@ -361,7 +361,7 @@ Brak pliku `mockup_3views.jpg` — właściciel zdecydował o pominięciu mock-u
 | 1 | Pre-Alpha | Szkielet aplikacji, Room, Dashboard i status TCP | Lista hostów, dodawanie/edycja, sprawdzanie Online/Offline, WoL UDP broadcast | Hosty zapisują się lokalnie, status aktualizuje się poprawnie, WoL budzi maszynę w LAN |
 | 2 | Alpha | Terminal SSH + Extra Keys + ForegroundService | Moduły Termuxa, wiele równoległych sesji SSH, menedżer sesji w stylu task managera, pasek klawiszy `CTRL`/`ESC`/`TAB`/strzałki, zmiana rozmiaru czcionki, bezpieczne wklejanie | Stabilna sesja SSH, działający `htop` i `vim`, sesja nie pada po zablokowaniu ekranu, można dodać drugą sesję i przełączać się między hostami |
 | 3 | Beta | WoL Relay, Snippety, SFTP, akcje zasilania | Akcje `sleep`/`poweroff`/`reboot`, przeglądarka SFTP + edytor, snippety | Pełna funkcjonalność z punktu 3.2 |
-| 4 | RC | Bezpieczeństwo, Backup JSON, polerowanie UI | Known Hosts, generator kluczy Ed25519, biometria, eksport/import JSON | Brak krytycznych błędów, testy na docelowym telefonie |
+| 4 | Beta → RC | Bezpieczeństwo, Backup JSON, polerowanie UI | Known Hosts, generator kluczy Ed25519, biometria, eksport/import JSON — wdrożone w fazie Beta `261217052`; zmiana na RC po testach właściciela | Brak krytycznych błędów, testy na docelowym telefonie |
 | 5 | RTM | Finalne wydanie | Podpisane APK release + dokumentacja | Zatwierdzenie przez właściciela |
 
 ## 15. Acceptance criteria
@@ -400,7 +400,7 @@ Brak pliku `mockup_3views.jpg` — właściciel zdecydował o pominięciu mock-u
 | `targetSdk` | decision | Zgodność z bieżącym baseline Androida | `targetSdk 36`, `compileSdk 37`, `minSdk 26` | Zatwierdzone |
 | Brak mock-upu | decision | Brak referencji graficznej | UI oparte na specyfikacji, `Design.md` i logo Portside | Zatwierdzone: pominąć mock-up |
 | Powiadomienie sesji | decision | Widoczność usługi pierwszoplanowej | Ciche, stałe powiadomienie tylko przy aktywnych sesjach, liczba sesji i „Rozłącz wszystkie” | Zatwierdzone |
-| Weryfikacja klucza hosta w Alpha | risk | Pierwsze połączenie akceptuje klucz hosta bez potwierdzenia (`PromiscuousVerifier`) | Known Hosts i dialog pierwszego połączenia są zaplanowane na etap 4 (RC); do tego czasu funkcja jest oznaczona jako niezabezpieczona przed MITM | Do wdrożenia w RC |
+| Weryfikacja klucza hosta | resolved | `PromiscuousVerifier` usunięty; pierwsze połączenie wymaga potwierdzenia odcisku SHA256, zmiana klucza pokazuje ostrzeżenie | Zaimplementowano Known Hosts (Room v3, migracja 2→3) wspólne dla terminala, SFTP, Relay i akcji zasilania; testy na telefonie po stronie właściciela | Wdrożone w Beta `261217052` |
 | Terminal w Alpha | scope | Jedna aktywna sesja SSH | Wielosesyjne zakładki są zaplanowane na etap 3 (Beta); w Alpha działa jedna sesja z możliwością ponownego połączenia | Zgodne z planem |
 | Nawigacja główna | decision | Miejsce na treść na telefonie | Szuflada otwierana hamburgerem zamiast dolnego paska; hamburger zastępuje logo w top barze | Zatwierdzone |
 | Dodawanie hosta | decision | Dostępność akcji na Dashboardzie | FAB `+` w prawym dolnym rogu, widoczny także przy pustej liście i braku wyników | Zatwierdzone |

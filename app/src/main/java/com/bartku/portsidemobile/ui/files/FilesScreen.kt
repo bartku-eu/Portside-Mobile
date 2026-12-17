@@ -81,7 +81,11 @@ fun FilesRoute(
     onBackToDashboard: () -> Unit,
 ) {
     val viewModel: FilesViewModel = viewModel(
-        factory = FilesViewModel.factory(container.hostRepository, container.secretStore),
+        factory = FilesViewModel.factory(
+            container.hostRepository,
+            container.secretStore,
+            container.hostKeyVerifier,
+        ),
     )
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()

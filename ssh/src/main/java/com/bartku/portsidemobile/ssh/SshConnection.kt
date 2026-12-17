@@ -4,7 +4,6 @@ import java.io.Closeable
 import java.io.InputStream
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.connection.channel.direct.Session
-import net.schmizz.sshj.transport.verification.PromiscuousVerifier
 
 sealed interface SshAuth {
     data class Password(val password: String) : SshAuth
@@ -17,6 +16,7 @@ data class SshSessionOptions(
     val username: String,
     val auth: SshAuth,
     val fallbackAddress: String? = null,
+    val hostKeyVerifier: SshHostKeyVerifier? = null,
 )
 
 /**
@@ -49,10 +49,6 @@ class SshConnection(
 }
 
 object SshConnector {
-    /**
-     * Host-key verification is intentionally permissive in the Alpha terminal stage.
-     * Known-hosts verification and first-use confirmation arrive in the RC security stage.
-     */
     fun connect(
         options: SshSessionOptions,
         columns: Int,
@@ -73,7 +69,7 @@ object SshConnector {
         for (address in candidates) {
             val client = SSHClient()
             client.connectTimeout = 10_000
-            client.addHostKeyVerifier(PromiscuousVerifier())
+            client.installHostKeyVerifier(options.hostKeyVerifier)
             try {
                 client.connect(address, options.port)
                 when (val auth = options.auth) {
@@ -91,6 +87,7 @@ object SshConnector {
                 }
                 return SshConnection(client, session, shell)
             } catch (error: Exception) {
+                error.findHostKeyRejection()?.let { throw it }
                 lastError = error
                 runCatching { client.close() }
             }

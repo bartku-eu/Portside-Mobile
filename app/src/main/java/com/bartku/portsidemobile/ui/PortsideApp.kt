@@ -50,6 +50,7 @@ import androidx.navigation.navArgument
 import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.settings.AppSettings
+import com.bartku.portsidemobile.ui.components.HostKeyDialog
 import com.bartku.portsidemobile.ui.components.PortsideLogo
 import com.bartku.portsidemobile.ui.dashboard.DashboardRoute
 import com.bartku.portsidemobile.ui.files.FilesRoute
@@ -84,6 +85,8 @@ fun PortsideApp(
     val currentBaseRoute = currentRoute?.substringBefore('?')
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val generatedPublicKey by settingsViewModel.generatedPublicKey.collectAsStateWithLifecycle()
+    val knownHosts by settingsViewModel.knownHosts.collectAsStateWithLifecycle()
+    val pendingHostKey by container.hostKeyPromptCoordinator.pending.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val isTopLevelDestination = currentBaseRoute == null || topLevelDestinations.any { it.route == currentBaseRoute }
     val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
@@ -163,10 +166,14 @@ fun PortsideApp(
                     onRefreshIntervalChange = settingsViewModel::setRefreshInterval,
                     onTerminalFontSizeChange = settingsViewModel::setTerminalFontSize,
                     onOpenDrawer = openDrawer,
+                    onBiometricLockChange = settingsViewModel::setBiometricLockEnabled,
                     generatedPublicKey = generatedPublicKey,
                     onGenerateKey = settingsViewModel::generateEd25519Key,
                     onCopyPublicKey = settingsViewModel::currentPublicKey,
                     onCopyPrivateKey = settingsViewModel::currentPrivateKey,
+                    knownHosts = knownHosts,
+                    onRemoveKnownHost = settingsViewModel::removeKnownHost,
+                    backupManager = container.backupManager,
                 )
             }
             composable(
@@ -187,6 +194,13 @@ fun PortsideApp(
                 )
             }
         }
+    }
+
+    pendingHostKey?.let { challenge ->
+        HostKeyDialog(
+            challenge = challenge,
+            onDecision = { trust -> container.hostKeyPromptCoordinator.respond(trust) },
+        )
     }
 }
 

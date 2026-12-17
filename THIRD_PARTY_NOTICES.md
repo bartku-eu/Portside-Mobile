@@ -8,6 +8,7 @@ Portside Mobile korzysta z poniższych bibliotek open source. Pełne teksty lice
 | SSHJ | Klient SSH/SFTP | Apache License 2.0 | https://github.com/hierynomus/sshj |
 | Bouncy Castle (`bcprov`, `bcpkix`) | Obsługa kryptografii i kluczy SSH | Bouncy Castle Licence (MIT-style) | https://www.bouncycastle.org/licence.html |
 | Apache MINA SSHD | Wyłącznie testy integracyjne na JVM | Apache License 2.0 | https://mina.apache.org/sshd-project/ |
+| AndroidX Biometric | Blokada biometryczna aplikacji (`BiometricPrompt`) | Apache License 2.0 | https://developer.android.com/jetpack/androidx/releases/biometric |
 
 Informacje dodatkowe:
 

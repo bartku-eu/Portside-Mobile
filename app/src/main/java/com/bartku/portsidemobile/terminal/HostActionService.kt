@@ -6,6 +6,7 @@ import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.secrets.SecretStore
 import com.bartku.portsidemobile.ssh.RemoteCommandExecutor
 import com.bartku.portsidemobile.ssh.SshAuth
+import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
 import com.bartku.portsidemobile.ssh.SshSessionOptions
 import com.bartku.portsidemobile.ssh.WakeOnLanGateway
 
@@ -25,6 +26,7 @@ class HostActionService(
     private val secretStore: SecretStore,
     private val directWakeOnLan: WakeOnLanGateway,
     private val commandExecutor: RemoteCommandExecutor,
+    private val hostKeyVerifier: SshHostKeyVerifier,
 ) {
     suspend fun wake(host: Host): HostActionResult {
         if (!host.wolEnabled) return HostActionResult.Failure("Wake-on-LAN jest wyłączone dla tego hosta.")
@@ -82,6 +84,7 @@ class HostActionService(
                 AuthType.PASSWORD -> SshAuth.Password(secret)
                 AuthType.PRIVATE_KEY -> SshAuth.PrivateKey(secret)
             },
+            hostKeyVerifier = hostKeyVerifier,
         )
     }
 }

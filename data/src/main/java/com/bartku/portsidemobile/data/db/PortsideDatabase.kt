@@ -8,13 +8,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [HostEntity::class, SnippetEntity::class],
-    version = 2,
+    entities = [HostEntity::class, SnippetEntity::class, KnownHostEntity::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class PortsideDatabase : RoomDatabase() {
     abstract fun hostDao(): HostDao
     abstract fun snippetDao(): SnippetDao
+    abstract fun knownHostDao(): KnownHostDao
 
     companion object {
         private const val DATABASE_NAME = "portside.db"
@@ -37,13 +38,29 @@ abstract class PortsideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS known_hosts (" +
+                        "host TEXT NOT NULL, " +
+                        "port INTEGER NOT NULL, " +
+                        "algorithm TEXT NOT NULL, " +
+                        "fingerprint TEXT NOT NULL, " +
+                        "publicKey TEXT NOT NULL, " +
+                        "addedAt INTEGER NOT NULL, " +
+                        "PRIMARY KEY(host, port)" +
+                        ")",
+                )
+            }
+        }
+
         fun create(context: Context): PortsideDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 PortsideDatabase::class.java,
                 DATABASE_NAME,
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

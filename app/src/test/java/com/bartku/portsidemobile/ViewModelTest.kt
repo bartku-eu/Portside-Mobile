@@ -339,6 +339,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setTerminalFontSize(sp: Int) {
         state.update { it.copy(terminalFontSizeSp = sp) }
     }
+
+    override suspend fun setBiometricLockEnabled(enabled: Boolean) {
+        state.update { it.copy(biometricLockEnabled = enabled) }
+    }
 }
 
 private class FakeNetworkProbe(

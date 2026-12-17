@@ -4,7 +4,6 @@ import java.io.Closeable
 import java.io.File
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.sftp.SFTPClient
-import net.schmizz.sshj.transport.verification.PromiscuousVerifier
 
 data class RemoteFileEntry(
     val name: String,
@@ -78,7 +77,7 @@ class SftpSession private constructor(
             for (address in candidates) {
                 val client = SSHClient()
                 client.connectTimeout = 10_000
-                client.addHostKeyVerifier(PromiscuousVerifier())
+                client.installHostKeyVerifier(options.hostKeyVerifier)
                 try {
                     client.connect(address, options.port)
                     when (val auth = options.auth) {
@@ -90,6 +89,7 @@ class SftpSession private constructor(
                     }
                     return SftpSession(client, client.newSFTPClient())
                 } catch (error: Exception) {
+                    error.findHostKeyRejection()?.let { throw it }
                     lastError = error
                     runCatching { client.close() }
                 }

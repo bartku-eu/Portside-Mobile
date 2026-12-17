@@ -5,7 +5,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.schmizz.sshj.SSHClient
-import net.schmizz.sshj.transport.verification.PromiscuousVerifier
 
 data class SshCommandResult(
     val exitStatus: Int,
@@ -45,7 +44,7 @@ class SshRemoteCommandExecutor(
         for (address in candidates) {
             val client = SSHClient()
             client.connectTimeout = 10_000
-            client.addHostKeyVerifier(PromiscuousVerifier())
+            client.installHostKeyVerifier(options.hostKeyVerifier)
             try {
                 client.connect(address, options.port)
                 when (val auth = options.auth) {
@@ -85,6 +84,7 @@ class SshRemoteCommandExecutor(
                     stderr = stderr.toString().ifBlank { exitError ?: "" },
                 )
             } catch (error: Exception) {
+                error.findHostKeyRejection()?.let { throw it }
                 lastError = error
                 runCatching { client.close() }
             }

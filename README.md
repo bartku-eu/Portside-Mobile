@@ -8,14 +8,14 @@
 
 ## Status
 
-**Etap 3/4 — Beta (3A + 3B + 4A)** (Kotlin + Jetpack Compose, Android).
+**Etap 3/4 — Beta** (Kotlin + Jetpack Compose, Android).
 
 Zaimplementowany zakres:
 
 - fundament Gradle i pięć modułów aplikacji (`:app`, `:data`, `:ssh`, `:terminal-emulator`, `:terminal-view`);
 - Material 3 z motywami ciemnym, jasnym i systemowym, polską i angielską lokalizacją oraz ikoną z dostarczonych zasobów marki;
 - nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, z Ustawieniami na dole szuflady; łagodne przejścia fade dopasowane do nawigacji;
-- Room v2 (migracja 1→2) dla hostów i snippetów, DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
+- Room v3 (migracje 1→2 i 2→3) dla hostów, snippetów i zaufanych kluczy hostów (Known Hosts), DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
 - Dashboard z grupami, wyszukiwaniem, podsumowaniem statusów, odświeżaniem gestem i przyciskiem FAB do dodawania hosta;
 - dodawanie, edycja i usuwanie hostów z walidacją oraz szyfrowanym przechowywaniem poświadczeń;
 - sprawdzanie dostępności TCP z adresem zapasowym i konfigurowalnym timeoutem;
@@ -30,10 +30,13 @@ Zaimplementowany zakres:
 - **snippety** zapisywane w Room, z możliwością wstawienia do terminala z Enterem lub bez;
 - **menedżer plików SFTP**: nawigacja po katalogach, wysyłanie i pobieranie przez SAF, nowy folder, zmiana nazwy, usuwanie oraz edycja plików tekstowych do 1 MB;
 - **generator kluczy SSH Ed25519** z kluczem publicznym w formacie OpenSSH, szyfrowanym przechowywaniem klucza prywatnego i kopiowaniem obu kluczy do schowka;
+- **Known Hosts**: weryfikacja klucza hosta przy pierwszym połączeniu z dialogiem odcisku `SHA256`, ostrzeżenie i ponowne potwierdzenie po zmianie klucza (dla terminala, SFTP, Relay i akcji zasilania) oraz lista zaufanych hostów w Ustawieniach z możliwością usunięcia wpisu;
+- **blokada biometryczna** całej aplikacji (`BiometricPrompt`, biometria lub blokada ekranu), włączana w Ustawieniach, z ponownym blokowaniem po przejściu w tło;
+- **backup/import JSON** hostów i snippetów przez SAF, z opcjonalnym szyfrowaniem hasłem (PBKDF2-HMAC-SHA256 + AES-256-GCM) i zachowaniem połączeń Relay po imporcie;
 - sekcja **Autor** w Ustawieniach (BARTKU Dev Studio, linki społecznościowe, copyright i stopka Build ID);
-- testy JUnit/Robolectric, testy ViewModeli, integracyjny test SSHJ z lokalnym serwerem SSHD i zrzuty ekranu Roborazzi (PL/EN, ciemny/jasny).
+- testy JUnit/Robolectric, testy ViewModeli, testy weryfikacji kluczy hosta, integracyjny test SSHJ z lokalnym serwerem SSHD i zrzuty ekranu Roborazzi (PL/EN, ciemny/jasny).
 
-W ramach Beta pozostają jeszcze: Known Hosts z weryfikacją odcisku klucza hosta, blokada biometryczna oraz backup/import JSON. Szczegóły znajdują się w [`Project.md`](Project.md).
+Wszystkie funkcje etapów 3 i 4 są wdrożone w fazie Beta. Zmiana fazy na RC wymaga testów właściciela na telefonie i jego wyraźnej zgody; pakowanie wydania wymaga osobnej akceptacji. Szczegóły znajdują się w [`Project.md`](Project.md).
 
 ## Stos i wymagania
 
@@ -55,11 +58,11 @@ sdk.dir=/workspace/android-sdk
 Każda próba kompilacji otrzymuje nowy Build ID. Przed uruchomieniem Gradle:
 
 ```bash
-python3 tools/allocate_build_id.py --phase Pre-Alpha
+python3 tools/allocate_build_id.py --phase Beta
 ./gradlew :app:assembleDebug
 ```
 
-APK debug trafia do `app/build/outputs/apk/debug/app-debug.apk`. Pre-Alpha nie tworzy pakietu w `Releases/`.
+APK debug trafia do `app/build/outputs/apk/debug/app-debug.apk`. Faza Pre-Alpha nie tworzy pakietu w `Releases/`; pakiety Beta/RC/RTM wymagają zgody właściciela.
 
 ## Testy i zrzuty ekranu
 

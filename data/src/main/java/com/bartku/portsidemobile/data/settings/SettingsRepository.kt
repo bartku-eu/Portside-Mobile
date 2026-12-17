@@ -3,6 +3,7 @@ package com.bartku.portsidemobile.data.settings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -28,6 +29,7 @@ data class AppSettings(
     val probeTimeoutMs: Int = 1500,
     val refreshIntervalSeconds: Int = 30,
     val terminalFontSizeSp: Int = 12,
+    val biometricLockEnabled: Boolean = false,
 )
 
 interface SettingsRepository {
@@ -37,6 +39,7 @@ interface SettingsRepository {
     suspend fun setProbeTimeout(ms: Int)
     suspend fun setRefreshInterval(seconds: Int)
     suspend fun setTerminalFontSize(sp: Int)
+    suspend fun setBiometricLockEnabled(enabled: Boolean)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "portside_settings")
@@ -57,6 +60,7 @@ class DataStoreSettingsRepository(
             probeTimeoutMs = (preferences[Keys.PROBE_TIMEOUT] ?: 1500).coerceIn(300, 10_000),
             refreshIntervalSeconds = (preferences[Keys.REFRESH_INTERVAL] ?: 30).coerceIn(5, 600),
             terminalFontSizeSp = (preferences[Keys.TERMINAL_FONT_SIZE] ?: 12).coerceIn(8, 32),
+            biometricLockEnabled = preferences[Keys.BIOMETRIC_LOCK] ?: false,
         )
     }
 
@@ -80,11 +84,16 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[Keys.TERMINAL_FONT_SIZE] = sp.coerceIn(8, 32) }
     }
 
+    override suspend fun setBiometricLockEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.BIOMETRIC_LOCK] = enabled }
+    }
+
     private object Keys {
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
         val PROBE_TIMEOUT = intPreferencesKey("probe_timeout_ms")
         val REFRESH_INTERVAL = intPreferencesKey("refresh_interval_seconds")
         val TERMINAL_FONT_SIZE = intPreferencesKey("terminal_font_size_sp")
+        val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock_enabled")
     }
 }
