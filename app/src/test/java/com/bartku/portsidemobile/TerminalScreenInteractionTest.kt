@@ -125,6 +125,19 @@ class TerminalScreenInteractionTest {
     }
 
     @Test
+    fun extraKeysCanBeHiddenAndShownAgain() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription("Ukryj dodatkowe klawisze").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("ESC").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Pokaż dodatkowe klawisze").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("ESC").assertExists()
+    }
+
+    @Test
     fun fontSheetChangesTerminalFontSize() {
         var selectedSize: Int? = null
         setContent(onFontSizeChange = { selectedSize = it })

@@ -180,6 +180,8 @@
     <string name="terminal_ctrl_palette_title">Ctrl combinations</string>
     <string name="terminal_ctrl_palette_hint">Exact key codes are sent. In nano: Ctrl+O saves, Ctrl+X exits.</string>
     <string name="terminal_extra_keys">Terminal extra keys</string>
+    <string name="terminal_extra_keys_hide">Hide extra keys</string>
+    <string name="terminal_extra_keys_show">Show extra keys</string>
     <string name="terminal_notification_channel">Active SSH sessions</string>
     <string name="terminal_notification_channel_description">Silent notification shown while an SSH session is active.</string>
     <string name="terminal_notification_title">Portside</string>

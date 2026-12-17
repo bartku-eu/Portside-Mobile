@@ -11,9 +11,11 @@ import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +46,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Terminal
@@ -71,6 +75,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,7 +84,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -1130,65 +1137,100 @@ private fun ExtraKeysBar(
         modifiers.clear()
     }
 
-    val extraKeysDescription = stringResource(R.string.terminal_extra_keys)
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    val toggleDescription = stringResource(
+        if (expanded) R.string.terminal_extra_keys_hide else R.string.terminal_extra_keys_show,
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .navigationBarsPadding()
-            .semantics { contentDescription = extraKeysDescription }
-            .padding(top = 4.dp, bottom = 4.dp),
+            .navigationBarsPadding(),
     ) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Spacer(Modifier.height(4.dp))
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .height(20.dp)
+                .clickable {
+                    if (expanded) modifiers.clear()
+                    expanded = !expanded
+                }
+                .semantics {
+                    contentDescription = toggleDescription
+                    role = Role.Button
+                },
+            contentAlignment = Alignment.Center,
         ) {
-            ExtraKey(label = "ESC", onClick = { sendKeyCode(KeyEvent.KEYCODE_ESCAPE) })
-            ExtraKey(label = "TAB", onClick = { sendKeyCode(KeyEvent.KEYCODE_TAB) })
-            ExtraKey(
-                label = "CTRL",
-                active = modifiers.ctrl,
-                onClick = { modifiers.toggleCtrl() },
-                onLongClick = onCtrlLongPress,
-            )
-            ExtraKey(
-                label = "ALT",
-                active = modifiers.alt,
-                onClick = { modifiers.toggleAlt() },
-            )
-            ExtraKey(label = "←", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_LEFT) })
-            ExtraKey(label = "↑", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_UP) })
-            ExtraKey(label = "↓", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_DOWN) })
-            ExtraKey(label = "→", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_RIGHT) })
-            ExtraKey(label = "HOME", onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_HOME) })
-            ExtraKey(label = "END", onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_END) })
-            ExtraKey(label = "PGUP", onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_UP) })
-            ExtraKey(label = "PGDN", onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_DOWN) })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .width(26.dp)
+                        .height(3.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.outline),
+                )
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Spacer(Modifier.height(4.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ExtraKey(label = "/", onClick = { writeText("/") })
-            ExtraKey(label = "-", onClick = { writeText("-") })
-            ExtraKey(label = "|", onClick = { writeText("|") })
-            ExtraKey(label = "~", onClick = { writeText("~") })
-            ExtraKey(label = ":", onClick = { writeText(":") })
-            ExtraKey(label = "Ctrl+C", onClick = { writeControl('C') })
-            ExtraKey(label = "Ctrl+D", onClick = { writeControl('D') })
-            ExtraKey(label = stringResource(R.string.terminal_paste), onClick = onPaste)
-            ExtraKey(label = stringResource(R.string.terminal_snippets), onClick = onSnippets)
+        AnimatedVisibility(visible = expanded) {
+            Column(modifier = Modifier.padding(bottom = 3.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExtraKey(label = "ESC", onClick = { sendKeyCode(KeyEvent.KEYCODE_ESCAPE) })
+                    ExtraKey(label = "TAB", onClick = { sendKeyCode(KeyEvent.KEYCODE_TAB) })
+                    ExtraKey(
+                        label = "CTRL",
+                        active = modifiers.ctrl,
+                        onClick = { modifiers.toggleCtrl() },
+                        onLongClick = onCtrlLongPress,
+                    )
+                    ExtraKey(
+                        label = "ALT",
+                        active = modifiers.alt,
+                        onClick = { modifiers.toggleAlt() },
+                    )
+                    ExtraKey(label = "←", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_LEFT) })
+                    ExtraKey(label = "↑", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_UP) })
+                    ExtraKey(label = "↓", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_DOWN) })
+                    ExtraKey(label = "→", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_RIGHT) })
+                    ExtraKey(label = "HOME", onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_HOME) })
+                    ExtraKey(label = "END", onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_END) })
+                    ExtraKey(label = "PGUP", onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_UP) })
+                    ExtraKey(label = "PGDN", onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_DOWN) })
+                }
+                Spacer(Modifier.height(3.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExtraKey(label = "/", onClick = { writeText("/") })
+                    ExtraKey(label = "-", onClick = { writeText("-") })
+                    ExtraKey(label = "|", onClick = { writeText("|") })
+                    ExtraKey(label = "~", onClick = { writeText("~") })
+                    ExtraKey(label = ":", onClick = { writeText(":") })
+                    ExtraKey(label = "Ctrl+C", onClick = { writeControl('C') })
+                    ExtraKey(label = "Ctrl+D", onClick = { writeControl('D') })
+                    ExtraKey(label = stringResource(R.string.terminal_paste), onClick = onPaste)
+                    ExtraKey(label = stringResource(R.string.terminal_snippets), onClick = onSnippets)
+                }
+            }
         }
     }
 }
@@ -1201,7 +1243,7 @@ private fun ExtraKey(
     active: Boolean = false,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(6.dp)
     val background = if (active) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
@@ -1214,7 +1256,7 @@ private fun ExtraKey(
     }
     Surface(
         modifier = Modifier
-            .height(38.dp)
+            .height(27.dp)
             .clip(shape)
             .combinedClickable(
                 onClick = onClick,
@@ -1229,12 +1271,12 @@ private fun ExtraKey(
         ),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
             )

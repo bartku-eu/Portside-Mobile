@@ -2,7 +2,9 @@ package com.bartku.portsidemobile
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
@@ -134,6 +136,22 @@ class TerminalScreenshotTest {
                 session = sampleSession(),
             )
         }
+    }
+
+    @Test
+    fun terminalConnectedWithCollapsedExtraKeysDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                TerminalTestContent(
+                    uiState = singleSessionState(TerminalConnectionState.CONNECTED),
+                    session = sampleSession(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Ukryj dodatkowe klawisze").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/terminal_connected_collapsed_dark.png")
     }
 
     @Test
