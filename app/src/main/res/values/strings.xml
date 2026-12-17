@@ -39,6 +39,7 @@
     <string name="dashboard_wake">Wake (WoL)</string>
     <string name="dashboard_waking">Waking…</string>
     <string name="dashboard_terminal">Terminal</string>
+    <string name="dashboard_terminal_new_session">Open new session</string>
     <string name="dashboard_files">Files (SFTP)</string>
     <string name="dashboard_wol_disabled_hint">Wake-on-LAN is off</string>
     <string name="dashboard_host_actions">Host actions</string>
@@ -140,6 +141,8 @@
     <string name="error_invalid_broadcast">Enter a valid IPv4 address, e.g. 255.255.255.255.</string>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_choice_expanded">Expanded</string>
+    <string name="settings_choice_collapsed">Collapsed</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_dark">Dark</string>
@@ -290,6 +293,12 @@
     <string name="terminal_notification_text_multiple">Active SSH sessions: %1$d</string>
     <string name="terminal_open_sessions">Active sessions</string>
     <string name="terminal_open_sessions_count">Active sessions: %1$d</string>
+    <string name="terminal_session_default_name">Session %1$d</string>
+    <string name="terminal_header_title">%1$s · %2$s</string>
+    <string name="terminal_session_rename">Rename session</string>
+    <string name="terminal_session_rename_title">Rename session</string>
+    <string name="terminal_session_name">Session name</string>
+    <string name="terminal_session_name_reset_hint">Leave empty to restore the default name.</string>
     <string name="terminal_add_session">New session</string>
     <string name="terminal_font_size">Font size</string>
     <string name="terminal_font_size_title">Terminal font size</string>

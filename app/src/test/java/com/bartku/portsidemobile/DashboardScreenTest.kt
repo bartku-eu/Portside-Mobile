@@ -13,6 +13,8 @@ import com.bartku.portsidemobile.ui.dashboard.DashboardUiState
 import com.bartku.portsidemobile.ui.dashboard.HostCardUi
 import com.bartku.portsidemobile.ui.dashboard.HostState
 import com.bartku.portsidemobile.ui.dashboard.HostStatus
+import com.bartku.portsidemobile.ssh.TerminalConnectionState
+import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -108,6 +110,73 @@ class DashboardScreenTest {
         assertEquals(DashboardFilter.OFFLINE, selectedFilter)
         composeRule.onNodeWithText("Wszystkie").performClick()
         assertEquals(DashboardFilter.ALL, selectedFilter)
+    }
+
+    @Test
+    fun terminalWithOpenSessionsShowsDropdownAndNewSessionOption() {
+        val host = Host(
+            id = 1L,
+            name = "Debian Mini PC",
+            groupName = "HOMELAB & LAN",
+            address = "192.168.1.20",
+            port = 22,
+            username = "bartku",
+            authType = AuthType.PASSWORD,
+        )
+        val sessions = listOf(
+            TerminalSessionUi(
+                id = "session-1",
+                hostId = 1L,
+                hostName = "Debian Mini PC",
+                address = "192.168.1.20",
+                status = TerminalConnectionState.CONNECTED,
+                displayName = "Sesja 1",
+            ),
+            TerminalSessionUi(
+                id = "session-2",
+                hostId = 1L,
+                hostName = "Debian Mini PC",
+                address = "192.168.1.20",
+                status = TerminalConnectionState.CONNECTING,
+                displayName = "Sesja 2",
+            ),
+        )
+        var selectedSession: String? = null
+        var newSessionHost: Host? = null
+        var openedFilesHost: Host? = null
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        hosts = listOf(HostCardUi(host, HostStatus(HostState.ONLINE))),
+                        totalHostCount = 1,
+                        onlineCount = 1,
+                    ),
+                    terminalSessions = sessions,
+                    onOpenTerminalSession = { selectedSession = it },
+                    onNewTerminalSession = { newSessionHost = it },
+                    onFilesHost = { openedFilesHost = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Terminal").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Sesja 1").assertExists()
+        composeRule.onNodeWithText("Sesja 2").assertExists()
+        composeRule.onNodeWithText("Otwórz nową sesję").assertExists()
+        composeRule.onNodeWithText("Sesja 2").performClick()
+        assertEquals("session-2", selectedSession)
+
+        composeRule.onNodeWithText("Terminal").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Otwórz nową sesję").performClick()
+        assertEquals(1L, newSessionHost?.id)
+
+        composeRule.onNodeWithText("Pliki (SFTP)").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1L, openedFilesHost?.id)
     }
 
     @Test

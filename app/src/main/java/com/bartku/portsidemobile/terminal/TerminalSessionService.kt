@@ -130,8 +130,10 @@ class TerminalSessionService : Service() {
         }
         val text = when {
             activeSessions.size > 1 -> getString(R.string.terminal_notification_text_multiple, activeSessions.size)
-            activeSessions.singleOrNull()?.hostName?.isNotBlank() == true ->
-                getString(R.string.terminal_notification_text, activeSessions.single().hostName)
+            activeSessions.singleOrNull()?.hostName?.isNotBlank() == true -> {
+                val session = activeSessions.single()
+                getString(R.string.terminal_notification_text, "${session.hostName} · ${session.displayName}")
+            }
             else -> getString(R.string.terminal_notification_text_unknown)
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)

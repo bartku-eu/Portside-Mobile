@@ -122,6 +122,7 @@ fun PortsideApp(
                     onEditHost = { host -> navController.navigate("host/edit?hostId=${host.id}") },
                     onOpenTerminal = { host -> navController.navigate("terminal?hostId=${host.id}") },
                     onOpenFiles = { host -> navController.navigate("files?hostId=${host.id}") },
+                    onOpenActiveTerminal = { navController.navigate("terminal?hostId=0") },
                     onOpenDrawer = openDrawer,
                 )
             }

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.core.content.ContextCompat
+import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.HostRepository
@@ -36,12 +37,14 @@ data class TerminalSessionUi(
     val status: TerminalConnectionState = TerminalConnectionState.CONNECTING,
     val error: String? = null,
     val title: String? = null,
+    val displayName: String = hostName,
 )
 
 data class TerminalUiState(
     val sessions: List<TerminalSessionUi> = emptyList(),
     val activeSessionId: String? = null,
     val activeHostName: String? = null,
+    val activeSessionDisplayName: String? = null,
     val status: TerminalConnectionState = TerminalConnectionState.DISCONNECTED,
     val error: String? = null,
     val title: String? = null,
@@ -79,6 +82,7 @@ class TerminalSessionManager(
 
     private val holders = LinkedHashMap<String, SessionHolder>()
     private var activeId: String? = null
+    private val sessionCounters = mutableMapOf<Long, Int>()
 
     val activeSession: SshTerminalSession?
         get() = activeId?.let { holders[it]?.session }
@@ -125,6 +129,7 @@ class TerminalSessionManager(
             id = sessionId,
             host = host,
             session = session,
+            defaultName = nextDefaultName(host.id),
         )
         holders[sessionId] = holder
         activeId = sessionId
@@ -150,6 +155,13 @@ class TerminalSessionManager(
         activeId = sessionId
         publish()
         _screenRevision.update { it + 1 }
+    }
+
+    fun renameSession(sessionId: String, newName: String?) {
+        val holder = holders[sessionId] ?: return
+        val trimmed = newName?.trim()?.take(MAX_SESSION_NAME_LENGTH)
+        holder.customName = trimmed?.takeIf { it.isNotEmpty() }
+        publish()
     }
 
     fun reconnectActive() {
@@ -195,6 +207,12 @@ class TerminalSessionManager(
             it.status == TerminalConnectionState.CONNECTED || it.status == TerminalConnectionState.CONNECTING
         }
 
+    private fun nextDefaultName(hostId: Long): String {
+        val next = (sessionCounters[hostId] ?: 0) + 1
+        sessionCounters[hostId] = next
+        return appContext.getString(R.string.terminal_session_default_name, next)
+    }
+
     private fun publish() {
         val list = holders.values.map { holder ->
             TerminalSessionUi(
@@ -205,6 +223,7 @@ class TerminalSessionManager(
                 status = holder.status,
                 error = holder.error,
                 title = holder.title,
+                displayName = holder.displayName,
             )
         }
         val active = activeId?.let { holders[it] }
@@ -212,6 +231,7 @@ class TerminalSessionManager(
             sessions = list,
             activeSessionId = activeId,
             activeHostName = active?.host?.name,
+            activeSessionDisplayName = active?.displayName,
             status = active?.status ?: TerminalConnectionState.DISCONNECTED,
             error = active?.error,
             title = active?.title,
@@ -302,9 +322,18 @@ class TerminalSessionManager(
         val id: String,
         val host: Host,
         val session: SshTerminalSession,
+        val defaultName: String,
+        var customName: String? = null,
         var status: TerminalConnectionState = TerminalConnectionState.CONNECTING,
         var error: String? = null,
         var title: String? = null,
         var stateJob: Job? = null,
-    )
+    ) {
+        val displayName: String
+            get() = customName?.takeIf { it.isNotBlank() } ?: defaultName
+    }
+
+    private companion object {
+        const val MAX_SESSION_NAME_LENGTH = 32
+    }
 }

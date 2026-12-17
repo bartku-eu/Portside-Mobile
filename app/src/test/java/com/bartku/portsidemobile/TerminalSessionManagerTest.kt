@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "pl-rPL")
 class TerminalSessionManagerTest {
     private val host = Host(
         id = 1L,
@@ -62,7 +62,33 @@ class TerminalSessionManagerTest {
             val sessions = manager.uiState.value.sessions
             assertEquals(2, sessions.size)
             assertEquals(2, sessions.count { it.hostId == host.id })
+            assertEquals(listOf("Sesja 1", "Sesja 2"), sessions.map { it.displayName })
             assertEquals(2, manager.uiState.value.activeConnectionCount)
+            assertEquals("Sesja 2", manager.uiState.value.activeSessionDisplayName)
+        } finally {
+            manager.disconnectAll()
+        }
+    }
+
+    @Test
+    fun renameSessionIsRememberedOnlyWhileSessionIsOpen() {
+        val secrets = MapSecretStore(mapOf("secret-1" to "secret"))
+        val manager = manager(secrets)
+
+        try {
+            manager.addSession(host)
+            manager.addSession(host)
+            val second = manager.uiState.value.sessions.last()
+            manager.renameSession(second.id, "Produkcja")
+            assertEquals("Produkcja", manager.uiState.value.sessions.last().displayName)
+            assertEquals("Produkcja", manager.uiState.value.activeSessionDisplayName)
+
+            manager.closeSession(second.id)
+            assertEquals(listOf("Sesja 1"), manager.uiState.value.sessions.map { it.displayName })
+
+            manager.addSession(host)
+            val fresh = manager.uiState.value.sessions.last()
+            assertEquals("Sesja 3", fresh.displayName)
         } finally {
             manager.disconnectAll()
         }

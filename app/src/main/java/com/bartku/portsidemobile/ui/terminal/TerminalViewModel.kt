@@ -49,6 +49,10 @@ class TerminalViewModel(
         manager.selectSession(sessionId)
     }
 
+    fun renameSession(sessionId: String, newName: String?) {
+        manager.renameSession(sessionId, newName)
+    }
+
     fun closeSession(sessionId: String) {
         manager.closeSession(sessionId)
     }

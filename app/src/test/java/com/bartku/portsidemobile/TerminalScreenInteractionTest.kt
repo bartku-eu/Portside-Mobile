@@ -59,6 +59,7 @@ class TerminalScreenInteractionTest {
                 address = "192.168.1.20",
                 status = TerminalConnectionState.CONNECTED,
                 title = "bash",
+                displayName = "Sesja 1",
             ),
             TerminalSessionUi(
                 id = "session-rpi",
@@ -66,10 +67,12 @@ class TerminalScreenInteractionTest {
                 hostName = "Homeport RPi 4",
                 address = "192.168.1.40",
                 status = TerminalConnectionState.CONNECTED,
+                displayName = "Sesja 2",
             ),
         ),
         activeSessionId = "session-debian",
         activeHostName = "Debian Mini PC",
+        activeSessionDisplayName = "Sesja 1",
         status = TerminalConnectionState.CONNECTED,
     )
 
@@ -81,6 +84,7 @@ class TerminalScreenInteractionTest {
         onPickHost: (Host) -> Unit = {},
         onSelectSession: (String) -> Unit = {},
         onCloseSession: (String) -> Unit = {},
+        onRenameSession: (String, String?) -> Unit = { _, _ -> },
         onFontSizeChange: (Int) -> Unit = {},
         onAddHost: () -> Unit = {},
     ) {
@@ -96,6 +100,7 @@ class TerminalScreenInteractionTest {
                     onAddSession = onAddSession,
                     onSelectSession = onSelectSession,
                     onCloseSession = onCloseSession,
+                    onRenameSession = onRenameSession,
                     onDisconnectAll = {},
                     onReconnect = {},
                     onFontSizeChange = onFontSizeChange,
@@ -115,16 +120,16 @@ class TerminalScreenInteractionTest {
 
         composeRule.onNodeWithContentDescription("Aktywne sesje: 2").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Homeport RPi 4").performClick()
+        composeRule.onNodeWithText("Sesja 2").performClick()
 
         assertEquals("session-rpi", selected)
     }
 
     @Test
-    fun headerShowsActiveSessionName() {
+    fun headerShowsActiveSessionNameAndLabel() {
         setContent()
 
-        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+        composeRule.onNodeWithText("Sesja 1 · Debian Mini PC").assertExists()
     }
 
     @Test

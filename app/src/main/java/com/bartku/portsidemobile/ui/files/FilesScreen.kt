@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -14,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -318,7 +320,7 @@ internal fun FilesScreen(
                 .fillMaxSize()
                 .then(
                     if (fabExpanded && canBlur) {
-                        Modifier.blur(14.dp)
+                        Modifier.blur(10.dp)
                     } else {
                         Modifier
                     },
@@ -434,7 +436,7 @@ internal fun FilesScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.28f))
                     .clickable(
                         interactionSource = scrimInteraction,
                         indication = null,
@@ -629,8 +631,8 @@ private fun FilesFabMenu(
     ) {
         AnimatedVisibility(
             visible = expanded,
-            enter = fadeIn(tween(durationMillis = 60)),
-            exit = fadeOut(tween(durationMillis = 100)),
+            enter = fadeIn(tween(durationMillis = 20)),
+            exit = fadeOut(tween(durationMillis = 160)),
         ) {
             Column(
                 horizontalAlignment = Alignment.End,
@@ -638,7 +640,7 @@ private fun FilesFabMenu(
             ) {
                 StaggeredMiniFab(
                     visible = expanded,
-                    delayMillis = 80,
+                    delayMillis = 120,
                     label = stringResource(R.string.files_new_file),
                     icon = Icons.Rounded.NoteAdd,
                     enabled = actionsEnabled,
@@ -646,7 +648,7 @@ private fun FilesFabMenu(
                 )
                 StaggeredMiniFab(
                     visible = expanded,
-                    delayMillis = 40,
+                    delayMillis = 60,
                     label = stringResource(R.string.files_new_folder),
                     icon = Icons.Rounded.CreateNewFolder,
                     enabled = actionsEnabled,
@@ -715,16 +717,31 @@ private fun StaggeredMiniFab(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(durationMillis = 180, delayMillis = delayMillis)) +
-            slideInVertically(tween(durationMillis = 220, delayMillis = delayMillis)) { it / 2 } +
+        enter = slideInVertically(
+            animationSpec = tween(
+                durationMillis = 300,
+                delayMillis = delayMillis,
+                easing = FastOutSlowInEasing,
+            ),
+            initialOffsetY = { fullHeight -> fullHeight + 24 },
+        ) +
+            fadeIn(tween(durationMillis = 220, delayMillis = delayMillis)) +
             scaleIn(
-                animationSpec = tween(durationMillis = 220, delayMillis = delayMillis),
-                initialScale = 0.8f,
+                animationSpec = tween(
+                    durationMillis = 260,
+                    delayMillis = delayMillis,
+                    easing = FastOutSlowInEasing,
+                ),
+                initialScale = 0.88f,
                 transformOrigin = TransformOrigin(1f, 1f),
             ),
-        exit = fadeOut(tween(durationMillis = 100)) +
+        exit = slideOutVertically(
+            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+            targetOffsetY = { fullHeight -> fullHeight / 2 },
+        ) +
+            fadeOut(tween(durationMillis = 140)) +
             scaleOut(
-                animationSpec = tween(durationMillis = 100),
+                animationSpec = tween(durationMillis = 140),
                 targetScale = 0.9f,
                 transformOrigin = TransformOrigin(1f, 1f),
             ),

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.bartku.portsidemobile.data.model.AuthType
@@ -27,6 +28,8 @@ import com.bartku.portsidemobile.ui.hosts.HostFormActions
 import com.bartku.portsidemobile.ui.hosts.HostFormError
 import com.bartku.portsidemobile.ui.hosts.HostFormScreen
 import com.bartku.portsidemobile.ui.hosts.HostFormUiState
+import com.bartku.portsidemobile.ssh.TerminalConnectionState
+import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.ui.files.FilesScreen
 import com.bartku.portsidemobile.ui.files.FilesUiState
 import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
@@ -137,6 +140,45 @@ class ScreenScreenshotTest {
     @Test
     fun dashboardLight() {
         capture("dashboard_light", darkTheme = false) { DashboardScreen(uiState = populatedState()) }
+    }
+
+    @Test
+    fun dashboardSessionsMenuDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = populatedState().copy(
+                        hosts = populatedState().hosts.take(1),
+                        totalHostCount = 1,
+                        onlineCount = 1,
+                        offlineCount = 0,
+                    ),
+                    terminalSessions = listOf(
+                        TerminalSessionUi(
+                            id = "session-1",
+                            hostId = 1L,
+                            hostName = "Debian Mini PC",
+                            address = "192.168.1.20",
+                            status = TerminalConnectionState.CONNECTED,
+                            title = "bash",
+                            displayName = "Sesja 1",
+                        ),
+                        TerminalSessionUi(
+                            id = "session-2",
+                            hostId = 1L,
+                            hostName = "Debian Mini PC",
+                            address = "192.168.1.20",
+                            status = TerminalConnectionState.CONNECTING,
+                            displayName = "Sesja 2",
+                        ),
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Terminal").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/dashboard_sessions_menu_dark.png")
     }
 
     @Test
@@ -325,6 +367,26 @@ class ScreenScreenshotTest {
             onNewFolder = {},
             onNewFile = {},
         )
+    }
+
+    @Test
+    fun settingsExpandedDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                SettingsScreen(
+                    settings = AppSettings(),
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onProbeTimeoutChange = {},
+                    onRefreshIntervalChange = {},
+                    buildDisplay = "Build 261217001 · Pre-Alpha",
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Język").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/settings_expanded_dark.png")
     }
 
     @Test

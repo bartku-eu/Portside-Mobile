@@ -5,8 +5,15 @@ import android.content.ClipboardManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,22 +27,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,11 +61,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -138,6 +151,10 @@ fun SettingsScreen(
     var pendingImportJson by remember { mutableStateOf<String?>(null) }
     var importPasswordError by remember { mutableStateOf<String?>(null) }
     var pendingRemoveHost by remember { mutableStateOf<KnownHostKey?>(null) }
+    var expandedChoice by remember { mutableStateOf<SettingChoice?>(null) }
+    val toggleChoice: (SettingChoice) -> Unit = { choice ->
+        expandedChoice = if (expandedChoice == choice) null else choice
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -259,128 +276,128 @@ fun SettingsScreen(
         ) {
             item {
                 SectionCard(title = stringResource(R.string.settings_section_appearance)) {
-                    SettingGroupLabel(stringResource(R.string.settings_theme))
-                    ChipRow {
-                        FilterChip(
-                            selected = settings.theme == ThemeMode.DARK,
-                            onClick = { onThemeChange(ThemeMode.DARK) },
-                            label = { Text(stringResource(R.string.settings_theme_dark)) },
-                        )
-                        FilterChip(
-                            selected = settings.theme == ThemeMode.LIGHT,
-                            onClick = { onThemeChange(ThemeMode.LIGHT) },
-                            label = { Text(stringResource(R.string.settings_theme_light)) },
-                        )
-                        FilterChip(
-                            selected = settings.theme == ThemeMode.SYSTEM,
-                            onClick = { onThemeChange(ThemeMode.SYSTEM) },
-                            label = { Text(stringResource(R.string.settings_theme_system)) },
-                        )
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    SettingGroupLabel(stringResource(R.string.settings_language))
-                    ChipRow {
-                        FilterChip(
-                            selected = settings.language == AppLanguage.SYSTEM,
-                            onClick = { onLanguageChange(AppLanguage.SYSTEM) },
-                            label = { Text(stringResource(R.string.settings_language_system)) },
-                        )
-                        FilterChip(
-                            selected = settings.language == AppLanguage.POLISH,
-                            onClick = { onLanguageChange(AppLanguage.POLISH) },
-                            label = { Text(stringResource(R.string.settings_language_pl)) },
-                        )
-                        FilterChip(
-                            selected = settings.language == AppLanguage.ENGLISH,
-                            onClick = { onLanguageChange(AppLanguage.ENGLISH) },
-                            label = { Text(stringResource(R.string.settings_language_en)) },
-                        )
-                    }
+                    val themeValue = stringResource(
+                        when (settings.theme) {
+                            ThemeMode.DARK -> R.string.settings_theme_dark
+                            ThemeMode.LIGHT -> R.string.settings_theme_light
+                            ThemeMode.SYSTEM -> R.string.settings_theme_system
+                        },
+                    )
+                    ExpandableSettingRow(
+                        value = themeValue,
+                        label = stringResource(R.string.settings_theme),
+                        expanded = expandedChoice == SettingChoice.THEME,
+                        onToggle = { toggleChoice(SettingChoice.THEME) },
+                        options = listOf(
+                            ChoiceOption(ThemeMode.DARK, stringResource(R.string.settings_theme_dark)),
+                            ChoiceOption(ThemeMode.LIGHT, stringResource(R.string.settings_theme_light)),
+                            ChoiceOption(ThemeMode.SYSTEM, stringResource(R.string.settings_theme_system)),
+                        ),
+                        selected = settings.theme,
+                        onSelected = { theme ->
+                            expandedChoice = null
+                            onThemeChange(theme)
+                        },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    val languageValue = stringResource(
+                        when (settings.language) {
+                            AppLanguage.SYSTEM -> R.string.settings_language_system
+                            AppLanguage.POLISH -> R.string.settings_language_pl
+                            AppLanguage.ENGLISH -> R.string.settings_language_en
+                        },
+                    )
+                    ExpandableSettingRow(
+                        value = languageValue,
+                        label = stringResource(R.string.settings_language),
+                        expanded = expandedChoice == SettingChoice.LANGUAGE,
+                        onToggle = { toggleChoice(SettingChoice.LANGUAGE) },
+                        options = listOf(
+                            ChoiceOption(AppLanguage.SYSTEM, stringResource(R.string.settings_language_system)),
+                            ChoiceOption(AppLanguage.POLISH, stringResource(R.string.settings_language_pl)),
+                            ChoiceOption(AppLanguage.ENGLISH, stringResource(R.string.settings_language_en)),
+                        ),
+                        selected = settings.language,
+                        onSelected = { language ->
+                            expandedChoice = null
+                            onLanguageChange(language)
+                        },
+                    )
                 }
             }
 
             item {
                 SectionCard(title = stringResource(R.string.settings_section_connection)) {
-                    SettingGroupLabel(stringResource(R.string.settings_timeout))
-                    Text(
-                        text = stringResource(R.string.settings_timeout_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    val timeoutValue = stringResource(
+                        when (settings.probeTimeoutMs) {
+                            1000 -> R.string.settings_timeout_1s
+                            1500 -> R.string.settings_timeout_1500ms
+                            2000 -> R.string.settings_timeout_2s
+                            else -> R.string.settings_timeout_3s
+                        },
                     )
-                    Spacer(Modifier.height(6.dp))
-                    ChipRow {
-                        FilterChip(
-                            selected = settings.probeTimeoutMs == 1000,
-                            onClick = { onProbeTimeoutChange(1000) },
-                            label = { Text(stringResource(R.string.settings_timeout_1s)) },
-                        )
-                        FilterChip(
-                            selected = settings.probeTimeoutMs == 1500,
-                            onClick = { onProbeTimeoutChange(1500) },
-                            label = { Text(stringResource(R.string.settings_timeout_1500ms)) },
-                        )
-                        FilterChip(
-                            selected = settings.probeTimeoutMs == 2000,
-                            onClick = { onProbeTimeoutChange(2000) },
-                            label = { Text(stringResource(R.string.settings_timeout_2s)) },
-                        )
-                        FilterChip(
-                            selected = settings.probeTimeoutMs == 3000,
-                            onClick = { onProbeTimeoutChange(3000) },
-                            label = { Text(stringResource(R.string.settings_timeout_3s)) },
-                        )
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    SettingGroupLabel(stringResource(R.string.settings_refresh))
-                    Text(
-                        text = stringResource(R.string.settings_refresh_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ExpandableSettingRow(
+                        value = timeoutValue,
+                        label = stringResource(R.string.settings_timeout),
+                        expanded = expandedChoice == SettingChoice.TIMEOUT,
+                        onToggle = { toggleChoice(SettingChoice.TIMEOUT) },
+                        options = listOf(
+                            ChoiceOption(1000, stringResource(R.string.settings_timeout_1s)),
+                            ChoiceOption(1500, stringResource(R.string.settings_timeout_1500ms)),
+                            ChoiceOption(2000, stringResource(R.string.settings_timeout_2s)),
+                            ChoiceOption(3000, stringResource(R.string.settings_timeout_3s)),
+                        ),
+                        selected = settings.probeTimeoutMs,
+                        onSelected = { timeout ->
+                            expandedChoice = null
+                            onProbeTimeoutChange(timeout)
+                        },
                     )
-                    Spacer(Modifier.height(6.dp))
-                    ChipRow {
-                        FilterChip(
-                            selected = settings.refreshIntervalSeconds == 15,
-                            onClick = { onRefreshIntervalChange(15) },
-                            label = { Text(stringResource(R.string.settings_refresh_15s)) },
-                        )
-                        FilterChip(
-                            selected = settings.refreshIntervalSeconds == 30,
-                            onClick = { onRefreshIntervalChange(30) },
-                            label = { Text(stringResource(R.string.settings_refresh_30s)) },
-                        )
-                        FilterChip(
-                            selected = settings.refreshIntervalSeconds == 60,
-                            onClick = { onRefreshIntervalChange(60) },
-                            label = { Text(stringResource(R.string.settings_refresh_60s)) },
-                        )
-                        FilterChip(
-                            selected = settings.refreshIntervalSeconds == 120,
-                            onClick = { onRefreshIntervalChange(120) },
-                            label = { Text(stringResource(R.string.settings_refresh_120s)) },
-                        )
-                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    val refreshValue = stringResource(
+                        when (settings.refreshIntervalSeconds) {
+                            15 -> R.string.settings_refresh_15s
+                            30 -> R.string.settings_refresh_30s
+                            60 -> R.string.settings_refresh_60s
+                            else -> R.string.settings_refresh_120s
+                        },
+                    )
+                    ExpandableSettingRow(
+                        value = refreshValue,
+                        label = stringResource(R.string.settings_refresh),
+                        expanded = expandedChoice == SettingChoice.REFRESH,
+                        onToggle = { toggleChoice(SettingChoice.REFRESH) },
+                        options = listOf(
+                            ChoiceOption(15, stringResource(R.string.settings_refresh_15s)),
+                            ChoiceOption(30, stringResource(R.string.settings_refresh_30s)),
+                            ChoiceOption(60, stringResource(R.string.settings_refresh_60s)),
+                            ChoiceOption(120, stringResource(R.string.settings_refresh_120s)),
+                        ),
+                        selected = settings.refreshIntervalSeconds,
+                        onSelected = { interval ->
+                            expandedChoice = null
+                            onRefreshIntervalChange(interval)
+                        },
+                    )
                 }
             }
 
             item {
                 SectionCard(title = stringResource(R.string.settings_section_terminal)) {
-                    SettingGroupLabel(stringResource(R.string.settings_terminal_font))
-                    Text(
-                        text = stringResource(R.string.settings_terminal_font_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ExpandableSettingRow(
+                        value = "${settings.terminalFontSizeSp} sp",
+                        label = stringResource(R.string.settings_terminal_font),
+                        expanded = expandedChoice == SettingChoice.FONT_SIZE,
+                        onToggle = { toggleChoice(SettingChoice.FONT_SIZE) },
+                        options = listOf(10, 12, 14, 16, 18, 20, 24).map { size ->
+                            ChoiceOption(size, "$size sp")
+                        },
+                        selected = settings.terminalFontSizeSp,
+                        onSelected = { size ->
+                            expandedChoice = null
+                            onTerminalFontSizeChange(size)
+                        },
                     )
-                    Spacer(Modifier.height(6.dp))
-                    ChipRow {
-                        listOf(10, 12, 14, 16, 18, 20, 24).forEach { size ->
-                            FilterChip(
-                                selected = settings.terminalFontSizeSp == size,
-                                onClick = { onTerminalFontSizeChange(size) },
-                                label = { Text("$size sp") },
-                            )
-                        }
-                    }
                 }
             }
 
@@ -897,14 +914,103 @@ private fun SettingGroupLabel(text: String) {
     )
 }
 
+private enum class SettingChoice {
+    THEME,
+    LANGUAGE,
+    TIMEOUT,
+    REFRESH,
+    FONT_SIZE,
+}
+
+private data class ChoiceOption<T>(
+    val value: T,
+    val label: String,
+)
+
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        content()
+private fun <T> ExpandableSettingRow(
+    value: String,
+    label: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    options: List<ChoiceOption<T>>,
+    selected: T,
+    onSelected: (T) -> Unit,
+) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "settingChevronRotation",
+    )
+    val stateText = stringResource(
+        if (expanded) R.string.settings_choice_expanded else R.string.settings_choice_collapsed,
+    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onToggle)
+                .semantics {
+                    role = Role.Button
+                    stateDescription = stateText
+                }
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(24.dp)
+                    .graphicsLayer { rotationZ = rotation },
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(tween(durationMillis = 220)) + fadeIn(tween(durationMillis = 160)),
+            exit = shrinkVertically(tween(durationMillis = 180)) + fadeOut(tween(durationMillis = 100)),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, option ->
+                    val isSelected = option.value == selected
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { onSelected(option.value) },
+                            )
+                            .padding(horizontal = 4.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = isSelected, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    if (index < options.lastIndex) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+            }
+        }
     }
 }

@@ -44,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,7 +96,9 @@ import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.ui.components.EmptyStateLogo
+import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.PowerAction
+import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
 import kotlinx.coroutines.delay
 
@@ -106,6 +109,7 @@ fun DashboardRoute(
     onEditHost: (Host) -> Unit,
     onOpenTerminal: (Host) -> Unit,
     onOpenFiles: (Host) -> Unit,
+    onOpenActiveTerminal: () -> Unit,
     onOpenDrawer: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
@@ -118,6 +122,7 @@ fun DashboardRoute(
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val terminalState by container.terminalSessionManager.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -125,6 +130,11 @@ fun DashboardRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             snackbarHostState.showSnackbar(event.message(context))
+        }
+    }
+    LaunchedEffect(container.terminalSessionManager) {
+        container.terminalSessionManager.messages.collect { message ->
+            snackbarHostState.showSnackbar(message)
         }
     }
 
@@ -150,6 +160,16 @@ fun DashboardRoute(
         onWakeHost = viewModel::wake,
         onTerminalHost = onOpenTerminal,
         onFilesHost = onOpenFiles,
+        terminalSessions = terminalState.sessions,
+        onOpenTerminalSession = { sessionId ->
+            container.terminalSessionManager.selectSession(sessionId)
+            onOpenActiveTerminal()
+        },
+        onNewTerminalSession = { host ->
+            if (container.terminalSessionManager.addSession(host)) {
+                onOpenActiveTerminal()
+            }
+        },
         onPowerAction = viewModel::executePowerAction,
         onOpenDrawer = onOpenDrawer,
     )
@@ -193,6 +213,9 @@ fun DashboardScreen(
     onWakeHost: (Host) -> Unit = {},
     onTerminalHost: (Host) -> Unit = {},
     onFilesHost: (Host) -> Unit = {},
+    terminalSessions: List<TerminalSessionUi> = emptyList(),
+    onOpenTerminalSession: (String) -> Unit = {},
+    onNewTerminalSession: (Host) -> Unit = {},
     onPowerAction: (Host, PowerAction) -> Unit = { _, _ -> },
     onOpenDrawer: () -> Unit = {},
 ) {
@@ -299,6 +322,9 @@ fun DashboardScreen(
                         onWakeHost = onWakeHost,
                         onTerminalHost = onTerminalHost,
                         onFilesHost = onFilesHost,
+                        terminalSessions = terminalSessions,
+                        onOpenTerminalSession = onOpenTerminalSession,
+                        onNewTerminalSession = onNewTerminalSession,
                         onPowerRequest = { host, action -> pendingPower = host to action },
                     )
                 }
@@ -481,6 +507,9 @@ private fun HostList(
     onWakeHost: (Host) -> Unit,
     onTerminalHost: (Host) -> Unit,
     onFilesHost: (Host) -> Unit,
+    terminalSessions: List<TerminalSessionUi>,
+    onOpenTerminalSession: (String) -> Unit,
+    onNewTerminalSession: (Host) -> Unit,
     onPowerRequest: (Host, PowerAction) -> Unit,
 ) {
     val grouped = remember(uiState.hosts) {
@@ -515,6 +544,9 @@ private fun HostList(
                         onWake = { onWakeHost(card.host) },
                         onTerminal = { onTerminalHost(card.host) },
                         onFiles = { onFilesHost(card.host) },
+                        terminalSessions = terminalSessions.filter { it.hostId == card.host.id },
+                        onOpenTerminalSession = onOpenTerminalSession,
+                        onNewTerminalSession = { onNewTerminalSession(card.host) },
                         onPowerRequest = { action -> onPowerRequest(card.host, action) },
                     )
                 }
@@ -567,6 +599,9 @@ private fun HostCard(
     onWake: () -> Unit,
     onTerminal: () -> Unit,
     onFiles: () -> Unit,
+    terminalSessions: List<TerminalSessionUi>,
+    onOpenTerminalSession: (String) -> Unit,
+    onNewTerminalSession: () -> Unit,
     onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
@@ -637,6 +672,9 @@ private fun HostCard(
                 onWake = onWake,
                 onTerminal = onTerminal,
                 onFiles = onFiles,
+                terminalSessions = terminalSessions,
+                onOpenTerminalSession = onOpenTerminalSession,
+                onNewTerminalSession = onNewTerminalSession,
                 onPowerRequest = onPowerRequest,
             )
         }
@@ -757,10 +795,14 @@ private fun HostActions(
     onWake: () -> Unit,
     onTerminal: () -> Unit,
     onFiles: () -> Unit,
+    terminalSessions: List<TerminalSessionUi>,
+    onOpenTerminalSession: (String) -> Unit,
+    onNewTerminalSession: () -> Unit,
     onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
     var powerMenuExpanded by remember { mutableStateOf(false) }
+    var terminalMenuExpanded by remember { mutableStateOf(false) }
     when (status.state) {
         HostState.ONLINE -> {
             Row(
@@ -768,12 +810,93 @@ private fun HostActions(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HostActionButton(
-                    onClick = onTerminal,
-                    icon = Icons.Rounded.Terminal,
-                    label = stringResource(R.string.dashboard_terminal),
-                    modifier = Modifier.weight(0.9f),
-                )
+                Box(modifier = Modifier.weight(0.9f)) {
+                    HostActionButton(
+                        onClick = {
+                            if (terminalSessions.isEmpty()) {
+                                onTerminal()
+                            } else {
+                                terminalMenuExpanded = true
+                            }
+                        },
+                        icon = Icons.Rounded.Terminal,
+                        label = stringResource(R.string.dashboard_terminal),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (terminalSessions.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 4.dp, y = (-4).dp)
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.error),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = if (terminalSessions.size > 99) "99+" else terminalSessions.size.toString(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    lineHeight = 10.sp,
+                                ),
+                                color = MaterialTheme.colorScheme.onError,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = terminalMenuExpanded,
+                        onDismissRequest = { terminalMenuExpanded = false },
+                        shape = RoundedCornerShape(18.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 8.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        terminalSessions.forEach { session ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            text = session.displayName,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = "${session.hostName} · ${terminalSessionStatusLabel(session.status)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                },
+                                leadingIcon = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(9.dp)
+                                            .clip(CircleShape)
+                                            .background(terminalSessionStatusColor(session.status, statusColors)),
+                                    )
+                                },
+                                onClick = {
+                                    terminalMenuExpanded = false
+                                    onOpenTerminalSession(session.id)
+                                },
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.dashboard_terminal_new_session)) },
+                            leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                            onClick = {
+                                terminalMenuExpanded = false
+                                onNewTerminalSession()
+                            },
+                        )
+                    }
+                }
                 HostActionButton(
                     onClick = onFiles,
                     icon = Icons.Rounded.Folder,
@@ -907,6 +1030,24 @@ private fun HostActionButton(
             )
         }
     }
+}
+
+@Composable
+private fun terminalSessionStatusLabel(status: TerminalConnectionState): String = when (status) {
+    TerminalConnectionState.CONNECTED -> stringResource(R.string.terminal_session_connected)
+    TerminalConnectionState.CONNECTING -> stringResource(R.string.terminal_session_connecting)
+    TerminalConnectionState.ERROR -> stringResource(R.string.terminal_session_error)
+    TerminalConnectionState.DISCONNECTED -> stringResource(R.string.terminal_session_disconnected)
+}
+
+private fun terminalSessionStatusColor(
+    status: TerminalConnectionState,
+    colors: com.bartku.portsidemobile.ui.theme.PortsideStatusColors,
+): Color = when (status) {
+    TerminalConnectionState.CONNECTED -> colors.online
+    TerminalConnectionState.CONNECTING -> colors.waking
+    TerminalConnectionState.ERROR -> colors.offline
+    TerminalConnectionState.DISCONNECTED -> colors.checking
 }
 
 @Composable

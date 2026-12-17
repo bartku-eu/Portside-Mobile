@@ -76,10 +76,12 @@ class TerminalScreenshotTest {
                 address = "192.168.1.20",
                 status = status,
                 error = error,
+                displayName = "Sesja 1",
             ),
         ),
         activeSessionId = "session-debian",
         activeHostName = "Debian Mini PC",
+        activeSessionDisplayName = "Sesja 1",
         status = status,
         error = error,
     )

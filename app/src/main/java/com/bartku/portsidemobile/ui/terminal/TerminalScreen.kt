@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.view.KeyEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -85,6 +85,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -111,6 +112,7 @@ import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.terminal.TerminalUiState
 import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
+import com.bartku.portsidemobile.ui.theme.PortsidePalette
 import com.termux.terminal.KeyHandler
 import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalView
@@ -186,6 +188,7 @@ fun TerminalRoute(
             if (selectionOnly) onOpenSelectedSession()
         },
         onCloseSession = viewModel::closeSession,
+        onRenameSession = viewModel::renameSession,
         onDisconnectAll = viewModel::disconnectAll,
         onReconnect = viewModel::reconnectActive,
         onFontSizeChange = onFontSizeChange,
@@ -209,6 +212,7 @@ fun TerminalScreen(
     onAddSession: (Host) -> Unit,
     onSelectSession: (String) -> Unit,
     onCloseSession: (String) -> Unit,
+    onRenameSession: (String, String?) -> Unit = { _, _ -> },
     onDisconnectAll: () -> Unit,
     onReconnect: () -> Unit,
     onFontSizeChange: (Int) -> Unit,
@@ -229,6 +233,7 @@ fun TerminalScreen(
     var fontSizeSheetOpen by remember { mutableStateOf(false) }
     var ctrlPaletteOpen by remember { mutableStateOf(false) }
     var snippetsOpen by remember { mutableStateOf(false) }
+    var renameSession by remember { mutableStateOf<TerminalSessionUi?>(null) }
     var pasteDialog by remember { mutableStateOf<String?>(null) }
     val pasteEmpty = stringResource(R.string.terminal_paste_empty)
     val hasSessions = uiState.sessions.isNotEmpty()
@@ -265,7 +270,13 @@ fun TerminalScreen(
                     title = if (showPicker) {
                         stringResource(R.string.nav_sessions)
                     } else {
-                        uiState.activeHostName ?: stringResource(R.string.nav_sessions)
+                        val hostName = uiState.activeHostName
+                        val displayName = uiState.activeSessionDisplayName
+                        if (hostName != null && displayName != null) {
+                            stringResource(R.string.terminal_header_title, displayName, hostName)
+                        } else {
+                            hostName ?: stringResource(R.string.nav_sessions)
+                        }
                     },
                     hasSessions = hasSessions,
                     activeSessionCount = uiState.activeConnectionCount,
@@ -326,6 +337,10 @@ fun TerminalScreen(
                 sessionsSheetOpen = false
             },
             onClose = onCloseSession,
+            onRename = { session ->
+                sessionsSheetOpen = false
+                renameSession = session
+            },
             onDisconnectAll = {
                 onDisconnectAll()
                 sessionsSheetOpen = false
@@ -388,6 +403,17 @@ fun TerminalScreen(
                 snippetsOpen = false
             },
             onDelete = onDeleteSnippet,
+        )
+    }
+
+    renameSession?.let { session ->
+        RenameSessionDialog(
+            initialName = session.displayName,
+            onDismiss = { renameSession = null },
+            onConfirm = { newName ->
+                renameSession = null
+                onRenameSession(session.id, newName)
+            },
         )
     }
 
@@ -651,14 +677,15 @@ private fun TerminalViewport(
         )
     }
 
-    Box(modifier = modifier.background(Color.Black)) {
+    val terminalBackground = PortsidePalette.Navy
+    Box(modifier = modifier.background(terminalBackground)) {
         AndroidView(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             factory = { context ->
                 TerminalView(context, null).apply {
-                    setBackgroundColor(AndroidColor.BLACK)
+                    setBackgroundColor(terminalBackground.toArgb())
                     setTextSize(fontPx)
                     setTerminalViewClient(client)
                     isFocusable = true
@@ -702,6 +729,7 @@ private fun SessionsTaskManagerSheet(
     activeSessionId: String?,
     onSelect: (String) -> Unit,
     onClose: (String) -> Unit,
+    onRename: (TerminalSessionUi) -> Unit,
     onDisconnectAll: () -> Unit,
     onAddSession: () -> Unit,
     onDismiss: () -> Unit,
@@ -748,6 +776,7 @@ private fun SessionsTaskManagerSheet(
                         session = session,
                         selected = session.id == activeSessionId,
                         onSelect = { onSelect(session.id) },
+                        onRename = { onRename(session) },
                         onClose = { onClose(session.id) },
                     )
                 }
@@ -771,6 +800,7 @@ private fun SessionManagerRow(
     session: TerminalSessionUi,
     selected: Boolean,
     onSelect: () -> Unit,
+    onRename: () -> Unit,
     onClose: () -> Unit,
 ) {
     val colors = LocalPortsideStatusColors.current
@@ -802,7 +832,7 @@ private fun SessionManagerRow(
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = session.hostName,
+                    text = session.displayName,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -822,6 +852,13 @@ private fun SessionManagerRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            IconButton(onClick = onRename) {
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.terminal_session_rename),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             IconButton(onClick = onClose) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
@@ -836,8 +873,10 @@ private fun SessionManagerRow(
 @Composable
 private fun sessionSecondaryText(session: TerminalSessionUi): String {
     val status = statusLabel(session.status)
-    val detail = session.error ?: session.title?.takeIf { it.isNotBlank() && it != session.hostName } ?: session.address
-    return "$status · $detail"
+    val detail = session.error ?: session.title?.takeIf {
+        it.isNotBlank() && it != session.hostName && it != session.displayName
+    } ?: session.address
+    return "${session.hostName} · $status · $detail"
 }
 
 @Composable
@@ -1147,6 +1186,46 @@ private fun SnippetsSheet(
             }
         }
     }
+}
+
+@Composable
+private fun RenameSessionDialog(
+    initialName: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String?) -> Unit,
+) {
+    var value by remember(initialName) { mutableStateOf(initialName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.terminal_session_rename_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text(stringResource(R.string.terminal_session_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.terminal_session_name_reset_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(value.trim().takeIf { it.isNotEmpty() }) }) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable

@@ -376,7 +376,7 @@ public final class TerminalRenderer {
             final int clampedSelStart = Math.max(startColumn, selx1);
             final int clampedSelEnd = Math.min(endColumn - 1, selx2);
             if (clampedSelStart <= clampedSelEnd) {
-                mReusableBitmapOverlayPaint.setColor((palette[TextStyle.COLOR_INDEX_FOREGROUND] & 0x00FFFFFF) | 0x60000000);
+                mReusableBitmapOverlayPaint.setColor((palette[TextStyle.COLOR_INDEX_CURSOR] & 0x00FFFFFF) | 0x55000000);
                 canvas.drawRect(
                     clampedSelStart * mFontWidth,
                     top,
