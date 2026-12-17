@@ -18,6 +18,7 @@ import com.bartku.portsidemobile.ssh.SshRemoteCommandExecutor
 import com.bartku.portsidemobile.ssh.TcpHostProbe
 import com.bartku.portsidemobile.ssh.WakeOnLanGateway
 import com.bartku.portsidemobile.ssh.WakeOnLanSender
+import com.bartku.portsidemobile.terminal.GeneratedKeyManager
 import com.bartku.portsidemobile.terminal.HostActionService
 import com.bartku.portsidemobile.terminal.TerminalSessionManager
 
@@ -36,6 +37,7 @@ class AppContainer(context: Context) {
 
     val hostRepository: HostRepository = RoomHostRepository(database.hostDao(), secretStore)
     val snippetRepository: SnippetRepository = RoomSnippetRepository(database.snippetDao())
+    val generatedKeyManager: GeneratedKeyManager = GeneratedKeyManager(context, secretStore)
     val settingsRepository: SettingsRepository = DataStoreSettingsRepository(context)
     val networkProbe: NetworkProbe = TcpHostProbe()
     val wakeOnLanGateway: WakeOnLanGateway = WakeOnLanSender()

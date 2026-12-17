@@ -32,6 +32,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -82,6 +83,7 @@ fun PortsideApp(
     val currentRoute = backStackEntry?.destination?.route
     val currentBaseRoute = currentRoute?.substringBefore('?')
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val generatedPublicKey by settingsViewModel.generatedPublicKey.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val isTopLevelDestination = currentBaseRoute == null || topLevelDestinations.any { it.route == currentBaseRoute }
     val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
@@ -161,6 +163,10 @@ fun PortsideApp(
                     onRefreshIntervalChange = settingsViewModel::setRefreshInterval,
                     onTerminalFontSizeChange = settingsViewModel::setTerminalFontSize,
                     onOpenDrawer = openDrawer,
+                    generatedPublicKey = generatedPublicKey,
+                    onGenerateKey = settingsViewModel::generateEd25519Key,
+                    onCopyPublicKey = settingsViewModel::currentPublicKey,
+                    onCopyPrivateKey = settingsViewModel::currentPrivateKey,
                 )
             }
             composable(

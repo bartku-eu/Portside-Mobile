@@ -16,7 +16,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "pl-rPL-w360dp-h1500dp-xhdpi")
+@Config(sdk = [36], qualifiers = "pl-rPL-w360dp-h1700dp-xhdpi")
 class SettingsAuthorScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()

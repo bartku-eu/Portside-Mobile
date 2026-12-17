@@ -1,5 +1,7 @@
 package com.bartku.portsidemobile.ui.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +20,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -30,6 +34,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -37,9 +42,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,6 +72,10 @@ fun SettingsScreen(
     onTerminalFontSizeChange: (Int) -> Unit = {},
     onOpenDrawer: () -> Unit = {},
     buildDisplay: String? = null,
+    generatedPublicKey: String? = null,
+    onGenerateKey: () -> Unit = {},
+    onCopyPublicKey: () -> String? = { null },
+    onCopyPrivateKey: () -> String? = { null },
 ) {
     val resolvedBuildDisplay = buildDisplay ?: if (BuildConfig.PHASE == "RTM") {
         stringResource(
@@ -83,6 +94,15 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     val linkComingSoon = stringResource(R.string.settings_link_coming_soon)
+    val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.settings_key_copied)
+    val copyKey: (String?) -> Unit = { value ->
+        if (value != null) {
+            val clipboard = context.getSystemService(ClipboardManager::class.java)
+            clipboard?.setPrimaryClip(ClipData.newPlainText("Portside", value))
+            scope.launch { snackbarHostState.showSnackbar(copiedMessage) }
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -244,6 +264,51 @@ fun SettingsScreen(
                                 onClick = { onTerminalFontSizeChange(size) },
                                 label = { Text("$size sp") },
                             )
+                        }
+                    }
+                }
+            }
+
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_keys)) {
+                    Text(
+                        text = stringResource(R.string.settings_keys_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = onGenerateKey) {
+                        Text(
+                            stringResource(
+                                if (generatedPublicKey == null) R.string.settings_key_generate
+                                else R.string.settings_key_regenerate,
+                            ),
+                        )
+                    }
+                    if (generatedPublicKey != null) {
+                        Spacer(Modifier.height(12.dp))
+                        SettingGroupLabel(stringResource(R.string.settings_key_public))
+                        Spacer(Modifier.height(4.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                        ) {
+                            SelectionContainer {
+                                Text(
+                                    text = generatedPublicKey,
+                                    modifier = Modifier.padding(10.dp),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = { copyKey(onCopyPublicKey()) }) {
+                                Text(stringResource(R.string.settings_key_copy_public))
+                            }
+                            TextButton(onClick = { copyKey(onCopyPrivateKey()) }) {
+                                Text(stringResource(R.string.settings_key_copy_private))
+                            }
                         }
                     }
                 }

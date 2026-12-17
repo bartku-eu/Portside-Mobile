@@ -161,6 +161,14 @@
     <string name="settings_section_terminal">Terminal</string>
     <string name="settings_terminal_font">Rozmiar czcionki terminala</string>
     <string name="settings_terminal_font_desc">Domyślny rozmiar tekstu w terminalu. Możesz go też zmienić gestem pinch-to-zoom.</string>
+    <string name="settings_section_keys">Klucze SSH</string>
+    <string name="settings_keys_hint">Wygeneruj parę kluczy Ed25519. Klucz prywatny pozostaje w zaszyfrowanym magazynie aplikacji; dodaj klucz publiczny do ~/.ssh/authorized_keys na zdalnym hoście. Klucz prywatny kopiuj tylko wtedy, gdy wklejasz go jako poświadczenie hosta w Portside.</string>
+    <string name="settings_key_generate">Wygeneruj klucz Ed25519</string>
+    <string name="settings_key_regenerate">Wygeneruj nowy klucz Ed25519</string>
+    <string name="settings_key_public">Klucz publiczny (OpenSSH)</string>
+    <string name="settings_key_copy_public">Kopiuj klucz publiczny</string>
+    <string name="settings_key_copy_private">Kopiuj klucz prywatny</string>
+    <string name="settings_key_copied">Skopiowano do schowka.</string>
     <string name="settings_section_about">O aplikacji</string>
     <string name="settings_about_name">Portside</string>
     <string name="settings_about_subtitle">Portside Mobile</string>

@@ -28,7 +28,10 @@ class MainActivity : AppCompatActivity() {
         val container = (application as PortsideApplication).container
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.factory(container.settingsRepository),
+                factory = SettingsViewModel.factory(
+                    repository = container.settingsRepository,
+                    keyManager = container.generatedKeyManager,
+                ),
             )
             val loadedSettings by settingsViewModel.settings.collectAsStateWithLifecycle()
             val settings = loadedSettings ?: AppSettings()
