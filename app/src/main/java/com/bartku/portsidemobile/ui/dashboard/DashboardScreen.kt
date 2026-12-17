@@ -1,0 +1,832 @@
+package com.bartku.portsidemobile.ui.dashboard
+
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.bartku.portsidemobile.AppContainer
+import com.bartku.portsidemobile.R
+import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.data.model.HostValidator
+import com.bartku.portsidemobile.ui.components.EmptyStateLogo
+import com.bartku.portsidemobile.ui.components.PortsideLogo
+import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
+import kotlinx.coroutines.delay
+
+@Composable
+fun DashboardRoute(
+    container: AppContainer,
+    onAddHost: () -> Unit,
+    onEditHost: (Host) -> Unit,
+) {
+    val viewModel: DashboardViewModel = viewModel(
+        factory = DashboardViewModel.factory(
+            hostRepository = container.hostRepository,
+            settingsRepository = container.settingsRepository,
+            networkProbe = container.networkProbe,
+            wakeOnLanGateway = container.wakeOnLanGateway,
+        ),
+    )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            snackbarHostState.showSnackbar(event.message(context))
+        }
+    }
+
+    LaunchedEffect(uiState.refreshIntervalSeconds) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                viewModel.refresh()
+                delay(uiState.refreshIntervalSeconds.coerceAtLeast(5) * 1_000L)
+            }
+        }
+    }
+
+    DashboardScreen(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        onRefresh = { viewModel.refresh(manual = true) },
+        onQueryChange = viewModel::onQueryChange,
+        onClearQuery = viewModel::clearQuery,
+        onAddHost = onAddHost,
+        onEditHost = onEditHost,
+        onDeleteHost = viewModel::deleteHost,
+        onWakeHost = viewModel::wake,
+    )
+}
+
+private fun DashboardEvent.message(context: Context): String = when (this) {
+    is DashboardEvent.WakeSent -> context.getString(R.string.wake_sent, hostName)
+    is DashboardEvent.WakeFailed -> context.getString(R.string.wake_failed, hostName)
+    is DashboardEvent.WakeTimeout -> context.getString(R.string.wake_timeout, hostName)
+    is DashboardEvent.WakeOnline -> context.getString(R.string.wake_online, hostName)
+    is DashboardEvent.HostDeleted -> context.getString(R.string.delete_host_ok, hostName)
+    is DashboardEvent.HostDeleteFailed -> context.getString(R.string.delete_host_failed, hostName)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DashboardScreen(
+    uiState: DashboardUiState,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onRefresh: () -> Unit = {},
+    onQueryChange: (String) -> Unit = {},
+    onClearQuery: () -> Unit = {},
+    onAddHost: () -> Unit = {},
+    onEditHost: (Host) -> Unit = {},
+    onDeleteHost: (Host) -> Unit = {},
+    onWakeHost: (Host) -> Unit = {},
+) {
+    var pendingDelete by remember { mutableStateOf<Host?>(null) }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                ),
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PortsideLogo(modifier = Modifier.size(34.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = stringResource(R.string.dashboard_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onRefresh) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.action_refresh),
+                        )
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            if (!uiState.isLoading && uiState.totalHostCount > 0) {
+                DashboardSearchField(
+                    query = uiState.query,
+                    onQueryChange = onQueryChange,
+                    onClear = onClearQuery,
+                )
+                HostSummaryRow(uiState)
+            }
+
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    uiState.isLoading -> LoadingState()
+                    uiState.totalHostCount == 0 -> EmptyDashboard(onAddHost = onAddHost)
+                    uiState.hosts.isEmpty() -> NoResultsState(
+                        query = uiState.query,
+                        onClearQuery = onClearQuery,
+                    )
+                    else -> HostList(
+                        uiState = uiState,
+                        onRefresh = onRefresh,
+                        onEditHost = onEditHost,
+                        onDeleteRequest = { pendingDelete = it },
+                        onWakeHost = onWakeHost,
+                    )
+                }
+            }
+        }
+    }
+
+    pendingDelete?.let { host ->
+        DeleteHostDialog(
+            host = host,
+            onDismiss = { pendingDelete = null },
+            onConfirm = {
+                pendingDelete = null
+                onDeleteHost(host)
+            },
+        )
+    }
+}
+
+@Composable
+private fun DashboardSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClear: () -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        placeholder = { Text(stringResource(R.string.dashboard_search_placeholder)) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+            )
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = onClear) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.dashboard_clear_search),
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
+    )
+}
+
+@Composable
+private fun HostSummaryRow(uiState: DashboardUiState) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SummaryTile(
+            modifier = Modifier.weight(1f),
+            count = uiState.onlineCount,
+            label = stringResource(R.string.dashboard_summary_online),
+            color = LocalPortsideStatusColors.current.online,
+            container = LocalPortsideStatusColors.current.onlineContainer,
+        )
+        SummaryTile(
+            modifier = Modifier.weight(1f),
+            count = uiState.offlineCount,
+            label = stringResource(R.string.dashboard_summary_offline),
+            color = LocalPortsideStatusColors.current.offline,
+            container = LocalPortsideStatusColors.current.offlineContainer,
+        )
+        SummaryTile(
+            modifier = Modifier.weight(1f),
+            count = uiState.wakingCount,
+            label = stringResource(R.string.dashboard_summary_waking),
+            color = LocalPortsideStatusColors.current.waking,
+            container = LocalPortsideStatusColors.current.wakingContainer,
+        )
+    }
+}
+
+@Composable
+private fun SummaryTile(
+    count: Int,
+    label: String,
+    color: Color,
+    container: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(color),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HostList(
+    uiState: DashboardUiState,
+    onRefresh: () -> Unit,
+    onEditHost: (Host) -> Unit,
+    onDeleteRequest: (Host) -> Unit,
+    onWakeHost: (Host) -> Unit,
+) {
+    val grouped = remember(uiState.hosts) {
+        uiState.hosts
+            .groupBy { it.host.groupName }
+            .toList()
+            .sortedWith(
+                compareBy<Pair<String, List<HostCardUi>>> { groupOrder(it.first) }
+                    .thenBy { it.first.lowercase() },
+            )
+    }
+
+    PullToRefreshBox(
+        isRefreshing = uiState.isManualRefreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            grouped.forEach { (groupName, cards) ->
+                item(key = "header-$groupName") {
+                    GroupHeader(name = groupName, count = cards.size)
+                }
+                items(items = cards, key = { it.host.id }) { card ->
+                    HostCard(
+                        card = card,
+                        onEdit = { onEditHost(card.host) },
+                        onDeleteRequest = { onDeleteRequest(card.host) },
+                        onWake = { onWakeHost(card.host) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun groupOrder(name: String): Int = when {
+    name.equals(HostValidator.DEFAULT_GROUP, ignoreCase = true) -> 0
+    name.equals(HostValidator.TAILSCALE_GROUP, ignoreCase = true) -> 1
+    else -> 2
+}
+
+@Composable
+private fun GroupHeader(name: String, count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.2.sp,
+            modifier = Modifier.weight(1f),
+        )
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HostCard(
+    card: HostCardUi,
+    onEdit: () -> Unit,
+    onDeleteRequest: () -> Unit,
+    onWake: () -> Unit,
+) {
+    val statusColors = LocalPortsideStatusColors.current
+    val status = card.status
+    val statusColor = when (status.state) {
+        HostState.ONLINE -> statusColors.online
+        HostState.OFFLINE -> statusColors.offline
+        HostState.WAKING -> statusColors.waking
+        HostState.CHECKING -> statusColors.checking
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(statusColor),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = card.host.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = "${card.host.address}:${card.host.port}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (status.state == HostState.ONLINE && status.latencyMs != null) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.dashboard_latency, status.latencyMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                StatusBadge(status = status)
+                HostMenu(
+                    host = card.host,
+                    onEdit = onEdit,
+                    onDeleteRequest = onDeleteRequest,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            HostActions(
+                host = card.host,
+                status = status,
+                onWake = onWake,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusBadge(status: HostStatus) {
+    val colors = LocalPortsideStatusColors.current
+    val state = status.state
+    val text = when (state) {
+        HostState.ONLINE -> stringResource(R.string.dashboard_status_online)
+        HostState.OFFLINE -> stringResource(R.string.dashboard_status_offline)
+        HostState.CHECKING -> stringResource(R.string.dashboard_status_checking)
+        HostState.WAKING -> stringResource(R.string.dashboard_status_waking)
+    }
+    val contentColor = when (state) {
+        HostState.ONLINE -> colors.online
+        HostState.OFFLINE -> colors.offline
+        HostState.CHECKING -> colors.checking
+        HostState.WAKING -> colors.waking
+    }
+    val containerColor = when (state) {
+        HostState.ONLINE -> colors.onlineContainer
+        HostState.OFFLINE -> colors.offlineContainer
+        HostState.CHECKING -> colors.checkingContainer
+        HostState.WAKING -> colors.wakingContainer
+    }
+    val description = when (state) {
+        HostState.ONLINE -> stringResource(R.string.dashboard_status_online_description)
+        HostState.OFFLINE -> stringResource(R.string.dashboard_status_offline_description)
+        HostState.CHECKING -> stringResource(R.string.dashboard_status_checking_description)
+        HostState.WAKING -> stringResource(R.string.dashboard_status_waking_description)
+    }
+
+    Surface(
+        modifier = Modifier.semantics { contentDescription = description },
+        shape = RoundedCornerShape(8.dp),
+        color = containerColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state == HostState.CHECKING || state == HostState.WAKING) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(13.dp),
+                    strokeWidth = 2.dp,
+                    color = contentColor,
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HostMenu(
+    host: Host,
+    onEdit: () -> Unit,
+    onDeleteRequest: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = stringResource(R.string.dashboard_host_actions),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_edit)) },
+                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onEdit()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onDeleteRequest()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun HostActions(
+    host: Host,
+    status: HostStatus,
+    onWake: () -> Unit,
+) {
+    val statusColors = LocalPortsideStatusColors.current
+    when (status.state) {
+        HostState.ONLINE -> {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.dashboard_terminal), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.dashboard_files), maxLines = 1)
+                }
+            }
+        }
+        HostState.WAKING -> {
+            Button(
+                onClick = {},
+                enabled = false,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(vertical = 10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    disabledContainerColor = statusColors.wakingContainer,
+                    disabledContentColor = statusColors.waking,
+                ),
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = statusColors.waking,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.dashboard_waking))
+            }
+        }
+        HostState.OFFLINE -> {
+            if (host.wolEnabled) {
+                Button(
+                    onClick = onWake,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = statusColors.waking,
+                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                    ),
+                ) {
+                    Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.dashboard_wake))
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.dashboard_wol_disabled_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        HostState.CHECKING -> {
+            // The status badge communicates that the first probe is still running.
+        }
+    }
+}
+
+@Composable
+private fun DeleteHostDialog(
+    host: Host,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.delete_host_title)) },
+        text = { Text(stringResource(R.string.delete_host_body, host.name)) },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringResource(R.string.delete_host_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun LoadingState() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator()
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.dashboard_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyDashboard(onAddHost: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            EmptyStateLogo()
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.dashboard_empty_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.dashboard_empty_body),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = onAddHost,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.dashboard_empty_action))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoResultsState(
+    query: String,
+    onClearQuery: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                modifier = Modifier.size(56.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.dashboard_no_results_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.dashboard_no_results_body, query),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onClearQuery) {
+                Text(stringResource(R.string.dashboard_no_results_action))
+            }
+        }
+    }
+}

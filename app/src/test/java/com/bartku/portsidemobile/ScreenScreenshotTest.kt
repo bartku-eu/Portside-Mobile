@@ -1,0 +1,279 @@
+package com.bartku.portsidemobile
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import com.bartku.portsidemobile.data.model.AuthType
+import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.data.settings.AppSettings
+import com.bartku.portsidemobile.ui.PortsideScaffold
+import com.bartku.portsidemobile.ui.dashboard.DashboardScreen
+import com.bartku.portsidemobile.ui.dashboard.DashboardUiState
+import com.bartku.portsidemobile.ui.dashboard.HostCardUi
+import com.bartku.portsidemobile.ui.dashboard.HostState
+import com.bartku.portsidemobile.ui.dashboard.HostStatus
+import com.bartku.portsidemobile.ui.hosts.HostFormActions
+import com.bartku.portsidemobile.ui.hosts.HostFormError
+import com.bartku.portsidemobile.ui.hosts.HostFormScreen
+import com.bartku.portsidemobile.ui.hosts.HostFormUiState
+import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
+import com.bartku.portsidemobile.ui.placeholders.SessionsPlaceholderScreen
+import com.bartku.portsidemobile.ui.settings.SettingsScreen
+import com.bartku.portsidemobile.ui.theme.PortsideTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "pl-rPL-w360dp-h800dp-xhdpi")
+class ScreenScreenshotTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private fun host(
+        id: Long,
+        name: String,
+        group: String,
+        address: String,
+        port: Int = 22,
+        wolEnabled: Boolean = false,
+        mac: String? = null,
+    ) = Host(
+        id = id,
+        name = name,
+        groupName = group,
+        address = address,
+        port = port,
+        username = "bartku",
+        authType = AuthType.PASSWORD,
+        secretId = "secret-$id",
+        wolEnabled = wolEnabled,
+        macAddress = mac,
+        broadcastAddress = "192.168.1.255",
+        wolPort = 9,
+    )
+
+    private fun populatedState() = DashboardUiState(
+        isLoading = false,
+        hosts = listOf(
+            HostCardUi(
+                host = host(1, "Debian Mini PC", "HOMELAB & LAN", "192.168.1.20"),
+                status = HostStatus(HostState.ONLINE, 12),
+            ),
+            HostCardUi(
+                host = host(2, "Homeport RPi 4", "HOMELAB & LAN", "192.168.1.40", wolEnabled = true, mac = "AA:BB:CC:DD:EE:FF"),
+                status = HostStatus(HostState.WAKING),
+            ),
+            HostCardUi(
+                host = host(3, "NAS Backup", "HOMELAB & LAN", "192.168.1.50", wolEnabled = true, mac = "AA:BB:CC:DD:EE:01"),
+                status = HostStatus(HostState.OFFLINE),
+            ),
+            HostCardUi(
+                host = host(4, "Proxmox Lab", "TAILSCALE", "100.64.0.12", port = 2222, wolEnabled = true, mac = "AA:BB:CC:DD:EE:02"),
+                status = HostStatus(HostState.OFFLINE),
+            ),
+            HostCardUi(
+                host = host(5, "Raspberry Pi Zero", "TAILSCALE", "100.64.0.18", port = 2200),
+                status = HostStatus(HostState.CHECKING),
+            ),
+        ),
+        totalHostCount = 5,
+        onlineCount = 1,
+        offlineCount = 2,
+        wakingCount = 1,
+        refreshIntervalSeconds = 30,
+    )
+
+    private fun capture(name: String, darkTheme: Boolean = true, content: @Composable () -> Unit) {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = darkTheme) {
+                content()
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/$name.png")
+    }
+
+    @Test
+    fun dashboardDark() {
+        capture("dashboard_dark") { DashboardScreen(uiState = populatedState()) }
+    }
+
+    @Test
+    fun dashboardWithBottomNavigationDark() {
+        capture("dashboard_navigation_dark") {
+            PortsideScaffold(
+                currentRoute = "dashboard",
+                showBottomBar = true,
+                onSelect = {},
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                ) {
+                    DashboardScreen(uiState = populatedState())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun dashboardLight() {
+        capture("dashboard_light", darkTheme = false) { DashboardScreen(uiState = populatedState()) }
+    }
+
+    @Test
+    fun dashboardEmptyDark() {
+        capture("dashboard_empty_dark") {
+            DashboardScreen(
+                uiState = DashboardUiState(
+                    isLoading = false,
+                    totalHostCount = 0,
+                    onlineCount = 0,
+                    offlineCount = 0,
+                    wakingCount = 0,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun dashboardNoResultsDark() {
+        capture("dashboard_no_results_dark") {
+            DashboardScreen(
+                uiState = DashboardUiState(
+                    isLoading = false,
+                    totalHostCount = 5,
+                    onlineCount = 1,
+                    offlineCount = 2,
+                    wakingCount = 1,
+                    query = "serwer",
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun dashboardLoadingDark() {
+        capture("dashboard_loading_dark") {
+            DashboardScreen(uiState = DashboardUiState(isLoading = true))
+        }
+    }
+
+    @Test
+    fun hostFormNewDark() {
+        capture("host_form_new_dark") {
+            HostFormScreen(
+                state = HostFormUiState(),
+                actions = HostFormActions(),
+            )
+        }
+    }
+
+    @Test
+    fun hostFormWolAndValidationDark() {
+        capture("host_form_validation_dark") {
+            HostFormScreen(
+                state = HostFormUiState(
+                    name = "",
+                    groupName = "HOMELAB & LAN",
+                    address = "zly adres",
+                    port = "0",
+                    username = "bar tku",
+                    authType = AuthType.PASSWORD,
+                    secret = "",
+                    wolEnabled = true,
+                    macAddress = "AA:BB",
+                    broadcastAddress = "999.1.1.1",
+                    wolPort = "0",
+                    fieldErrors = mapOf(
+                        com.bartku.portsidemobile.data.model.HostField.NAME to com.bartku.portsidemobile.data.model.HostFieldError.REQUIRED,
+                        com.bartku.portsidemobile.data.model.HostField.ADDRESS to com.bartku.portsidemobile.data.model.HostFieldError.INVALID_ADDRESS,
+                        com.bartku.portsidemobile.data.model.HostField.PORT to com.bartku.portsidemobile.data.model.HostFieldError.INVALID_PORT,
+                        com.bartku.portsidemobile.data.model.HostField.USERNAME to com.bartku.portsidemobile.data.model.HostFieldError.INVALID_USERNAME,
+                        com.bartku.portsidemobile.data.model.HostField.SECRET to com.bartku.portsidemobile.data.model.HostFieldError.SECRET_REQUIRED,
+                        com.bartku.portsidemobile.data.model.HostField.MAC_ADDRESS to com.bartku.portsidemobile.data.model.HostFieldError.INVALID_MAC,
+                        com.bartku.portsidemobile.data.model.HostField.BROADCAST_ADDRESS to com.bartku.portsidemobile.data.model.HostFieldError.INVALID_BROADCAST,
+                        com.bartku.portsidemobile.data.model.HostField.WOL_PORT to com.bartku.portsidemobile.data.model.HostFieldError.INVALID_PORT,
+                    ),
+                ),
+                actions = HostFormActions(),
+            )
+        }
+    }
+
+    @Test
+    fun hostFormEditLight() {
+        capture("host_form_edit_light", darkTheme = false) {
+            HostFormScreen(
+                state = HostFormUiState(
+                    isEditing = true,
+                    hostId = 1L,
+                    name = "Debian Mini PC",
+                    groupName = "HOMELAB & LAN",
+                    address = "192.168.1.20",
+                    fallbackAddress = "100.64.0.20",
+                    port = "22",
+                    username = "bartku",
+                    existingSecretId = "secret-1",
+                    existingAuthType = AuthType.PASSWORD,
+                    wolEnabled = true,
+                    macAddress = "AA:BB:CC:DD:EE:FF",
+                    broadcastAddress = "192.168.1.255",
+                    wolPort = "9",
+                ),
+                actions = HostFormActions(),
+            )
+        }
+    }
+
+    @Test
+    fun settingsDark() {
+        capture("settings_dark") {
+            SettingsScreen(
+                settings = AppSettings(),
+                onThemeChange = {},
+                onLanguageChange = {},
+                onProbeTimeoutChange = {},
+                onRefreshIntervalChange = {},
+                buildDisplay = "Pre-Alpha · Build 261217001",
+            )
+        }
+    }
+
+    @Test
+    fun settingsLight() {
+        capture("settings_light", darkTheme = false) {
+            SettingsScreen(
+                settings = AppSettings(),
+                onThemeChange = {},
+                onLanguageChange = {},
+                onProbeTimeoutChange = {},
+                onRefreshIntervalChange = {},
+                buildDisplay = "Pre-Alpha · Build 261217001",
+            )
+        }
+    }
+
+    @Test
+    fun sessionsPlaceholderDark() {
+        capture("sessions_placeholder_dark") { SessionsPlaceholderScreen(onOpenHosts = {}) }
+    }
+
+    @Test
+    fun filesPlaceholderDark() {
+        capture("files_placeholder_dark") { FilesPlaceholderScreen(onOpenHosts = {}) }
+    }
+}

@@ -1,0 +1,82 @@
+package com.bartku.portsidemobile.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+enum class ThemeMode {
+    DARK,
+    LIGHT,
+    SYSTEM,
+}
+
+enum class AppLanguage(val tag: String?) {
+    SYSTEM(null),
+    POLISH("pl"),
+    ENGLISH("en"),
+}
+
+data class AppSettings(
+    val theme: ThemeMode = ThemeMode.DARK,
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    val probeTimeoutMs: Int = 1500,
+    val refreshIntervalSeconds: Int = 30,
+)
+
+interface SettingsRepository {
+    val settings: Flow<AppSettings>
+    suspend fun setTheme(theme: ThemeMode)
+    suspend fun setLanguage(language: AppLanguage)
+    suspend fun setProbeTimeout(ms: Int)
+    suspend fun setRefreshInterval(seconds: Int)
+}
+
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "portside_settings")
+
+class DataStoreSettingsRepository(
+    private val context: Context,
+) : SettingsRepository {
+    private val dataStore: DataStore<Preferences> get() = context.applicationContext.settingsDataStore
+
+    override val settings: Flow<AppSettings> = dataStore.data.map { preferences ->
+        AppSettings(
+            theme = preferences[Keys.THEME]?.let { value ->
+                ThemeMode.entries.firstOrNull { it.name == value }
+            } ?: ThemeMode.DARK,
+            language = preferences[Keys.LANGUAGE]?.let { value ->
+                AppLanguage.entries.firstOrNull { it.name == value }
+            } ?: AppLanguage.SYSTEM,
+            probeTimeoutMs = (preferences[Keys.PROBE_TIMEOUT] ?: 1500).coerceIn(300, 10_000),
+            refreshIntervalSeconds = (preferences[Keys.REFRESH_INTERVAL] ?: 30).coerceIn(5, 600),
+        )
+    }
+
+    override suspend fun setTheme(theme: ThemeMode) {
+        dataStore.edit { it[Keys.THEME] = theme.name }
+    }
+
+    override suspend fun setLanguage(language: AppLanguage) {
+        dataStore.edit { it[Keys.LANGUAGE] = language.name }
+    }
+
+    override suspend fun setProbeTimeout(ms: Int) {
+        dataStore.edit { it[Keys.PROBE_TIMEOUT] = ms.coerceIn(300, 10_000) }
+    }
+
+    override suspend fun setRefreshInterval(seconds: Int) {
+        dataStore.edit { it[Keys.REFRESH_INTERVAL] = seconds.coerceIn(5, 600) }
+    }
+
+    private object Keys {
+        val THEME = stringPreferencesKey("theme")
+        val LANGUAGE = stringPreferencesKey("language")
+        val PROBE_TIMEOUT = intPreferencesKey("probe_timeout_ms")
+        val REFRESH_INTERVAL = intPreferencesKey("refresh_interval_seconds")
+    }
+}
