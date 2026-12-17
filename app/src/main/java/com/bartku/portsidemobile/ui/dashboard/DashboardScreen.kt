@@ -95,6 +95,7 @@ fun DashboardRoute(
     container: AppContainer,
     onAddHost: () -> Unit,
     onEditHost: (Host) -> Unit,
+    onOpenTerminal: (Host) -> Unit,
     onOpenDrawer: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
@@ -135,6 +136,7 @@ fun DashboardRoute(
         onEditHost = onEditHost,
         onDeleteHost = viewModel::deleteHost,
         onWakeHost = viewModel::wake,
+        onTerminalHost = onOpenTerminal,
         onOpenDrawer = onOpenDrawer,
     )
 }
@@ -160,6 +162,7 @@ fun DashboardScreen(
     onEditHost: (Host) -> Unit = {},
     onDeleteHost: (Host) -> Unit = {},
     onWakeHost: (Host) -> Unit = {},
+    onTerminalHost: (Host) -> Unit = {},
     onOpenDrawer: () -> Unit = {},
 ) {
     var pendingDelete by remember { mutableStateOf<Host?>(null) }
@@ -247,6 +250,7 @@ fun DashboardScreen(
                         onEditHost = onEditHost,
                         onDeleteRequest = { pendingDelete = it },
                         onWakeHost = onWakeHost,
+                        onTerminalHost = onTerminalHost,
                     )
                 }
             }
@@ -388,6 +392,7 @@ private fun HostList(
     onEditHost: (Host) -> Unit,
     onDeleteRequest: (Host) -> Unit,
     onWakeHost: (Host) -> Unit,
+    onTerminalHost: (Host) -> Unit,
 ) {
     val grouped = remember(uiState.hosts) {
         uiState.hosts
@@ -419,6 +424,7 @@ private fun HostList(
                         onEdit = { onEditHost(card.host) },
                         onDeleteRequest = { onDeleteRequest(card.host) },
                         onWake = { onWakeHost(card.host) },
+                        onTerminal = { onTerminalHost(card.host) },
                     )
                 }
             }
@@ -468,6 +474,7 @@ private fun HostCard(
     onEdit: () -> Unit,
     onDeleteRequest: () -> Unit,
     onWake: () -> Unit,
+    onTerminal: () -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
     val status = card.status
@@ -534,6 +541,7 @@ private fun HostCard(
                 host = card.host,
                 status = status,
                 onWake = onWake,
+                onTerminal = onTerminal,
             )
         }
     }
@@ -650,6 +658,7 @@ private fun HostActions(
     host: Host,
     status: HostStatus,
     onWake: () -> Unit,
+    onTerminal: () -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
     when (status.state) {
@@ -659,8 +668,8 @@ private fun HostActions(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(
-                    onClick = {},
-                    enabled = false,
+                    onClick = onTerminal,
+                    enabled = true,
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 ) {

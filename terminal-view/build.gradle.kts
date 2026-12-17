@@ -24,4 +24,5 @@ android {
 
 dependencies {
     api(project(":terminal-emulator"))
+    implementation(libs.androidx.annotation)
 }

@@ -20,7 +20,6 @@ import com.bartku.portsidemobile.ui.hosts.HostFormError
 import com.bartku.portsidemobile.ui.hosts.HostFormScreen
 import com.bartku.portsidemobile.ui.hosts.HostFormUiState
 import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
-import com.bartku.portsidemobile.ui.placeholders.SessionsPlaceholderScreen
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -260,13 +259,6 @@ class ScreenScreenshotTest {
                 onRefreshIntervalChange = {},
                 buildDisplay = "Build 261217001 · Pre-Alpha",
             )
-        }
-    }
-
-    @Test
-    fun sessionsPlaceholderDark() {
-        capture("sessions_placeholder_dark") {
-            SessionsPlaceholderScreen(onOpenHosts = {}, onOpenDrawer = {})
         }
     }
 

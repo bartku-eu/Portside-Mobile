@@ -1,0 +1,911 @@
+package com.bartku.portsidemobile.ui.terminal
+
+import android.Manifest
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
+import android.os.Build
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.bartku.portsidemobile.AppContainer
+import com.bartku.portsidemobile.R
+import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.ssh.SshTerminalSession
+import com.bartku.portsidemobile.ssh.TerminalConnectionState
+import com.bartku.portsidemobile.terminal.TerminalUiState
+import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
+import com.termux.terminal.KeyHandler
+import com.termux.view.TerminalView
+import kotlinx.coroutines.launch
+
+@Composable
+fun TerminalRoute(
+    container: AppContainer,
+    hostId: Long,
+    onOpenDrawer: () -> Unit,
+    onBackToDashboard: () -> Unit,
+) {
+    val viewModel: TerminalViewModel = viewModel(
+        factory = TerminalViewModel.factory(
+            hostRepository = container.hostRepository,
+            manager = container.terminalSessionManager,
+        ),
+    )
+    val hosts by viewModel.hosts.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val screenRevision by viewModel.screenRevision.collectAsStateWithLifecycle()
+    val currentSession = viewModel.currentSession
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    LaunchedEffect(hostId) {
+        if (hostId > 0L) viewModel.openHost(hostId)
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    TerminalScreen(
+        hosts = hosts,
+        uiState = uiState,
+        currentSession = currentSession,
+        screenRevision = screenRevision,
+        snackbarHostState = snackbarHostState,
+        onOpenDrawer = onOpenDrawer,
+        onConnectHost = viewModel::connect,
+        onReconnect = viewModel::reconnect,
+        onDisconnect = viewModel::disconnect,
+        onBackToDashboard = onBackToDashboard,
+        onShowMessage = { message ->
+            scope.launch { snackbarHostState.showSnackbar(message) }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TerminalScreen(
+    hosts: List<Host>,
+    uiState: TerminalUiState,
+    currentSession: SshTerminalSession?,
+    screenRevision: Int,
+    onOpenDrawer: () -> Unit,
+    onConnectHost: (Host) -> Unit,
+    onReconnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onBackToDashboard: () -> Unit,
+    onShowMessage: (String) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    val context = LocalContext.current
+    val modifiers = remember { StickyModifiers() }
+    var terminalView by remember { mutableStateOf<TerminalView?>(null) }
+    var ctrlPaletteOpen by remember { mutableStateOf(false) }
+    var snippetsOpen by remember { mutableStateOf(false) }
+    var pasteDialog by remember { mutableStateOf<String?>(null) }
+    val pasteEmpty = stringResource(R.string.terminal_paste_empty)
+
+    val pasteFromClipboard: () -> Unit = {
+        val raw = clipboardText(context)
+        val sanitized = TerminalInput.sanitizePaste(raw.orEmpty())
+        if (sanitized.isBlank()) {
+            onShowMessage(pasteEmpty)
+        } else {
+            val emulator = currentSession?.emulator
+            val bracketed = emulator?.isBracketedPasteMode == true
+            if (TerminalInput.needsPasteReview(sanitized, bracketed)) {
+                pasteDialog = sanitized
+            } else {
+                emulator?.paste(sanitized)
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onOpenDrawer) {
+                            Icon(
+                                imageVector = Icons.Rounded.Menu,
+                                contentDescription = stringResource(R.string.navigation_open_menu),
+                            )
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = stringResource(R.string.nav_sessions),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    },
+                    actions = {
+                        if (uiState.hostName != null) {
+                            IconButton(onClick = onDisconnect) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.terminal_close),
+                                )
+                            }
+                        }
+                    },
+                )
+                if (uiState.hostName != null) {
+                    SessionTabBar(
+                        hostName = uiState.hostName,
+                        status = uiState.status,
+                        onDisconnect = onDisconnect,
+                    )
+                    ConnectionBanner(
+                        uiState = uiState,
+                        onReconnect = onReconnect,
+                    )
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding(),
+        ) {
+            if (uiState.hostName != null) {
+                TerminalViewport(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    session = currentSession,
+                    screenRevision = screenRevision,
+                    modifiers = modifiers,
+                    onViewReady = { terminalView = it },
+                )
+                ExtraKeysBar(
+                    terminalView = terminalView,
+                    session = currentSession,
+                    modifiers = modifiers,
+                    onCtrlLongPress = { ctrlPaletteOpen = true },
+                    onPaste = pasteFromClipboard,
+                    onSnippets = { snippetsOpen = true },
+                )
+            } else {
+                HostPicker(
+                    hosts = hosts,
+                    error = uiState.error,
+                    onConnectHost = onConnectHost,
+                    onBackToDashboard = onBackToDashboard,
+                )
+            }
+        }
+    }
+
+    if (ctrlPaletteOpen) {
+        CtrlPaletteSheet(
+            onDismiss = { ctrlPaletteOpen = false },
+            onSelect = { letter ->
+                TerminalInput.controlSequence(letter)?.let { bytes ->
+                    currentSession?.write(bytes, 0, bytes.size)
+                }
+                modifiers.clear()
+                ctrlPaletteOpen = false
+            },
+        )
+    }
+
+    if (snippetsOpen) {
+        SnippetsSheet(onDismiss = { snippetsOpen = false })
+    }
+
+    pasteDialog?.let { initialText ->
+        PasteReviewDialog(
+            initialText = initialText,
+            onDismiss = { pasteDialog = null },
+            onPaste = { text ->
+                currentSession?.emulator?.paste(text)
+                pasteDialog = null
+            },
+            onPasteAndRun = { text ->
+                currentSession?.emulator?.paste(text + "\n")
+                pasteDialog = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun SessionTabBar(
+    hostName: String,
+    status: TerminalConnectionState,
+    onDisconnect: () -> Unit,
+) {
+    val colors = LocalPortsideStatusColors.current
+    val statusColor = when (status) {
+        TerminalConnectionState.CONNECTED -> colors.online
+        TerminalConnectionState.CONNECTING -> colors.waking
+        TerminalConnectionState.ERROR -> colors.offline
+        TerminalConnectionState.DISCONNECTED -> colors.checking
+    }
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 8.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(statusColor),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = hostName,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(
+                        onClick = onDisconnect,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.terminal_close),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectionBanner(
+    uiState: TerminalUiState,
+    onReconnect: () -> Unit,
+) {
+    when (uiState.status) {
+        TerminalConnectionState.CONNECTED -> Unit
+        TerminalConnectionState.CONNECTING -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.terminal_connecting,
+                            uiState.hostName.orEmpty(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+        TerminalConnectionState.ERROR, TerminalConnectionState.DISCONNECTED -> {
+            val isError = uiState.status == TerminalConnectionState.ERROR
+            val container = if (isError) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            }
+            val content = if (isError) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = container,
+            ) {
+                Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        if (isError) {
+                            Icon(
+                                imageVector = Icons.Rounded.ErrorOutline,
+                                contentDescription = null,
+                                tint = content,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(
+                            text = if (isError) {
+                                stringResource(
+                                    R.string.terminal_error_detail,
+                                    uiState.error ?: stringResource(R.string.terminal_error),
+                                )
+                            } else {
+                                stringResource(R.string.terminal_disconnected)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = content,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    TextButton(
+                        onClick = onReconnect,
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.terminal_reconnect),
+                            color = if (isError) content else MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TerminalViewport(
+    session: SshTerminalSession?,
+    screenRevision: Int,
+    modifiers: StickyModifiers,
+    onViewReady: (TerminalView?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var view by remember { mutableStateOf<TerminalView?>(null) }
+    val client = remember {
+        PortsideTerminalViewClient(
+            terminalView = { view },
+            modifiers = modifiers,
+        )
+    }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            TerminalView(context, null).apply {
+                setBackgroundColor(AndroidColor.BLACK)
+                setTextSize(12)
+                setTerminalViewClient(client)
+                isFocusable = true
+                isFocusableInTouchMode = true
+                view = this
+                onViewReady(this)
+            }
+        },
+        update = { terminalView ->
+            val target = session
+            if (target != null) {
+                if (terminalView.currentSession !== target) {
+                    terminalView.attachSession(target)
+                    terminalView.requestFocus()
+                    terminalView.post { showKeyboard(terminalView) }
+                }
+                terminalView.onScreenUpdated()
+            }
+        },
+    )
+
+    LaunchedEffect(screenRevision) {
+        view?.onScreenUpdated()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            view = null
+            onViewReady(null)
+        }
+    }
+}
+
+private fun showKeyboard(view: View) {
+    val inputMethodManager = view.context.getSystemService(InputMethodManager::class.java) ?: return
+    view.requestFocus()
+    inputMethodManager.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun CtrlPaletteSheet(
+    onDismiss: () -> Unit,
+    onSelect: (Char) -> Unit,
+) {
+    val letters = listOf('C', 'D', 'Z', 'L', 'R', 'A', 'E', 'K', 'U', 'W', 'O', 'X')
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.terminal_ctrl_palette_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.terminal_ctrl_palette_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                maxItemsInEachRow = 4,
+            ) {
+                letters.forEach { letter ->
+                    FilterChip(
+                        selected = false,
+                        onClick = { onSelect(letter) },
+                        label = { Text("Ctrl+$letter", fontFamily = FontFamily.Monospace) },
+                    )
+                }
+            }
+            if ('O' in letters && 'X' in letters) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "${stringResource(R.string.terminal_control_o_hint)} · ${stringResource(R.string.terminal_control_x_hint)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SnippetsSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.terminal_snippets),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.terminal_snippets_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PasteReviewDialog(
+    initialText: String,
+    onDismiss: () -> Unit,
+    onPaste: (String) -> Unit,
+    onPasteAndRun: (String) -> Unit,
+) {
+    var text by remember(initialText) { mutableStateOf(initialText) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.terminal_paste_dialog_title)) },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(R.string.terminal_paste_dialog_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = 220.dp),
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                )
+            }
+        },
+        confirmButton = {
+            Row {
+                TextButton(onClick = { onPaste(text) }) {
+                    Text(stringResource(R.string.terminal_paste_action))
+                }
+                TextButton(onClick = { onPasteAndRun(text) }) {
+                    Text(stringResource(R.string.terminal_paste_and_run))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun HostPicker(
+    hosts: List<Host>,
+    error: String?,
+    onConnectHost: (Host) -> Unit,
+    onBackToDashboard: () -> Unit,
+) {
+    if (hosts.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Rounded.Terminal,
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = stringResource(R.string.terminal_no_hosts),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = error ?: stringResource(R.string.terminal_no_hosts_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(20.dp))
+                TextButton(onClick = onBackToDashboard) {
+                    Text(stringResource(R.string.terminal_back_to_dashboard))
+                }
+            }
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                Text(
+                    text = stringResource(R.string.terminal_choose_host),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = error ?: stringResource(R.string.terminal_choose_host_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(hosts, key = { it.id }) { host ->
+            Surface(
+                onClick = { onConnectHost(host) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Terminal,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = host.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "${host.address}:${host.port}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.terminal_connect),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        item {
+            TextButton(
+                onClick = onBackToDashboard,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.terminal_back_to_dashboard))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ExtraKeysBar(
+    terminalView: TerminalView?,
+    session: SshTerminalSession?,
+    modifiers: StickyModifiers,
+    onCtrlLongPress: () -> Unit,
+    onPaste: () -> Unit,
+    onSnippets: () -> Unit,
+) {
+    val sendKeyCode: (Int) -> Unit = { keyCode ->
+        val keyMod = (if (modifiers.ctrl) KeyHandler.KEYMOD_CTRL else 0) or
+            (if (modifiers.alt) KeyHandler.KEYMOD_ALT else 0)
+        terminalView?.handleKeyCode(keyCode, keyMod)
+        modifiers.clear()
+    }
+    val writeText: (String) -> Unit = { text ->
+        session?.write(text)
+        modifiers.clear()
+    }
+    val writeControl: (Char) -> Unit = { letter ->
+        TerminalInput.controlByte(letter)?.let { byte ->
+            session?.write(byteArrayOf(byte), 0, 1)
+        }
+        modifiers.clear()
+    }
+
+    val extraKeysDescription = stringResource(R.string.terminal_extra_keys)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding()
+            .semantics { contentDescription = extraKeysDescription }
+            .padding(top = 5.dp, bottom = 5.dp),
+    ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(5.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ExtraKey(label = "ESC", onClick = { sendKeyCode(KeyEvent.KEYCODE_ESCAPE) })
+            ExtraKey(label = "TAB", onClick = { sendKeyCode(KeyEvent.KEYCODE_TAB) })
+            ExtraKey(
+                label = "CTRL",
+                active = modifiers.ctrl,
+                onClick = { modifiers.toggleCtrl() },
+                onLongClick = onCtrlLongPress,
+            )
+            ExtraKey(
+                label = "ALT",
+                active = modifiers.alt,
+                onClick = { modifiers.toggleAlt() },
+            )
+            ExtraKey(label = "←", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_LEFT) })
+            ExtraKey(label = "↑", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_UP) })
+            ExtraKey(label = "↓", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_DOWN) })
+            ExtraKey(label = "→", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_RIGHT) })
+            ExtraKey(label = "HOME", onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_HOME) })
+            ExtraKey(label = "END", onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_END) })
+            ExtraKey(label = "PGUP", onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_UP) })
+            ExtraKey(label = "PGDN", onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_DOWN) })
+        }
+        Spacer(Modifier.height(5.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ExtraKey(label = "/", onClick = { writeText("/") })
+            ExtraKey(label = "-", onClick = { writeText("-") })
+            ExtraKey(label = "|", onClick = { writeText("|") })
+            ExtraKey(label = "~", onClick = { writeText("~") })
+            ExtraKey(label = ":", onClick = { writeText(":") })
+            ExtraKey(label = "Ctrl+C", onClick = { writeControl('C') })
+            ExtraKey(label = "Ctrl+D", onClick = { writeControl('D') })
+            ExtraKey(label = stringResource(R.string.terminal_paste), onClick = onPaste)
+            ExtraKey(label = stringResource(R.string.terminal_snippets), onClick = onSnippets)
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ExtraKey(
+    label: String,
+    onClick: () -> Unit,
+    active: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val background = if (active) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val foreground = if (active) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        modifier = Modifier
+            .height(40.dp)
+            .clip(shape)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+        shape = shape,
+        color = background,
+        contentColor = foreground,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun clipboardText(context: Context): String? {
+    val manager = context.getSystemService(ClipboardManager::class.java) ?: return null
+    if (!manager.hasPrimaryClip()) return null
+    val clip = manager.primaryClip ?: return null
+    if (clip.itemCount == 0) return null
+    return clip.getItemAt(0).coerceToText(context)?.toString()
+}

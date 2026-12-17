@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,22 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bartku.portsidemobile.R
-
-@Composable
-fun SessionsPlaceholderScreen(
-    onOpenHosts: () -> Unit,
-    onOpenDrawer: () -> Unit,
-) {
-    PlaceholderScreen(
-        title = stringResource(R.string.nav_sessions),
-        icon = Icons.Rounded.Terminal,
-        headline = stringResource(R.string.sessions_placeholder_title),
-        body = stringResource(R.string.sessions_placeholder_body),
-        actionLabel = stringResource(R.string.sessions_placeholder_action),
-        onAction = onOpenHosts,
-        onOpenDrawer = onOpenDrawer,
-    )
-}
 
 @Composable
 fun FilesPlaceholderScreen(

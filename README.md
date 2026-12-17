@@ -8,22 +8,25 @@
 
 ## Status
 
-**Etap 1 — Pre-Alpha** (Kotlin + Jetpack Compose, Android).
+**Etap 2 — Alpha** (Kotlin + Jetpack Compose, Android).
 
 Zaimplementowany zakres:
 
-- fundament Gradle i cztery moduły aplikacji (`:app`, `:data`, `:ssh` oraz przygotowane pod etap 2 `:terminal-emulator` i `:terminal-view`);
+- fundament Gradle i pięć modułów aplikacji (`:app`, `:data`, `:ssh`, `:terminal-emulator`, `:terminal-view`);
 - Material 3 z motywami ciemnym, jasnym i systemowym, polską i angielską lokalizacją oraz ikoną z dostarczonych zasobów marki;
-- nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, co zostawia więcej miejsca na treść;
+- nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, z Ustawieniami na dole szuflady; łagodne przejścia fade dopasowane do nawigacji;
 - Room v1 dla hostów, DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
 - Dashboard z grupami, wyszukiwaniem, podsumowaniem statusów, odświeżaniem gestem i przyciskiem FAB do dodawania hosta;
 - dodawanie, edycja i usuwanie hostów z walidacją oraz szyfrowanym przechowywaniem poświadczeń;
 - sprawdzanie dostępności TCP z adresem zapasowym i konfigurowalnym timeoutem;
 - bezpośredni Wake-on-LAN z odpytywaniem statusu co 2 sekundy przez maksymalnie 60 sekund;
+- pojedyncza sesja terminala SSH oparta na modułach Termuxa i bibliotece SSHJ, z hasłem lub kluczem prywatnym;
+- dwurzędowy pasek Extra Keys ze sticky `CTRL`/`ALT`, paletą `Ctrl+O`/`Ctrl+X` i pozostałych kombinacji oraz bezpiecznym wklejaniem wielowierszowym (bracketed paste, podgląd gdy niedostępny);
+- usługa pierwszoplanowa z cichym powiadomieniem i akcją „Rozłącz wszystkie”, blokadą uśpienia CPU tylko przy aktywnej sesji i keep-alive co 20 s;
 - sekcja **Autor** w Ustawieniach (BARTKU Dev Studio, linki społecznościowe, copyright i stopka Build ID);
-- testy JUnit/Robolectric, testy ViewModeli i zrzuty ekranu Roborazzi.
+- testy JUnit/Robolectric, testy ViewModeli, integracyjny test SSHJ z lokalnym serwerem SSHD i zrzuty ekranu Roborazzi (PL/EN, ciemny/jasny).
 
-Terminal SSH, SFTP, Relay WoL, snippety i akcje zasilania są zaplanowane na kolejne etapy. Szczegóły znajdują się w [`Project.md`](Project.md).
+Wielosesyjne zakładki, Relay WoL, snippety, SFTP i akcje zasilania są zaplanowane na kolejne etapy. Szczegóły znajdują się w [`Project.md`](Project.md).
 
 ## Stos i wymagania
 
@@ -66,17 +69,18 @@ Zapisane wzorce ekranów znajdują się w `app/screenshots/`. Testy JVM nie zast
 ## Struktura
 
 ```text
-app/                 UI Compose, nawigacja, ViewModele, zasoby i testy
+app/                 UI Compose, nawigacja, ViewModele, terminal, usługa sesji, testy
 data/                Room, DataStore, Keystore, repozytoria i walidacja hostów
-ssh/                 probe TCP, Magic Packet UDP i bramy sieciowe
-terminal-emulator/   moduł zarezerwowany pod źródła Termuxa (etap 2)
-terminal-view/       moduł zarezerwowany pod widok terminala (etap 2)
+ssh/                 probe TCP, Magic Packet UDP, SSHJ, sesja terminala i test SSHD
+terminal-emulator/   źródła Termux terminal-emulator (Apache 2.0) + most sesji
+terminal-view/       źródła Termux terminal-view (Apache 2.0)
 assets/brand/        dostarczone oryginalne logo PNG i ICO
+assets/licenses/     teksty licencji bibliotek zewnętrznych
 profiles/            profile technologiczne
 tools/               przydzielanie Build ID i skrypt toolchainu
 ```
 
-Zasady pracy, wydań, repozytorium i projektowania opisują pliki `AGENTS.md`, `Release.md`, `Github.md`, `Design.md`, `Environment.md` i `Project.md`. Licencja aplikacji nie została jeszcze wybrana.
+Zasady pracy, wydań, repozytorium i projektowania opisują pliki `AGENTS.md`, `Release.md`, `Github.md`, `Design.md`, `Environment.md` i `Project.md`. Licencja aplikacji nie została jeszcze wybrana. Informacje o bibliotekach zewnętrznych znajdują się w [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Autor
 

@@ -13,6 +13,7 @@ import com.bartku.portsidemobile.ssh.NetworkProbe
 import com.bartku.portsidemobile.ssh.TcpHostProbe
 import com.bartku.portsidemobile.ssh.WakeOnLanGateway
 import com.bartku.portsidemobile.ssh.WakeOnLanSender
+import com.bartku.portsidemobile.terminal.TerminalSessionManager
 
 class PortsideApplication : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
@@ -20,10 +21,15 @@ class PortsideApplication : Application() {
 
 class AppContainer(context: Context) {
     private val database: PortsideDatabase = PortsideDatabase.create(context)
-    private val secretStore: SecretStore = KeystoreSecretStore(context)
+    val secretStore: SecretStore = KeystoreSecretStore(context)
 
     val hostRepository: HostRepository = RoomHostRepository(database.hostDao(), secretStore)
     val settingsRepository: SettingsRepository = DataStoreSettingsRepository(context)
     val networkProbe: NetworkProbe = TcpHostProbe()
     val wakeOnLanGateway: WakeOnLanGateway = WakeOnLanSender()
+    val terminalSessionManager: TerminalSessionManager = TerminalSessionManager(
+        context = context,
+        hostRepository = hostRepository,
+        secretStore = secretStore,
+    )
 }

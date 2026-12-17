@@ -150,10 +150,39 @@
     <string name="settings_social_github">GitHub</string>
     <string name="settings_link_coming_soon">Link będzie dostępny wkrótce.</string>
 
-    <string name="sessions_placeholder_title">Terminal SSH w przygotowaniu</string>
-    <string name="sessions_placeholder_body">Wielosesyjny terminal z paskiem Extra Keys i bezpiecznym wklejaniem pojawi się w kolejnym etapie.</string>
-    <string name="sessions_placeholder_action">Rozpocznij sesję</string>
     <string name="files_placeholder_title">Menedżer plików SFTP w przygotowaniu</string>
     <string name="files_placeholder_body">Przeglądanie, wysyłanie, pobieranie i edycja plików pojawią się w etapie Beta.</string>
     <string name="files_placeholder_action">Przejdź do hostów</string>
+
+    <string name="terminal_connecting">Łączenie z %1$s…</string>
+    <string name="terminal_disconnected">Rozłączono sesję</string>
+    <string name="terminal_error">Błąd połączenia</string>
+    <string name="terminal_error_detail">Nie udało się połączyć: %1$s</string>
+    <string name="terminal_reconnect">Połącz ponownie</string>
+    <string name="terminal_close">Zamknij sesję</string>
+    <string name="terminal_choose_host">Wybierz host do połączenia</string>
+    <string name="terminal_choose_host_body">Wybierz zapisany serwer, aby otworzyć sesję SSH.</string>
+    <string name="terminal_connect">Połącz</string>
+    <string name="terminal_no_hosts">Brak hostów</string>
+    <string name="terminal_no_hosts_body">Dodaj host na Dashboardzie, aby rozpocząć sesję.</string>
+    <string name="terminal_back_to_dashboard">Przejdź do Dashboardu</string>
+    <string name="terminal_paste">Wklej</string>
+    <string name="terminal_snippets">Snippety</string>
+    <string name="terminal_snippets_empty">Snippety będą dostępne w kolejnym etapie.</string>
+    <string name="terminal_paste_empty">Schowek jest pusty.</string>
+    <string name="terminal_paste_dialog_title">Wklej do terminala</string>
+    <string name="terminal_paste_dialog_description">Zdalny program nie obsługuje bezpiecznego wklejania wielowierszowego. Wewnętrzne nowe linie mogą zostać wykonane.</string>
+    <string name="terminal_paste_action">Wklej</string>
+    <string name="terminal_paste_and_run">Wklej i wykonaj</string>
+    <string name="terminal_ctrl_palette_title">Kombinacje Ctrl</string>
+    <string name="terminal_ctrl_palette_hint">Wysyłane są dokładne kody klawiszy. W nano: Ctrl+O zapisuje, Ctrl+X wychodzi.</string>
+    <string name="terminal_extra_keys">Dodatkowe klawisze terminala</string>
+    <string name="terminal_notification_channel">Aktywne sesje SSH</string>
+    <string name="terminal_notification_channel_description">Ciche powiadomienie widoczne podczas aktywnej sesji SSH.</string>
+    <string name="terminal_notification_title">Portside</string>
+    <string name="terminal_notification_text">Aktywna sesja SSH: %1$s</string>
+    <string name="terminal_notification_text_unknown">Aktywna sesja SSH</string>
+    <string name="terminal_notification_disconnect_all">Rozłącz wszystkie</string>
+    <string name="terminal_control_o_hint">nano: zapis</string>
+    <string name="terminal_control_x_hint">nano: wyjście</string>
 </resources>

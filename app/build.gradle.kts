@@ -71,13 +71,20 @@ android {
     }
 
     packaging {
-        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}")
+        resources.excludes += setOf(
+            "/META-INF/{AL2.0,LGPL2.1}",
+            "/META-INF/LICENSE.md",
+            "/META-INF/NOTICE.md",
+            "/META-INF/LICENSE",
+            "/META-INF/NOTICE",
+        )
     }
 }
 
 dependencies {
     implementation(project(":data"))
     implementation(project(":ssh"))
+    implementation(project(":terminal-view"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

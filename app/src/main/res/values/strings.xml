@@ -150,10 +150,39 @@
     <string name="settings_social_github">GitHub</string>
     <string name="settings_link_coming_soon">This link will be available soon.</string>
 
-    <string name="sessions_placeholder_title">SSH terminal in progress</string>
-    <string name="sessions_placeholder_body">Multi-session terminal with Extra Keys and safe paste arrives in the next stage.</string>
-    <string name="sessions_placeholder_action">Start a session</string>
     <string name="files_placeholder_title">SFTP file manager in progress</string>
     <string name="files_placeholder_body">Browsing, uploads, downloads and text editing arrive in the Beta stage.</string>
     <string name="files_placeholder_action">Go to hosts</string>
+
+    <string name="terminal_connecting">Connecting to %1$s…</string>
+    <string name="terminal_disconnected">Session disconnected</string>
+    <string name="terminal_error">Connection error</string>
+    <string name="terminal_error_detail">Could not connect: %1$s</string>
+    <string name="terminal_reconnect">Reconnect</string>
+    <string name="terminal_close">Close session</string>
+    <string name="terminal_choose_host">Choose a host to connect</string>
+    <string name="terminal_choose_host_body">Pick a saved server to open an SSH session.</string>
+    <string name="terminal_connect">Connect</string>
+    <string name="terminal_no_hosts">No hosts yet</string>
+    <string name="terminal_no_hosts_body">Add a host on the Dashboard to start a session.</string>
+    <string name="terminal_back_to_dashboard">Go to Dashboard</string>
+    <string name="terminal_paste">Paste</string>
+    <string name="terminal_snippets">Snippets</string>
+    <string name="terminal_snippets_empty">Snippets will be available in the next stage.</string>
+    <string name="terminal_paste_empty">The clipboard is empty.</string>
+    <string name="terminal_paste_dialog_title">Paste into terminal</string>
+    <string name="terminal_paste_dialog_description">The remote program does not support bracketed paste. Internal newlines may be executed.</string>
+    <string name="terminal_paste_action">Paste</string>
+    <string name="terminal_paste_and_run">Paste and run</string>
+    <string name="terminal_ctrl_palette_title">Ctrl combinations</string>
+    <string name="terminal_ctrl_palette_hint">Exact key codes are sent. In nano: Ctrl+O saves, Ctrl+X exits.</string>
+    <string name="terminal_extra_keys">Terminal extra keys</string>
+    <string name="terminal_notification_channel">Active SSH sessions</string>
+    <string name="terminal_notification_channel_description">Silent notification shown while an SSH session is active.</string>
+    <string name="terminal_notification_title">Portside</string>
+    <string name="terminal_notification_text">Active SSH session: %1$s</string>
+    <string name="terminal_notification_text_unknown">Active SSH session</string>
+    <string name="terminal_notification_disconnect_all">Disconnect all</string>
+    <string name="terminal_control_o_hint">nano: save</string>
+    <string name="terminal_control_x_hint">nano: exit</string>
 </resources>

@@ -23,7 +23,14 @@ android {
 }
 
 dependencies {
+    api(project(":terminal-emulator"))
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.sshj)
+    runtimeOnly(libs.bouncycastle.bcprov)
+    runtimeOnly(libs.bouncycastle.bcpkix)
+    runtimeOnly(libs.slf4j.nop)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.sshd.core)
+    testRuntimeOnly(libs.slf4j.nop)
 }

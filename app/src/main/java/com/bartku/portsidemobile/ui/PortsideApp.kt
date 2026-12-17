@@ -1,5 +1,8 @@
 package com.bartku.portsidemobile.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -7,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,9 +53,9 @@ import com.bartku.portsidemobile.ui.components.PortsideLogo
 import com.bartku.portsidemobile.ui.dashboard.DashboardRoute
 import com.bartku.portsidemobile.ui.hosts.HostFormRoute
 import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
-import com.bartku.portsidemobile.ui.placeholders.SessionsPlaceholderScreen
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
 import com.bartku.portsidemobile.ui.settings.SettingsViewModel
+import com.bartku.portsidemobile.ui.terminal.TerminalRoute
 import kotlinx.coroutines.launch
 
 private data class TopLevelDestination(
@@ -76,9 +80,10 @@ fun PortsideApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val currentBaseRoute = currentRoute?.substringBefore('?')
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val isTopLevelDestination = currentRoute == null || topLevelDestinations.any { it.route == currentRoute }
+    val isTopLevelDestination = currentBaseRoute == null || topLevelDestinations.any { it.route == currentBaseRoute }
     val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
 
     ModalNavigationDrawer(
@@ -86,7 +91,7 @@ fun PortsideApp(
         gesturesEnabled = isTopLevelDestination,
         drawerContent = {
             PortsideDrawerContent(
-                currentRoute = currentRoute,
+                currentRoute = currentBaseRoute,
                 onSelect = { route ->
                     scope.launch { drawerState.close() }
                     navController.navigateTopLevel(route)
@@ -98,19 +103,34 @@ fun PortsideApp(
             navController = navController,
             startDestination = "dashboard",
             modifier = Modifier.fillMaxSize(),
+            enterTransition = { fadeIn(animationSpec = tween(durationMillis = 160)) },
+            exitTransition = { fadeOut(animationSpec = tween(durationMillis = 120)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(durationMillis = 160)) },
+            popExitTransition = { fadeOut(animationSpec = tween(durationMillis = 120)) },
         ) {
             composable("dashboard") {
                 DashboardRoute(
                     container = container,
                     onAddHost = { navController.navigate("host/edit") },
                     onEditHost = { host -> navController.navigate("host/edit?hostId=${host.id}") },
+                    onOpenTerminal = { host -> navController.navigate("sessions?hostId=${host.id}") },
                     onOpenDrawer = openDrawer,
                 )
             }
-            composable("sessions") {
-                SessionsPlaceholderScreen(
-                    onOpenHosts = { navController.navigateTopLevel("dashboard") },
+            composable(
+                route = "sessions?hostId={hostId}",
+                arguments = listOf(
+                    navArgument("hostId") {
+                        type = NavType.LongType
+                        defaultValue = 0L
+                    },
+                ),
+            ) { entry ->
+                TerminalRoute(
+                    container = container,
+                    hostId = entry.arguments?.getLong("hostId") ?: 0L,
                     onOpenDrawer = openDrawer,
+                    onBackToDashboard = { navController.navigateTopLevel("dashboard") },
                 )
             }
             composable("files") {
@@ -163,18 +183,22 @@ fun PortsideDrawerContent(
         drawerContentColor = MaterialTheme.colorScheme.onSurface,
         drawerTonalElevation = 0.dp,
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding(),
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PortsideLogo(
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(42.dp),
                     contentDescription = null,
                 )
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
                         text = stringResource(R.string.app_name),
@@ -191,40 +215,67 @@ fun PortsideDrawerContent(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(8.dp))
-            topLevelDestinations.forEach { destination ->
-                val selected = currentRoute == destination.route
-                NavigationDrawerItem(
-                    label = {
-                        Text(
-                            text = stringResource(destination.labelRes),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    },
-                    selected = selected,
-                    onClick = { onSelect(destination.route) },
-                    icon = {
-                        Icon(
-                            imageVector = destination.icon,
-                            contentDescription = null,
-                        )
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    colors = NavigationDrawerItemDefaults.colors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
+
+            val primaryDestinations = topLevelDestinations.filterNot { it.route == "settings" }
+            val settingsDestination = topLevelDestinations.firstOrNull { it.route == "settings" }
+            primaryDestinations.forEach { destination ->
+                DrawerDestinationItem(
+                    destination = destination,
+                    selected = currentRoute == destination.route,
+                    onSelect = onSelect,
                 )
-                Spacer(Modifier.height(2.dp))
+            }
+
+            Spacer(Modifier.weight(1f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            settingsDestination?.let { destination ->
+                Spacer(Modifier.height(8.dp))
+                DrawerDestinationItem(
+                    destination = destination,
+                    selected = currentRoute == destination.route,
+                    onSelect = onSelect,
+                )
+                Spacer(Modifier.height(8.dp))
             }
         }
     }
 }
 
+@Composable
+private fun DrawerDestinationItem(
+    destination: TopLevelDestination,
+    selected: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    NavigationDrawerItem(
+        label = {
+            Text(
+                text = stringResource(destination.labelRes),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        },
+        selected = selected,
+        onClick = { onSelect(destination.route) },
+        icon = {
+            Icon(
+                imageVector = destination.icon,
+                contentDescription = null,
+            )
+        },
+        modifier = Modifier.padding(horizontal = 12.dp),
+        colors = NavigationDrawerItemDefaults.colors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    )
+    Spacer(Modifier.height(2.dp))
+}
+
 private fun NavHostController.navigateTopLevel(route: String) {
-    if (currentDestination?.route == route) return
+    if (currentDestination?.route?.substringBefore('?') == route) return
     navigate(route) {
         popUpTo(graph.findStartDestination().id) {
             saveState = true

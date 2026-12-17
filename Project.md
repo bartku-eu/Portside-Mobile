@@ -209,7 +209,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 ### 6.3 Android layout (MAUI/Kotlin only)
 
-- **Navigation model:** Modalna szuflada nawigacyjna (`ModalNavigationDrawer`) otwierana hamburgerem w lewym górnym rogu. Pozycje: `Dashboard`, `Sesje`, `Pliki`, `Ustawienia`. Dolny pasek nawigacji został usunięty, aby odzyskać miejsce na treść.
+- **Navigation model:** Modalna szuflada nawigacyjna (`ModalNavigationDrawer`) otwierana hamburgerem w lewym górnym rogu. Pozycje: `Dashboard`, `Sesje`, `Pliki` u góry oraz `Ustawienia` na samym dole szuflady. Dolny pasek nawigacji został usunięty, aby odzyskać miejsce na treść. Przejścia między ekranami głównymi używają krótkiego fade dopasowanego do nawigacji szufladą.
 - **Top app bar behaviour:** Na ekranach głównych po lewej stronie znajduje się hamburger, a obok nazwa widoku; po prawej akcje, np. odświeżanie. Na ekranach szczegółowych (formularz hosta) hamburger zastępuje strzałka powrotu. Logo Portside znajduje się w nagłówku szuflady.
 - **FAB:** Na Dashboardzie w prawym dolnym rogu znajduje się przycisk `+` („Dodaj host”); jest widoczny również przy pustej liście i braku wyników wyszukiwania.
 - **Edge-to-edge and system bar treatment:** Pełne edge-to-edge z poprawnym uwzględnieniem `WindowInsets` dla klawiatury ekranowej (`imePadding()`) w ekranie Terminala.
@@ -333,8 +333,8 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
-- **Current phase:** Pre-Alpha
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 1: `261217016` (pierwszy: `261217001`)
+- **Current phase:** Alpha
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 2: `261217023` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)
@@ -396,6 +396,8 @@ Brak pliku `mockup_3views.jpg` — właściciel zdecydował o pominięciu mock-u
 | `targetSdk` | decision | Zgodność z bieżącym baseline Androida | `targetSdk 36`, `compileSdk 37`, `minSdk 26` | Zatwierdzone |
 | Brak mock-upu | decision | Brak referencji graficznej | UI oparte na specyfikacji, `Design.md` i logo Portside | Zatwierdzone: pominąć mock-up |
 | Powiadomienie sesji | decision | Widoczność usługi pierwszoplanowej | Ciche, stałe powiadomienie tylko przy aktywnych sesjach, liczba sesji i „Rozłącz wszystkie” | Zatwierdzone |
+| Weryfikacja klucza hosta w Alpha | risk | Pierwsze połączenie akceptuje klucz hosta bez potwierdzenia (`PromiscuousVerifier`) | Known Hosts i dialog pierwszego połączenia są zaplanowane na etap 4 (RC); do tego czasu funkcja jest oznaczona jako niezabezpieczona przed MITM | Do wdrożenia w RC |
+| Terminal w Alpha | scope | Jedna aktywna sesja SSH | Wielosesyjne zakładki są zaplanowane na etap 3 (Beta); w Alpha działa jedna sesja z możliwością ponownego połączenia | Zgodne z planem |
 | Nawigacja główna | decision | Miejsce na treść na telefonie | Szuflada otwierana hamburgerem zamiast dolnego paska; hamburger zastępuje logo w top barze | Zatwierdzone |
 | Dodawanie hosta | decision | Dostępność akcji na Dashboardzie | FAB `+` w prawym dolnym rogu, widoczny także przy pustej liście i braku wyników | Zatwierdzone |
 | Sekcja autora | decision | Spójność z pozostałymi aplikacjami | Układ według referencji: BARTKU Dev Studio, cztery ikony społecznościowe, copyright, stopka Build ID | Zatwierdzone |
