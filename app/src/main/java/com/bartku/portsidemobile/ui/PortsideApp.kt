@@ -277,13 +277,15 @@ private fun DrawerDestinationItem(
     Spacer(Modifier.height(2.dp))
 }
 
-private fun NavHostController.navigateTopLevel(route: String) {
+internal fun NavHostController.navigateTopLevel(route: String) {
     if (currentDestination?.route?.substringBefore('?') == route) return
+    if (route == "dashboard" && popBackStack("dashboard", inclusive = false)) {
+        return
+    }
     navigate(route) {
         popUpTo(graph.findStartDestination().id) {
-            saveState = true
+            inclusive = false
         }
         launchSingleTop = true
-        restoreState = true
     }
 }

@@ -23,7 +23,7 @@ Zaimplementowany zakres:
 - wiele równoległych sesji SSH opartych na modułach Termuxa i bibliotece SSHJ, z hasłem lub kluczem prywatnym, przełączanych przez menedżer aktywnych sesji;
 - szybkie dodawanie kolejnej sesji z nagłówka terminala, zamykanie pojedynczych sesji i „Rozłącz wszystkie”;
 - zmiana rozmiaru czcionki terminala z poziomu nagłówka oraz w Ustawieniach (10–24 sp), niezależny pinch-to-zoom;
-- kompaktowy, zwijany dwurzędowy pasek Extra Keys (uchwyt pozwala schować go do minimalnej wysokości) ze sticky `CTRL`/`ALT`, paletą `Ctrl+O`/`Ctrl+X` i pozostałych kombinacji oraz bezpiecznym wklejaniem wielowierszowym (bracketed paste, podgląd gdy niedostępny);
+- kompaktowy, zwijany dwurzędowy pasek Extra Keys (uchwyt reaguje na stuknięcie oraz przeciągnięcie w dół/w górę) ze sticky `CTRL`/`ALT`, paletą `Ctrl+O`/`Ctrl+X` i pozostałych kombinacji oraz bezpiecznym wklejaniem wielowierszowym (bracketed paste, podgląd gdy niedostępny);
 - usługa pierwszoplanowa z cichym powiadomieniem i akcją „Rozłącz wszystkie”, blokadą uśpienia CPU tylko przy aktywnych sesjach i keep-alive co 20 s;
 - sekcja **Autor** w Ustawieniach (BARTKU Dev Studio, linki społecznościowe, copyright i stopka Build ID);
 - testy JUnit/Robolectric, testy ViewModeli, integracyjny test SSHJ z lokalnym serwerem SSHD i zrzuty ekranu Roborazzi (PL/EN, ciemny/jasny).

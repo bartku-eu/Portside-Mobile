@@ -7,8 +7,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.view.KeyEvent
-import android.view.View
-import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -17,6 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +80,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -232,6 +232,7 @@ fun TerminalScreen(
         topBar = {
             Column {
                 TerminalTopBar(
+                    title = uiState.activeHostName ?: stringResource(R.string.nav_sessions),
                     hasSessions = hasSessions,
                     onOpenDrawer = onOpenDrawer,
                     onOpenFontSize = { fontSizeSheetOpen = true },
@@ -363,6 +364,7 @@ fun TerminalScreen(
 
 @Composable
 private fun TerminalTopBar(
+    title: String,
     hasSessions: Boolean,
     onOpenDrawer: () -> Unit,
     onOpenFontSize: () -> Unit,
@@ -389,13 +391,14 @@ private fun TerminalTopBar(
                 )
             }
             Text(
-                text = stringResource(R.string.nav_sessions),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.weight(1f))
             if (hasSessions) {
                 IconButton(onClick = onOpenFontSize) {
                     Icon(
@@ -552,8 +555,7 @@ private fun TerminalViewport(
                 if (target != null) {
                     if (terminalView.currentSession !== target) {
                         terminalView.attachSession(target)
-                        terminalView.requestFocus()
-                        terminalView.post { showKeyboard(terminalView) }
+                        showTerminalKeyboard(terminalView)
                     }
                     terminalView.onScreenUpdated()
                 }
@@ -571,12 +573,6 @@ private fun TerminalViewport(
             onViewReady(null)
         }
     }
-}
-
-private fun showKeyboard(view: View) {
-    val inputMethodManager = view.context.getSystemService(InputMethodManager::class.java) ?: return
-    view.requestFocus()
-    inputMethodManager.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1141,6 +1137,14 @@ private fun ExtraKeysBar(
     val toggleDescription = stringResource(
         if (expanded) R.string.terminal_extra_keys_hide else R.string.terminal_extra_keys_show,
     )
+    val dragThresholdPx = with(LocalDensity.current) { 24.dp.toPx() }
+    val collapse = {
+        if (expanded) modifiers.clear()
+        expanded = false
+    }
+    val expand = {
+        expanded = true
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1153,8 +1157,26 @@ private fun ExtraKeysBar(
                 .fillMaxWidth()
                 .height(20.dp)
                 .clickable {
-                    if (expanded) modifiers.clear()
-                    expanded = !expanded
+                    if (expanded) collapse() else expand()
+                }
+                .pointerInput(expanded) {
+                    var verticalDragTotal = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { verticalDragTotal = 0f },
+                        onDragCancel = { verticalDragTotal = 0f },
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            verticalDragTotal += dragAmount
+                        },
+                        onDragEnd = {
+                            if (expanded && verticalDragTotal > dragThresholdPx) {
+                                collapse()
+                            } else if (!expanded && verticalDragTotal < -dragThresholdPx) {
+                                expand()
+                            }
+                            verticalDragTotal = 0f
+                        },
+                    )
                 }
                 .semantics {
                     contentDescription = toggleDescription

@@ -3,7 +3,10 @@ package com.bartku.portsidemobile
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
@@ -113,6 +116,20 @@ class TerminalScreenInteractionTest {
     }
 
     @Test
+    fun headerShowsActiveSessionName() {
+        setContent()
+
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+    }
+
+    @Test
+    fun headerFallsBackToSessionsWithoutActiveSession() {
+        setContent(state = TerminalUiState())
+
+        composeRule.onNodeWithText("Sesje").assertExists()
+    }
+
+    @Test
     fun addSessionSheetStartsSessionForChosenHost() {
         var added: Host? = null
         setContent(onAddSession = { added = it })
@@ -133,6 +150,33 @@ class TerminalScreenInteractionTest {
         composeRule.onNodeWithText("ESC").assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("Pokaż dodatkowe klawisze").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("ESC").assertExists()
+    }
+
+    @Test
+    fun extraKeysCanBeHiddenAndShownWithSwipeGesture() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription("Ukryj dodatkowe klawisze")
+            .performTouchInput {
+                swipe(
+                    start = center,
+                    end = Offset(center.x, center.y + 240f),
+                    durationMillis = 200,
+                )
+            }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("ESC").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Pokaż dodatkowe klawisze")
+            .performTouchInput {
+                swipe(
+                    start = center,
+                    end = Offset(center.x, center.y - 240f),
+                    durationMillis = 200,
+                )
+            }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("ESC").assertExists()
     }

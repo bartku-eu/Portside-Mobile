@@ -236,13 +236,14 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 - **Purpose:** Interaktywna praca w powłoce zdalnego serwera.
 - **How the user opens it:** Kliknięcie `Terminal` na karcie hosta lub pozycja `Sesje` w szufladzie nawigacyjnej.
-- **Layout and regions:** Kompaktowy pasek nagłówka z hamburgerem, tytułem `Sesje` oraz akcjami: rozmiar czcionki, menedżer aktywnych sesji i dodanie nowej sesji; centralny obszar `TerminalView` z wewnętrznym marginesem; dwurzędowy pasek `Extra Keys` przypięty bezpośrednio nad klawiaturą systemową. Brak stale widocznego paska kart.
+- **Layout and regions:** Kompaktowy pasek nagłówka z hamburgerem, nazwą aktywnej sesji (albo `Sesje` na ekranie wyboru hosta) oraz akcjami: rozmiar czcionki, menedżer aktywnych sesji i dodanie nowej sesji; centralny obszar `TerminalView` z wewnętrznym marginesem; dwurzędowy pasek `Extra Keys` przypięty bezpośrednio nad klawiaturą systemową. Brak stale widocznego paska kart.
 - **Menedżer sesji:** Ikona warstw w nagłówku otwiera arkusz w stylu task managera z listą aktywnych sesji (status, host, szczegóły, zamknięcie pojedynczej sesji, przełączanie, „Rozłącz wszystkie” oraz „Nowa sesja”). Ikona `+` w nagłówku otwiera wybór hosta i dodaje kolejną sesję, również gdy inna sesja jest już połączona.
 - **Rozmiar czcionki:** Ikona `FormatSize` w nagłówku otwiera wybór rozmiaru (10–24 sp) z podglądem; ta sama wartość jest dostępna w Ustawieniach → Terminal i jest zapisywana w DataStore. Domyślny rozmiar jest przeliczany z `sp` na piksele wymagane przez `TerminalView`.
 - **Visible controls:** Akcje nagłówka, `TerminalView`, pasek klawiszy:
   - Rząd 1: `ESC`, `TAB`, `CTRL` (sticky), `ALT` (sticky), `←`, `↑`, `↓`, `→`, `HOME`, `END`, `PGUP`, `PGDN`.
   - Rząd 2: `/`, `-`, `|`, `~`, `:`, `Ctrl+C`, `Ctrl+D`, `Wklej`, `Snippety`.
-  - Przyciski mają wysokość `27 dp` (o 30% mniej niż wcześniejsze `38 dp`) i są nieco węższe; nad nimi znajduje się uchwyt (pigułka + strzałka), który zwija pasek do samego uchwytu i pozwala go ponownie rozwinąć.
+  - Przyciski mają wysokość `27 dp` (o 30% mniej niż wcześniejsze `38 dp`) i są nieco węższe; nad nimi znajduje się uchwyt (pigułka + strzałka), który zwija pasek do samego uchwytu i pozwala go ponownie rozwinąć zarówno stuknięciem, jak i gestem przeciągnięcia w dół/w górę.
+- **Klawiatura:** ukrycie klawiatury systemowej nie odbiera terminalowi możliwości jej ponownego otwarcia — tapnięcie w obszar terminala przywraca fokus i wysuwa IME.
 - **Control behaviour:** Sticky `CTRL`/`ALT` pozostają podświetlone do momentu wciśnięcia kolejnego znaku na klawiaturze.
 - **Wklejanie komend:** Wklejanie obsługuje polecenia jedno- i wielowierszowe. Końcowe znaki nowej linii są domyślnie usuwane, aby wklejenie nie uruchamiało komendy automatycznie. Terminal śledzi tryb bracketed paste; gdy zdalny program go nie obsługuje, wielowierszowy tekst z nowymi liniami wymaga podglądu i świadomego potwierdzenia. Wklejanie czyści niedozwolone znaki sterujące, obsługuje duże teksty porcjami i nie blokuje UI.
 - **Ctrl+O / Ctrl+X i edytory:** Aplikacja nie przechwytuje tych kombinacji jako „zapisz/zamknij” — wysyła dokładne kody sterujące do zdalnego programu. Długie przyciśnięcie `CTRL` (lub akcja dostępności) otwiera paletę kombinacji, w tym `Ctrl+O` i `Ctrl+X`, obok istniejących `Ctrl+C`/`Ctrl+D`. Paleta nie zakłada edytora: `nano` interpretuje `Ctrl+O` jako zapis i `Ctrl+X` jako wyjście, a `vim`, `micro` i `mcedit` mają własne skróty.
@@ -337,7 +338,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Alpha
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 2: `261217031` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 2: `261217034` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)

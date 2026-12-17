@@ -4,6 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
+import android.view.inputmethod.InputMethodManager
 import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
@@ -42,7 +44,7 @@ class PortsideTerminalViewClient(
     }
 
     override fun onSingleTapUp(e: MotionEvent) {
-        terminalView()?.requestFocus()
+        showTerminalKeyboard(terminalView())
     }
 
     override fun shouldBackButtonBeMappedToEscape(): Boolean = false
@@ -95,5 +97,19 @@ class PortsideTerminalViewClient(
     private companion object {
         const val MIN_FONT_SIZE_SP = 8
         const val MAX_FONT_SIZE_SP = 32
+    }
+}
+
+/**
+ * Restores focus and asks the IME to show again after the user dismissed the
+ * keyboard. A plain requestFocus() is not enough when the terminal view already
+ * has focus.
+ */
+internal fun showTerminalKeyboard(view: View?) {
+    val target = view ?: return
+    target.requestFocus()
+    target.post {
+        val inputMethodManager = target.context.getSystemService(InputMethodManager::class.java) ?: return@post
+        inputMethodManager.showSoftInput(target, 0)
     }
 }
