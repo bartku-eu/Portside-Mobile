@@ -20,13 +20,15 @@ Zaimplementowany zakres:
 - dodawanie, edycja i usuwanie hostów z walidacją oraz szyfrowanym przechowywaniem poświadczeń;
 - sprawdzanie dostępności TCP z adresem zapasowym i konfigurowalnym timeoutem;
 - bezpośredni Wake-on-LAN z odpytywaniem statusu co 2 sekundy przez maksymalnie 60 sekund;
-- pojedyncza sesja terminala SSH oparta na modułach Termuxa i bibliotece SSHJ, z hasłem lub kluczem prywatnym;
+- wiele równoległych sesji SSH opartych na modułach Termuxa i bibliotece SSHJ, z hasłem lub kluczem prywatnym, przełączanych przez menedżer aktywnych sesji;
+- szybkie dodawanie kolejnej sesji z nagłówka terminala, zamykanie pojedynczych sesji i „Rozłącz wszystkie”;
+- zmiana rozmiaru czcionki terminala z poziomu nagłówka oraz w Ustawieniach (10–24 sp), niezależny pinch-to-zoom;
 - dwurzędowy pasek Extra Keys ze sticky `CTRL`/`ALT`, paletą `Ctrl+O`/`Ctrl+X` i pozostałych kombinacji oraz bezpiecznym wklejaniem wielowierszowym (bracketed paste, podgląd gdy niedostępny);
-- usługa pierwszoplanowa z cichym powiadomieniem i akcją „Rozłącz wszystkie”, blokadą uśpienia CPU tylko przy aktywnej sesji i keep-alive co 20 s;
+- usługa pierwszoplanowa z cichym powiadomieniem i akcją „Rozłącz wszystkie”, blokadą uśpienia CPU tylko przy aktywnych sesjach i keep-alive co 20 s;
 - sekcja **Autor** w Ustawieniach (BARTKU Dev Studio, linki społecznościowe, copyright i stopka Build ID);
 - testy JUnit/Robolectric, testy ViewModeli, integracyjny test SSHJ z lokalnym serwerem SSHD i zrzuty ekranu Roborazzi (PL/EN, ciemny/jasny).
 
-Wielosesyjne zakładki, Relay WoL, snippety, SFTP i akcje zasilania są zaplanowane na kolejne etapy. Szczegóły znajdują się w [`Project.md`](Project.md).
+Relay WoL, snippety, SFTP i akcje zasilania są zaplanowane na kolejne etapy. Szczegóły znajdują się w [`Project.md`](Project.md).
 
 ## Stos i wymagania
 

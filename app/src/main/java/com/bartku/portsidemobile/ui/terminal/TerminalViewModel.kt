@@ -25,24 +25,33 @@ class TerminalViewModel(
     )
     val uiState: StateFlow<TerminalUiState> = manager.uiState
     val screenRevision: StateFlow<Int> = manager.screenRevision
+    val messages = manager.messages
 
-    val currentSession: SshTerminalSession?
-        get() = manager.currentSession
+    val activeSession: SshTerminalSession?
+        get() = manager.activeSession
 
     fun openHost(hostId: Long) {
-        manager.openHostById(hostId)
+        manager.openHostById(hostId, reuseExisting = true)
     }
 
-    fun connect(host: Host) {
-        manager.connect(host)
+    fun addSession(host: Host) {
+        manager.addSession(host)
     }
 
-    fun reconnect() {
-        manager.reconnect()
+    fun selectSession(sessionId: String) {
+        manager.selectSession(sessionId)
     }
 
-    fun disconnect() {
-        manager.disconnect()
+    fun closeSession(sessionId: String) {
+        manager.closeSession(sessionId)
+    }
+
+    fun reconnectActive() {
+        manager.reconnectActive()
+    }
+
+    fun disconnectAll() {
+        manager.disconnectAll()
     }
 
     companion object {

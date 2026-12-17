@@ -27,6 +27,7 @@ data class AppSettings(
     val language: AppLanguage = AppLanguage.SYSTEM,
     val probeTimeoutMs: Int = 1500,
     val refreshIntervalSeconds: Int = 30,
+    val terminalFontSizeSp: Int = 12,
 )
 
 interface SettingsRepository {
@@ -35,6 +36,7 @@ interface SettingsRepository {
     suspend fun setLanguage(language: AppLanguage)
     suspend fun setProbeTimeout(ms: Int)
     suspend fun setRefreshInterval(seconds: Int)
+    suspend fun setTerminalFontSize(sp: Int)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "portside_settings")
@@ -54,6 +56,7 @@ class DataStoreSettingsRepository(
             } ?: AppLanguage.SYSTEM,
             probeTimeoutMs = (preferences[Keys.PROBE_TIMEOUT] ?: 1500).coerceIn(300, 10_000),
             refreshIntervalSeconds = (preferences[Keys.REFRESH_INTERVAL] ?: 30).coerceIn(5, 600),
+            terminalFontSizeSp = (preferences[Keys.TERMINAL_FONT_SIZE] ?: 12).coerceIn(8, 32),
         )
     }
 
@@ -73,10 +76,15 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[Keys.REFRESH_INTERVAL] = seconds.coerceIn(5, 600) }
     }
 
+    override suspend fun setTerminalFontSize(sp: Int) {
+        dataStore.edit { it[Keys.TERMINAL_FONT_SIZE] = sp.coerceIn(8, 32) }
+    }
+
     private object Keys {
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
         val PROBE_TIMEOUT = intPreferencesKey("probe_timeout_ms")
         val REFRESH_INTERVAL = intPreferencesKey("refresh_interval_seconds")
+        val TERMINAL_FONT_SIZE = intPreferencesKey("terminal_font_size_sp")
     }
 }

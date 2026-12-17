@@ -129,6 +129,8 @@ fun PortsideApp(
                 TerminalRoute(
                     container = container,
                     hostId = entry.arguments?.getLong("hostId") ?: 0L,
+                    fontSizeSp = settings.terminalFontSizeSp,
+                    onFontSizeChange = settingsViewModel::setTerminalFontSize,
                     onOpenDrawer = openDrawer,
                     onBackToDashboard = { navController.navigateTopLevel("dashboard") },
                 )
@@ -146,6 +148,7 @@ fun PortsideApp(
                     onLanguageChange = settingsViewModel::setLanguage,
                     onProbeTimeoutChange = settingsViewModel::setProbeTimeout,
                     onRefreshIntervalChange = settingsViewModel::setRefreshInterval,
+                    onTerminalFontSizeChange = settingsViewModel::setTerminalFontSize,
                     onOpenDrawer = openDrawer,
                 )
             }

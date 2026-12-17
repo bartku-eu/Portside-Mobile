@@ -62,6 +62,7 @@ fun SettingsScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onProbeTimeoutChange: (Int) -> Unit,
     onRefreshIntervalChange: (Int) -> Unit,
+    onTerminalFontSizeChange: (Int) -> Unit = {},
     onOpenDrawer: () -> Unit = {},
     buildDisplay: String? = null,
 ) {
@@ -223,6 +224,27 @@ fun SettingsScreen(
                             onClick = { onRefreshIntervalChange(120) },
                             label = { Text(stringResource(R.string.settings_refresh_120s)) },
                         )
+                    }
+                }
+            }
+
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_terminal)) {
+                    SettingGroupLabel(stringResource(R.string.settings_terminal_font))
+                    Text(
+                        text = stringResource(R.string.settings_terminal_font_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ChipRow {
+                        listOf(10, 12, 14, 16, 18, 20, 24).forEach { size ->
+                            FilterChip(
+                                selected = settings.terminalFontSizeSp == size,
+                                onClick = { onTerminalFontSizeChange(size) },
+                                label = { Text("$size sp") },
+                            )
+                        }
                     }
                 }
             }

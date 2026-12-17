@@ -335,6 +335,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setRefreshInterval(seconds: Int) {
         state.update { it.copy(refreshIntervalSeconds = seconds) }
     }
+
+    override suspend fun setTerminalFontSize(sp: Int) {
+        state.update { it.copy(terminalFontSizeSp = sp) }
+    }
 }
 
 private class FakeNetworkProbe(

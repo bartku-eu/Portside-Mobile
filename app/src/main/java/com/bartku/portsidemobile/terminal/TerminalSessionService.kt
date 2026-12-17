@@ -41,12 +41,12 @@ class TerminalSessionService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_DISCONNECT_ALL) {
-            manager.disconnect()
+            manager.disconnectAll()
             stopSelf()
             return START_NOT_STICKY
         }
 
-        val notification = buildNotification(manager.uiState.value.hostName)
+        val notification = buildNotification(manager.uiState.value)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceCompat.startForeground(
                 this,
@@ -80,15 +80,12 @@ class TerminalSessionService : Service() {
         if (observeJob?.isActive == true) return
         observeJob = scope.launch {
             manager.uiState.collect { state ->
-                when {
-                    state.hostId == null ||
-                        state.status == TerminalConnectionState.DISCONNECTED ||
-                        state.status == TerminalConnectionState.ERROR -> stopSelf()
-                    else -> {
-                        val notification = buildNotification(state.hostName)
-                        val notificationManager = getSystemService(NotificationManager::class.java)
-                        notificationManager?.notify(NOTIFICATION_ID, notification)
-                    }
+                if (state.activeConnectionCount == 0) {
+                    stopSelf()
+                } else {
+                    val notification = buildNotification(state)
+                    val notificationManager = getSystemService(NotificationManager::class.java)
+                    notificationManager?.notify(NOTIFICATION_ID, notification)
                 }
             }
         }
@@ -109,7 +106,7 @@ class TerminalSessionService : Service() {
         getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(hostName: String?): Notification {
+    private fun buildNotification(state: com.bartku.portsidemobile.terminal.TerminalUiState): Notification {
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -128,10 +125,14 @@ class TerminalSessionService : Service() {
             disconnectIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = if (hostName.isNullOrBlank()) {
-            getString(R.string.terminal_notification_text_unknown)
-        } else {
-            getString(R.string.terminal_notification_text, hostName)
+        val activeSessions = state.sessions.filter {
+            it.status == TerminalConnectionState.CONNECTED || it.status == TerminalConnectionState.CONNECTING
+        }
+        val text = when {
+            activeSessions.size > 1 -> getString(R.string.terminal_notification_text_multiple, activeSessions.size)
+            activeSessions.singleOrNull()?.hostName?.isNotBlank() == true ->
+                getString(R.string.terminal_notification_text, activeSessions.single().hostName)
+            else -> getString(R.string.terminal_notification_text_unknown)
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_terminal)

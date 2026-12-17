@@ -12,16 +12,31 @@ import kotlin.math.roundToInt
 class PortsideTerminalViewClient(
     private val terminalView: () -> TerminalView?,
     private val modifiers: StickyModifiers,
+    initialFontSizePx: Int,
 ) : TerminalViewClient {
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var fontSizeSp = DEFAULT_FONT_SIZE_SP
+    private var baseFontSizePx = initialFontSizePx
+    private var fontSizePx = initialFontSizePx
+
+    val baseFontSize: Int
+        get() = baseFontSizePx
+
+    /** Applies the persisted base size; a later pinch zoom only changes the live size. */
+    fun applyBaseFontSize(view: TerminalView, px: Int) {
+        baseFontSizePx = px
+        fontSizePx = px
+        view.setTextSize(px)
+    }
 
     override fun onScale(scale: Float): Float {
         val view = terminalView() ?: return 1f
-        val nextSize = (fontSizeSp * scale).roundToInt().coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
-        if (nextSize != fontSizeSp) {
-            fontSizeSp = nextSize
-            view.setTextSize(fontSizeSp)
+        val density = view.resources.displayMetrics.scaledDensity
+        val minPx = (MIN_FONT_SIZE_SP * density).roundToInt().coerceAtLeast(8)
+        val maxPx = (MAX_FONT_SIZE_SP * density).roundToInt().coerceAtLeast(minPx)
+        val nextPx = (fontSizePx * scale).roundToInt().coerceIn(minPx, maxPx)
+        if (nextPx != fontSizePx) {
+            fontSizePx = nextPx
+            view.setTextSize(nextPx)
         }
         return 1f
     }
@@ -78,7 +93,6 @@ class PortsideTerminalViewClient(
     override fun logStackTrace(tag: String, e: Exception) = Unit
 
     private companion object {
-        const val DEFAULT_FONT_SIZE_SP = 12
         const val MIN_FONT_SIZE_SP = 8
         const val MAX_FONT_SIZE_SP = 32
     }

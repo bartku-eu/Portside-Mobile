@@ -39,6 +39,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setRefreshInterval(seconds) }
     }
 
+    fun setTerminalFontSize(sp: Int) {
+        viewModelScope.launch { repository.setTerminalFontSize(sp) }
+    }
+
     companion object {
         fun factory(repository: SettingsRepository): ViewModelProvider.Factory = viewModelFactory {
             initializer { SettingsViewModel(repository) }

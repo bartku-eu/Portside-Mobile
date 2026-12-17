@@ -235,18 +235,20 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 #### View: `Terminal` (Wielosesyjny Terminal SSH)
 
 - **Purpose:** Interaktywna praca w powłoce zdalnego serwera.
-- **How the user opens it:** Kliknięcie `Terminal` na karcie hosta lub zakładka `Sesje (N)` w dolnej nawigacji.
-- **Layout and regions:** Górny pasek zakładek (`[Debian Mini PC] [Homeport RPi 4] [+]`); centralny obszar `TerminalView`; dwurzędowy pasek `Extra Keys` przypięty bezpośrednio nad klawiaturą systemową.
-- **Visible controls:** Zakładki sesji, przycisk `+`, `TerminalView`, pasek klawiszy:
+- **How the user opens it:** Kliknięcie `Terminal` na karcie hosta lub pozycja `Sesje` w szufladzie nawigacyjnej.
+- **Layout and regions:** Kompaktowy pasek nagłówka z hamburgerem, tytułem `Sesje` oraz akcjami: rozmiar czcionki, menedżer aktywnych sesji i dodanie nowej sesji; centralny obszar `TerminalView` z wewnętrznym marginesem; dwurzędowy pasek `Extra Keys` przypięty bezpośrednio nad klawiaturą systemową. Brak stale widocznego paska kart.
+- **Menedżer sesji:** Ikona warstw w nagłówku otwiera arkusz w stylu task managera z listą aktywnych sesji (status, host, szczegóły, zamknięcie pojedynczej sesji, przełączanie, „Rozłącz wszystkie” oraz „Nowa sesja”). Ikona `+` w nagłówku otwiera wybór hosta i dodaje kolejną sesję, również gdy inna sesja jest już połączona.
+- **Rozmiar czcionki:** Ikona `FormatSize` w nagłówku otwiera wybór rozmiaru (10–24 sp) z podglądem; ta sama wartość jest dostępna w Ustawieniach → Terminal i jest zapisywana w DataStore. Domyślny rozmiar jest przeliczany z `sp` na piksele wymagane przez `TerminalView`.
+- **Visible controls:** Akcje nagłówka, `TerminalView`, pasek klawiszy:
   - Rząd 1: `ESC`, `TAB`, `CTRL` (sticky), `ALT` (sticky), `←`, `↑`, `↓`, `→`, `HOME`, `END`, `PGUP`, `PGDN`.
   - Rząd 2: `/`, `-`, `|`, `~`, `:`, `Ctrl+C`, `Ctrl+D`, `Wklej`, `Snippety`.
 - **Control behaviour:** Sticky `CTRL`/`ALT` pozostają podświetlone do momentu wciśnięcia kolejnego znaku na klawiaturze.
 - **Wklejanie komend:** Wklejanie obsługuje polecenia jedno- i wielowierszowe. Końcowe znaki nowej linii są domyślnie usuwane, aby wklejenie nie uruchamiało komendy automatycznie. Terminal śledzi tryb bracketed paste; gdy zdalny program go nie obsługuje, wielowierszowy tekst z nowymi liniami wymaga podglądu i świadomego potwierdzenia. Wklejanie czyści niedozwolone znaki sterujące, obsługuje duże teksty porcjami i nie blokuje UI.
 - **Ctrl+O / Ctrl+X i edytory:** Aplikacja nie przechwytuje tych kombinacji jako „zapisz/zamknij” — wysyła dokładne kody sterujące do zdalnego programu. Długie przyciśnięcie `CTRL` (lub akcja dostępności) otwiera paletę kombinacji, w tym `Ctrl+O` i `Ctrl+X`, obok istniejących `Ctrl+C`/`Ctrl+D`. Paleta nie zakłada edytora: `nano` interpretuje `Ctrl+O` jako zapis i `Ctrl+X` jako wyjście, a `vim`, `micro` i `mcedit` mają własne skróty.
 - **Loading state:** Wskaźnik łączenia z hostem na czarnym tle terminala.
-- **Empty state:** Jeśli brak aktywnych sesji — przycisk `Rozpocznij sesję` prowadzący do listy hostów.
-- **Error state:** Banner u góry z treścią błędu i przyciskiem `Połącz ponownie`.
-- **Acceptance criteria:** Brak zasłaniania paska Extra Keys przez klawiaturę systemową Androida.
+- **Empty state:** Jeśli brak aktywnych sesji — lista hostów do wyboru i przycisk powrotu do Dashboardu.
+- **Error state:** Kompaktowy banner u góry z treścią błędu i przyciskiem `Połącz ponownie`.
+- **Acceptance criteria:** Brak zasłaniania paska Extra Keys przez klawiaturę systemową Androida; tekst terminala jest domyślnie czytelny, można go powiększyć gestem lub z menu rozmiaru czcionki; można prowadzić dwie sesje równolegle i przełączać się między nimi.
 
 #### View: `SFTP File Manager` (Menedżer Plików)
 
@@ -334,7 +336,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Alpha
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 2: `261217024` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 2: `261217028` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)
@@ -355,8 +357,8 @@ Brak pliku `mockup_3views.jpg` — właściciel zdecydował o pominięciu mock-u
 | Stage | Phase | Goal | Deliverables | Acceptance criteria |
 |---|---|---|---|---|
 | 1 | Pre-Alpha | Szkielet aplikacji, Room, Dashboard i status TCP | Lista hostów, dodawanie/edycja, sprawdzanie Online/Offline, WoL UDP broadcast | Hosty zapisują się lokalnie, status aktualizuje się poprawnie, WoL budzi maszynę w LAN |
-| 2 | Alpha | Terminal SSH + Extra Keys + ForegroundService | Moduły Termuxa, pojedyncza sesja SSH, pasek klawiszy `CTRL`/`ESC`/`TAB`/strzałki | Stabilna sesja SSH, działający `htop` i `vim`, sesja nie pada po zablokowaniu ekranu |
-| 3 | Beta | Wielosesyjność, WoL Relay, Snippety, SFTP | Zakładki terminala, akcje `sleep`/`poweroff`/`reboot`, przeglądarka SFTP + edytor | Pełna funkcjonalność z punktu 3.2 |
+| 2 | Alpha | Terminal SSH + Extra Keys + ForegroundService | Moduły Termuxa, wiele równoległych sesji SSH, menedżer sesji w stylu task managera, pasek klawiszy `CTRL`/`ESC`/`TAB`/strzałki, zmiana rozmiaru czcionki, bezpieczne wklejanie | Stabilna sesja SSH, działający `htop` i `vim`, sesja nie pada po zablokowaniu ekranu, można dodać drugą sesję i przełączać się między hostami |
+| 3 | Beta | WoL Relay, Snippety, SFTP, akcje zasilania | Akcje `sleep`/`poweroff`/`reboot`, przeglądarka SFTP + edytor, snippety | Pełna funkcjonalność z punktu 3.2 |
 | 4 | RC | Bezpieczeństwo, Backup JSON, polerowanie UI | Known Hosts, generator kluczy Ed25519, biometria, eksport/import JSON | Brak krytycznych błędów, testy na docelowym telefonie |
 | 5 | RTM | Finalne wydanie | Podpisane APK release + dokumentacja | Zatwierdzenie przez właściciela |
 
