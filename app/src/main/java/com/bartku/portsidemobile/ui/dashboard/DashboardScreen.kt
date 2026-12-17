@@ -1,6 +1,12 @@
 package com.bartku.portsidemobile.ui.dashboard
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +73,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -226,6 +233,7 @@ fun DashboardScreen(
 ) {
     var pendingDelete by remember { mutableStateOf<Host?>(null) }
     var pendingPower by remember { mutableStateOf<Pair<Host, PowerAction>?>(null) }
+    var searchVisible by rememberSaveable { mutableStateOf(uiState.query.isNotBlank()) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -258,6 +266,28 @@ fun DashboardScreen(
                     }
                 },
                 actions = {
+                    if (!uiState.isLoading && uiState.totalHostCount > 0) {
+                        IconButton(
+                            onClick = {
+                                if (searchVisible) {
+                                    searchVisible = false
+                                    if (uiState.query.isNotEmpty()) onClearQuery()
+                                } else {
+                                    searchVisible = true
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = stringResource(R.string.dashboard_search_placeholder),
+                                tint = if (searchVisible) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onBackground
+                                },
+                            )
+                        }
+                    }
                     IconButton(onClick = onRefresh) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
@@ -288,11 +318,17 @@ fun DashboardScreen(
                 .padding(padding),
         ) {
             if (!uiState.isLoading && uiState.totalHostCount > 0) {
-                DashboardSearchField(
-                    query = uiState.query,
-                    onQueryChange = onQueryChange,
-                    onClear = onClearQuery,
-                )
+                AnimatedVisibility(
+                    visible = searchVisible,
+                    enter = expandVertically(tween(durationMillis = 200)) + fadeIn(tween(durationMillis = 160)),
+                    exit = shrinkVertically(tween(durationMillis = 180)) + fadeOut(tween(durationMillis = 100)),
+                ) {
+                    DashboardSearchField(
+                        query = uiState.query,
+                        onQueryChange = onQueryChange,
+                        onClear = onClearQuery,
+                    )
+                }
                 HostSummaryRow(
                     uiState = uiState,
                     onFilterChange = onFilterChange,
@@ -471,34 +507,39 @@ private fun SummaryTile(
             },
         ),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
             Text(
                 text = count.toString(),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = if (selected) {
                     MaterialTheme.colorScheme.primary
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
+                maxLines = 1,
             )
-            Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(color),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Spacer(Modifier.width(5.dp))
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

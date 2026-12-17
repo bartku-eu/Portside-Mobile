@@ -89,6 +89,44 @@ class DashboardScreenTest {
     }
 
     @Test
+    fun searchIconTogglesSearchFieldAndClearsQueryOnHide() {
+        val host = Host(
+            id = 1L,
+            name = "Debian Mini PC",
+            groupName = "HOMELAB & LAN",
+            address = "192.168.1.20",
+            port = 22,
+            username = "bartku",
+            authType = AuthType.PASSWORD,
+        )
+        var cleared = 0
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        hosts = listOf(HostCardUi(host, HostStatus(HostState.ONLINE))),
+                        totalHostCount = 1,
+                        onlineCount = 1,
+                        query = "zzz",
+                    ),
+                    onClearQuery = { cleared++ },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("zzz", substring = true).assertExists()
+        composeRule.onNodeWithContentDescription("Szukaj hostów").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, cleared)
+        composeRule.onNodeWithText("zzz", substring = true).assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Szukaj hostów").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("zzz", substring = true).assertExists()
+    }
+
+    @Test
     fun summaryTilesInvokeFilterChanges() {
         var selectedFilter: DashboardFilter? = null
         composeRule.setContent {
