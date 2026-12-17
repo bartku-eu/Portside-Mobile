@@ -15,7 +15,9 @@ Zaimplementowany zakres:
 - fundament Gradle i pięć modułów aplikacji (`:app`, `:data`, `:ssh`, `:terminal-emulator`, `:terminal-view`);
 - **ikona aplikacji i splash screen** według trybu systemowego: jasne/ciemne tło ikony z delikatnym gradientem oraz splash screen z samym logo (bez tła), przeskalowanym z zapasem, aby nie zostało przycięte;
 - Material 3 z motywami ciemnym, jasnym i systemowym, polską i angielską lokalizacją oraz ikoną z dostarczonych zasobów marki;
-- nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, z Ustawieniami na dole szuflady; łagodne przejścia fade dopasowane do nawigacji;
+- nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, z Ustawieniami na dole szuflady, pełnoszerokim podświetleniem aktywnej pozycji i łagodnymi przejściami fade;
+- spójne, wyrównane przyciski akcji na kartach hostów oraz menu `⋮` w linii statusu;
+- ekrany wyboru hosta SSH/SFTP z przyciskiem `+` w nagłówku, bez zbędnych opisów i skrótu do Dashboardu; `Sesje` w szufladzie zawsze wraca do wyboru hosta, skąd można otworzyć nową sesję lub listę otwartych sesji;
 - Room v3 (migracje 1→2 i 2→3) dla hostów, snippetów i zaufanych kluczy hostów (Known Hosts), DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
 - Dashboard z grupami, wyszukiwaniem, podsumowaniem statusów, odświeżaniem gestem i przyciskiem FAB do dodawania hosta;
 - dodawanie, edycja i usuwanie hostów z walidacją oraz szyfrowanym przechowywaniem poświadczeń;
