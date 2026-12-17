@@ -19,6 +19,11 @@ data class Host(
     val macAddress: String? = null,
     val broadcastAddress: String = "255.255.255.255",
     val wolPort: Int = 9,
+    val relayHostId: Long? = null,
+    val relayCommand: String = "wakeonlan {mac}",
+    val powerSleepCommand: String = "sudo systemctl suspend",
+    val powerRebootCommand: String = "sudo systemctl reboot",
+    val powerPoweroffCommand: String = "sudo poweroff",
 )
 
 data class HostInput(
@@ -37,6 +42,11 @@ data class HostInput(
     val macAddress: String = "",
     val broadcastAddress: String = "255.255.255.255",
     val wolPort: String = "9",
+    val relayHostId: Long? = null,
+    val relayCommand: String = "wakeonlan {mac}",
+    val powerSleepCommand: String = "sudo systemctl suspend",
+    val powerRebootCommand: String = "sudo systemctl reboot",
+    val powerPoweroffCommand: String = "sudo poweroff",
 )
 
 enum class HostField {
@@ -50,6 +60,11 @@ enum class HostField {
     MAC_ADDRESS,
     BROADCAST_ADDRESS,
     WOL_PORT,
+    RELAY_HOST,
+    RELAY_COMMAND,
+    POWER_SLEEP,
+    POWER_REBOOT,
+    POWER_POWEROFF,
 }
 
 enum class HostFieldError {
@@ -62,6 +77,8 @@ enum class HostFieldError {
     SECRET_REQUIRED,
     INVALID_MAC,
     INVALID_BROADCAST,
+    INVALID_RELAY,
+    INVALID_COMMAND,
 }
 
 data class HostValidation(

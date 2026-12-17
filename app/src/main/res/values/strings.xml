@@ -49,6 +49,18 @@
     <string name="delete_host_body">“%1$s” and its stored credentials will be removed. This cannot be undone.</string>
     <string name="delete_host_confirm">Delete host</string>
 
+    <string name="power_actions">Power actions</string>
+    <string name="power_sleep">Sleep</string>
+    <string name="power_reboot">Restart</string>
+    <string name="power_poweroff">Power off</string>
+    <string name="power_dialog_title_sleep">Sleep host?</string>
+    <string name="power_dialog_title_reboot">Restart host?</string>
+    <string name="power_dialog_title_poweroff">Power off host?</string>
+    <string name="power_dialog_body">Host “%1$s” will receive this command:\n\n%2$s</string>
+    <string name="power_confirm">Confirm</string>
+    <string name="power_success">%1$s command sent to %2$s.</string>
+    <string name="power_failed">Could not run %1$s on %2$s: %3$s</string>
+
     <string name="wake_sent">WoL packet sent to %1$s. Waiting for the host…</string>
     <string name="wake_failed">Could not send the WoL packet to %1$s.</string>
     <string name="wake_timeout">%1$s did not respond within 60 seconds.</string>
@@ -96,6 +108,15 @@
     <string name="form_broadcast">Broadcast address</string>
     <string name="form_broadcast_placeholder">255.255.255.255</string>
     <string name="form_wol_port">WoL port</string>
+    <string name="form_section_control">Control</string>
+    <string name="form_relay_host">WoL Relay host</string>
+    <string name="form_relay_none">Off</string>
+    <string name="form_relay_command">Relay command</string>
+    <string name="form_relay_command_hint">Use {mac} as the MAC address placeholder, e.g. wakeonlan {mac}.</string>
+    <string name="form_power_sleep">Sleep command</string>
+    <string name="form_power_reboot">Restart command</string>
+    <string name="form_power_poweroff">Power off command</string>
+    <string name="form_power_hint">Commands run over SSH. Power actions always require confirmation. Configure passwordless sudo or use commands that do not need it.</string>
     <string name="form_save">Save host</string>
     <string name="form_saving">Saving…</string>
     <string name="form_not_found">The host could not be found.</string>
@@ -171,7 +192,12 @@
     <string name="terminal_back_to_dashboard">Go to Dashboard</string>
     <string name="terminal_paste">Paste</string>
     <string name="terminal_snippets">Snippets</string>
-    <string name="terminal_snippets_empty">Snippets will be available in the next stage.</string>
+    <string name="terminal_snippets_empty">No snippets yet. Add one below.</string>
+    <string name="snippet_name">Snippet name</string>
+    <string name="snippet_command">Command</string>
+    <string name="snippet_run_after_insert">Run after insertion (Enter)</string>
+    <string name="snippet_add">Add snippet</string>
+    <string name="snippet_insert">Insert</string>
     <string name="terminal_paste_empty">The clipboard is empty.</string>
     <string name="terminal_paste_dialog_title">Paste into terminal</string>
     <string name="terminal_paste_dialog_description">The remote program does not support bracketed paste. Internal newlines may be executed.</string>

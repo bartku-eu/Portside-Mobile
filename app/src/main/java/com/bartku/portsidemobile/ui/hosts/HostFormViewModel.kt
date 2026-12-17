@@ -11,13 +11,16 @@ import com.bartku.portsidemobile.data.model.HostFieldError
 import com.bartku.portsidemobile.data.model.HostInput
 import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.data.repository.HostRepository
+import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.HostSaveResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -50,6 +53,11 @@ data class HostFormUiState(
     val macAddress: String = "",
     val broadcastAddress: String = HostValidator.DEFAULT_BROADCAST,
     val wolPort: String = "9",
+    val relayHostId: Long? = null,
+    val relayCommand: String = "wakeonlan {mac}",
+    val powerSleepCommand: String = "sudo systemctl suspend",
+    val powerRebootCommand: String = "sudo systemctl reboot",
+    val powerPoweroffCommand: String = "sudo poweroff",
     val fieldErrors: Map<HostField, HostFieldError> = emptyMap(),
     val submitError: HostFormError? = null,
 )
@@ -63,6 +71,12 @@ class HostFormViewModel(
 
     private val _events = MutableSharedFlow<HostFormEvent>(extraBufferCapacity = 4)
     val events = _events.asSharedFlow()
+
+    val relayHosts: StateFlow<List<Host>> = hostRepository.observeHosts().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
 
     init {
         if (hostId != 0L) loadHost()
@@ -99,6 +113,11 @@ class HostFormViewModel(
                     macAddress = host.macAddress.orEmpty(),
                     broadcastAddress = host.broadcastAddress,
                     wolPort = host.wolPort.toString(),
+                    relayHostId = host.relayHostId,
+                    relayCommand = host.relayCommand,
+                    powerSleepCommand = host.powerSleepCommand,
+                    powerRebootCommand = host.powerRebootCommand,
+                    powerPoweroffCommand = host.powerPoweroffCommand,
                 )
             }
         }
@@ -122,6 +141,11 @@ class HostFormViewModel(
     fun onMacChange(value: String) = update { it.copy(macAddress = value.uppercase().take(17)) }
     fun onBroadcastChange(value: String) = update { it.copy(broadcastAddress = value) }
     fun onWolPortChange(value: String) = update { it.copy(wolPort = value.filter(Char::isDigit).take(5)) }
+    fun onRelayHostChange(hostId: Long?) = update { it.copy(relayHostId = hostId) }
+    fun onRelayCommandChange(value: String) = update { it.copy(relayCommand = value) }
+    fun onPowerSleepChange(value: String) = update { it.copy(powerSleepCommand = value) }
+    fun onPowerRebootChange(value: String) = update { it.copy(powerRebootCommand = value) }
+    fun onPowerPoweroffChange(value: String) = update { it.copy(powerPoweroffCommand = value) }
 
     fun save() {
         val current = _uiState.value
@@ -182,6 +206,11 @@ class HostFormViewModel(
         macAddress = macAddress,
         broadcastAddress = broadcastAddress,
         wolPort = wolPort,
+        relayHostId = relayHostId,
+        relayCommand = relayCommand,
+        powerSleepCommand = powerSleepCommand,
+        powerRebootCommand = powerRebootCommand,
+        powerPoweroffCommand = powerPoweroffCommand,
     )
 
     companion object {

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.AlertDialog
@@ -66,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -87,6 +90,7 @@ import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.ui.components.EmptyStateLogo
+import com.bartku.portsidemobile.terminal.PowerAction
 import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
 import kotlinx.coroutines.delay
 
@@ -104,6 +108,7 @@ fun DashboardRoute(
             settingsRepository = container.settingsRepository,
             networkProbe = container.networkProbe,
             wakeOnLanGateway = container.wakeOnLanGateway,
+            hostActionService = container.hostActionService,
         ),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -137,6 +142,7 @@ fun DashboardRoute(
         onDeleteHost = viewModel::deleteHost,
         onWakeHost = viewModel::wake,
         onTerminalHost = onOpenTerminal,
+        onPowerAction = viewModel::executePowerAction,
         onOpenDrawer = onOpenDrawer,
     )
 }
@@ -148,6 +154,20 @@ private fun DashboardEvent.message(context: Context): String = when (this) {
     is DashboardEvent.WakeOnline -> context.getString(R.string.wake_online, hostName)
     is DashboardEvent.HostDeleted -> context.getString(R.string.delete_host_ok, hostName)
     is DashboardEvent.HostDeleteFailed -> context.getString(R.string.delete_host_failed, hostName)
+    is DashboardEvent.PowerFinished -> {
+        val actionLabel = context.getString(action.labelRes())
+        if (success) {
+            context.getString(R.string.power_success, actionLabel, hostName)
+        } else {
+            context.getString(R.string.power_failed, actionLabel, hostName, message ?: "")
+        }
+    }
+}
+
+private fun PowerAction.labelRes(): Int = when (this) {
+    PowerAction.SLEEP -> R.string.power_sleep
+    PowerAction.REBOOT -> R.string.power_reboot
+    PowerAction.POWEROFF -> R.string.power_poweroff
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -163,9 +183,11 @@ fun DashboardScreen(
     onDeleteHost: (Host) -> Unit = {},
     onWakeHost: (Host) -> Unit = {},
     onTerminalHost: (Host) -> Unit = {},
+    onPowerAction: (Host, PowerAction) -> Unit = { _, _ -> },
     onOpenDrawer: () -> Unit = {},
 ) {
     var pendingDelete by remember { mutableStateOf<Host?>(null) }
+    var pendingPower by remember { mutableStateOf<Pair<Host, PowerAction>?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -251,6 +273,7 @@ fun DashboardScreen(
                         onDeleteRequest = { pendingDelete = it },
                         onWakeHost = onWakeHost,
                         onTerminalHost = onTerminalHost,
+                        onPowerRequest = { host, action -> pendingPower = host to action },
                     )
                 }
             }
@@ -264,6 +287,18 @@ fun DashboardScreen(
             onConfirm = {
                 pendingDelete = null
                 onDeleteHost(host)
+            },
+        )
+    }
+
+    pendingPower?.let { (host, action) ->
+        PowerActionDialog(
+            host = host,
+            action = action,
+            onDismiss = { pendingPower = null },
+            onConfirm = {
+                pendingPower = null
+                onPowerAction(host, action)
             },
         )
     }
@@ -393,6 +428,7 @@ private fun HostList(
     onDeleteRequest: (Host) -> Unit,
     onWakeHost: (Host) -> Unit,
     onTerminalHost: (Host) -> Unit,
+    onPowerRequest: (Host, PowerAction) -> Unit,
 ) {
     val grouped = remember(uiState.hosts) {
         uiState.hosts
@@ -425,6 +461,7 @@ private fun HostList(
                         onDeleteRequest = { onDeleteRequest(card.host) },
                         onWake = { onWakeHost(card.host) },
                         onTerminal = { onTerminalHost(card.host) },
+                        onPowerRequest = { action -> onPowerRequest(card.host, action) },
                     )
                 }
             }
@@ -475,6 +512,7 @@ private fun HostCard(
     onDeleteRequest: () -> Unit,
     onWake: () -> Unit,
     onTerminal: () -> Unit,
+    onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
     val status = card.status
@@ -542,6 +580,7 @@ private fun HostCard(
                 status = status,
                 onWake = onWake,
                 onTerminal = onTerminal,
+                onPowerRequest = onPowerRequest,
             )
         }
     }
@@ -659,8 +698,10 @@ private fun HostActions(
     status: HostStatus,
     onWake: () -> Unit,
     onTerminal: () -> Unit,
+    onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
+    var powerMenuExpanded by remember { mutableStateOf(false) }
     when (status.state) {
         HostState.ONLINE -> {
             Row(
@@ -686,6 +727,48 @@ private fun HostActions(
                     Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.dashboard_files), maxLines = 1)
+                }
+                Box {
+                    OutlinedButton(
+                        onClick = { powerMenuExpanded = true },
+                        contentPadding = PaddingValues(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PowerSettingsNew,
+                            contentDescription = stringResource(R.string.power_actions),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = powerMenuExpanded,
+                        onDismissRequest = { powerMenuExpanded = false },
+                    ) {
+                        PowerMenuItem(
+                            label = stringResource(R.string.power_sleep),
+                            icon = Icons.Rounded.Bedtime,
+                            onClick = {
+                                powerMenuExpanded = false
+                                onPowerRequest(PowerAction.SLEEP)
+                            },
+                        )
+                        PowerMenuItem(
+                            label = stringResource(R.string.power_reboot),
+                            icon = Icons.Rounded.RestartAlt,
+                            onClick = {
+                                powerMenuExpanded = false
+                                onPowerRequest(PowerAction.REBOOT)
+                            },
+                        )
+                        PowerMenuItem(
+                            label = stringResource(R.string.power_poweroff),
+                            icon = Icons.Rounded.PowerSettingsNew,
+                            tint = MaterialTheme.colorScheme.error,
+                            onClick = {
+                                powerMenuExpanded = false
+                                onPowerRequest(PowerAction.POWEROFF)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -736,6 +819,74 @@ private fun HostActions(
             // The status badge communicates that the first probe is still running.
         }
     }
+}
+
+@Composable
+private fun PowerMenuItem(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        leadingIcon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+            )
+        },
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun PowerActionDialog(
+    host: Host,
+    action: PowerAction,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val title = when (action) {
+        PowerAction.SLEEP -> stringResource(R.string.power_dialog_title_sleep)
+        PowerAction.REBOOT -> stringResource(R.string.power_dialog_title_reboot)
+        PowerAction.POWEROFF -> stringResource(R.string.power_dialog_title_poweroff)
+    }
+    val command = when (action) {
+        PowerAction.SLEEP -> host.powerSleepCommand
+        PowerAction.REBOOT -> host.powerRebootCommand
+        PowerAction.POWEROFF -> host.powerPoweroffCommand
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Text(
+                text = stringResource(R.string.power_dialog_body, host.name, command),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = if (action == PowerAction.POWEROFF) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                ),
+            ) {
+                Text(stringResource(R.string.power_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable

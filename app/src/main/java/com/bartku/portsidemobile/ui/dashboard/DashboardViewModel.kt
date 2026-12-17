@@ -12,6 +12,9 @@ import com.bartku.portsidemobile.ssh.NetworkProbe
 import com.bartku.portsidemobile.ssh.ProbeResult
 import com.bartku.portsidemobile.ssh.ProbeTarget
 import com.bartku.portsidemobile.ssh.WakeOnLanGateway
+import com.bartku.portsidemobile.terminal.HostActionService
+import com.bartku.portsidemobile.terminal.HostActionResult
+import com.bartku.portsidemobile.terminal.PowerAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -66,6 +69,12 @@ sealed interface DashboardEvent {
     data class WakeOnline(val hostName: String) : DashboardEvent
     data class HostDeleted(val hostName: String) : DashboardEvent
     data class HostDeleteFailed(val hostName: String) : DashboardEvent
+    data class PowerFinished(
+        val hostName: String,
+        val action: PowerAction,
+        val success: Boolean,
+        val message: String?,
+    ) : DashboardEvent
 }
 
 class DashboardViewModel(
@@ -73,6 +82,7 @@ class DashboardViewModel(
     private val settingsRepository: SettingsRepository,
     private val networkProbe: NetworkProbe,
     private val wakeOnLanGateway: WakeOnLanGateway,
+    private val hostActionService: HostActionService? = null,
     private val wakePollIntervalMs: Long = 2_000L,
     private val wakeTimeoutMs: Long = 60_000L,
 ) : ViewModel() {
@@ -212,11 +222,22 @@ class DashboardViewModel(
                     _events.emit(DashboardEvent.WakeFailed(host.name))
                     return@launch
                 }
-                try {
-                    wakeOnLanGateway.send(mac, host.broadcastAddress, host.wolPort)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
+                val wakeError = if (hostActionService != null) {
+                    when (val result = hostActionService.wake(host)) {
+                        HostActionResult.Success -> null
+                        is HostActionResult.Failure -> result.message
+                    }
+                } else {
+                    try {
+                        wakeOnLanGateway.send(mac, host.broadcastAddress, host.wolPort)
+                        null
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        error.message ?: "WoL failed"
+                    }
+                }
+                if (wakeError != null) {
                     setStatus(host.id, HostStatus(HostState.OFFLINE))
                     _events.emit(DashboardEvent.WakeFailed(host.name))
                     return@launch
@@ -242,6 +263,28 @@ class DashboardViewModel(
                 }
             } finally {
                 wakeJobs.remove(host.id)
+            }
+        }
+    }
+
+    fun executePowerAction(host: Host, action: PowerAction) {
+        val service = hostActionService
+        if (service == null) {
+            _events.tryEmit(
+                DashboardEvent.PowerFinished(host.name, action, false, "Akcje zasilania są niedostępne."),
+            )
+            return
+        }
+        viewModelScope.launch {
+            when (val result = service.power(host, action)) {
+                HostActionResult.Success -> {
+                    _events.emit(DashboardEvent.PowerFinished(host.name, action, true, null))
+                    delay(1_500)
+                    refresh()
+                }
+                is HostActionResult.Failure -> {
+                    _events.emit(DashboardEvent.PowerFinished(host.name, action, false, result.message))
+                }
             }
         }
     }
@@ -283,6 +326,7 @@ class DashboardViewModel(
             settingsRepository: SettingsRepository,
             networkProbe: NetworkProbe,
             wakeOnLanGateway: WakeOnLanGateway,
+            hostActionService: HostActionService,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 DashboardViewModel(
@@ -290,6 +334,7 @@ class DashboardViewModel(
                     settingsRepository = settingsRepository,
                     networkProbe = networkProbe,
                     wakeOnLanGateway = wakeOnLanGateway,
+                    hostActionService = hostActionService,
                 )
             }
         }

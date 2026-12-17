@@ -49,6 +49,18 @@
     <string name="delete_host_body">Host „%1$s” zostanie usunięty razem z zapisanymi poświadczeniami. Tej operacji nie można cofnąć.</string>
     <string name="delete_host_confirm">Usuń host</string>
 
+    <string name="power_actions">Akcje zasilania</string>
+    <string name="power_sleep">Uśpij</string>
+    <string name="power_reboot">Restart</string>
+    <string name="power_poweroff">Wyłącz</string>
+    <string name="power_dialog_title_sleep">Uśpić host?</string>
+    <string name="power_dialog_title_reboot">Zrestartować host?</string>
+    <string name="power_dialog_title_poweroff">Wyłączyć host?</string>
+    <string name="power_dialog_body">Host „%1$s” otrzyma polecenie:\n\n%2$s</string>
+    <string name="power_confirm">Potwierdź</string>
+    <string name="power_success">Wysłano polecenie „%1$s” do %2$s.</string>
+    <string name="power_failed">Nie udało się wykonać „%1$s” na %2$s: %3$s</string>
+
     <string name="wake_sent">Wysłano pakiet WoL do %1$s. Czekam na host…</string>
     <string name="wake_failed">Nie udało się wysłać pakietu WoL do %1$s.</string>
     <string name="wake_timeout">Host %1$s nie odpowiedział w ciągu 60 sekund.</string>
@@ -96,6 +108,15 @@
     <string name="form_broadcast">Adres rozgłoszeniowy</string>
     <string name="form_broadcast_placeholder">255.255.255.255</string>
     <string name="form_wol_port">Port WoL</string>
+    <string name="form_section_control">Sterowanie</string>
+    <string name="form_relay_host">Host WoL Relay</string>
+    <string name="form_relay_none">Wyłączony</string>
+    <string name="form_relay_command">Polecenie Relay</string>
+    <string name="form_relay_command_hint">Użyj {mac} jako miejsca na adres MAC, np. wakeonlan {mac}.</string>
+    <string name="form_power_sleep">Polecenie uśpienia</string>
+    <string name="form_power_reboot">Polecenie restartu</string>
+    <string name="form_power_poweroff">Polecenie wyłączenia</string>
+    <string name="form_power_hint">Polecenia są wykonywane przez SSH. Akcje zasilania zawsze wymagają potwierdzenia. Skonfiguruj sudo bez hasła lub użyj poleceń, które go nie wymagają.</string>
     <string name="form_save">Zapisz host</string>
     <string name="form_saving">Zapisywanie…</string>
     <string name="form_not_found">Nie znaleziono hosta do edycji.</string>
@@ -171,7 +192,12 @@
     <string name="terminal_back_to_dashboard">Przejdź do Dashboardu</string>
     <string name="terminal_paste">Wklej</string>
     <string name="terminal_snippets">Snippety</string>
-    <string name="terminal_snippets_empty">Snippety będą dostępne w kolejnym etapie.</string>
+    <string name="terminal_snippets_empty">Brak snippetów. Dodaj pierwszy poniżej.</string>
+    <string name="snippet_name">Nazwa snippetu</string>
+    <string name="snippet_command">Polecenie</string>
+    <string name="snippet_run_after_insert">Wykonaj po wstawieniu (Enter)</string>
+    <string name="snippet_add">Dodaj snippet</string>
+    <string name="snippet_insert">Wstaw</string>
     <string name="terminal_paste_empty">Schowek jest pusty.</string>
     <string name="terminal_paste_dialog_title">Wklej do terminala</string>
     <string name="terminal_paste_dialog_description">Zdalny program nie obsługuje bezpiecznego wklejania wielowierszowego. Wewnętrzne nowe linie mogą zostać wykonane.</string>

@@ -1,5 +1,6 @@
 package com.bartku.portsidemobile.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.bartku.portsidemobile.data.model.AuthType
@@ -21,6 +22,15 @@ data class HostEntity(
     val macAddress: String?,
     val broadcastAddress: String,
     val wolPort: Int,
+    val relayHostId: Long? = null,
+    @ColumnInfo(defaultValue = "'wakeonlan {mac}'")
+    val relayCommand: String = "wakeonlan {mac}",
+    @ColumnInfo(defaultValue = "'sudo systemctl suspend'")
+    val powerSleepCommand: String = "sudo systemctl suspend",
+    @ColumnInfo(defaultValue = "'sudo systemctl reboot'")
+    val powerRebootCommand: String = "sudo systemctl reboot",
+    @ColumnInfo(defaultValue = "'sudo poweroff'")
+    val powerPoweroffCommand: String = "sudo poweroff",
 )
 
 fun HostEntity.toDomain(): Host = Host(
@@ -37,6 +47,11 @@ fun HostEntity.toDomain(): Host = Host(
     macAddress = macAddress,
     broadcastAddress = broadcastAddress,
     wolPort = wolPort,
+    relayHostId = relayHostId,
+    relayCommand = relayCommand,
+    powerSleepCommand = powerSleepCommand,
+    powerRebootCommand = powerRebootCommand,
+    powerPoweroffCommand = powerPoweroffCommand,
 )
 
 fun Host.toEntity(): HostEntity = HostEntity(
@@ -53,4 +68,9 @@ fun Host.toEntity(): HostEntity = HostEntity(
     macAddress = macAddress,
     broadcastAddress = broadcastAddress,
     wolPort = wolPort,
+    relayHostId = relayHostId,
+    relayCommand = relayCommand,
+    powerSleepCommand = powerSleepCommand,
+    powerRebootCommand = powerRebootCommand,
+    powerPoweroffCommand = powerPoweroffCommand,
 )

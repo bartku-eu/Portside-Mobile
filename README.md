@@ -8,14 +8,14 @@
 
 ## Status
 
-**Etap 2 — Alpha** (Kotlin + Jetpack Compose, Android).
+**Etap 3 — Beta (3A)** (Kotlin + Jetpack Compose, Android).
 
 Zaimplementowany zakres:
 
 - fundament Gradle i pięć modułów aplikacji (`:app`, `:data`, `:ssh`, `:terminal-emulator`, `:terminal-view`);
 - Material 3 z motywami ciemnym, jasnym i systemowym, polską i angielską lokalizacją oraz ikoną z dostarczonych zasobów marki;
 - nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, z Ustawieniami na dole szuflady; łagodne przejścia fade dopasowane do nawigacji;
-- Room v1 dla hostów, DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
+- Room v2 (migracja 1→2) dla hostów i snippetów, DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
 - Dashboard z grupami, wyszukiwaniem, podsumowaniem statusów, odświeżaniem gestem i przyciskiem FAB do dodawania hosta;
 - dodawanie, edycja i usuwanie hostów z walidacją oraz szyfrowanym przechowywaniem poświadczeń;
 - sprawdzanie dostępności TCP z adresem zapasowym i konfigurowalnym timeoutem;
@@ -25,10 +25,13 @@ Zaimplementowany zakres:
 - zmiana rozmiaru czcionki terminala z poziomu nagłówka oraz w Ustawieniach (10–24 sp), niezależny pinch-to-zoom;
 - kompaktowy, zwijany dwurzędowy pasek Extra Keys (uchwyt reaguje na stuknięcie oraz przeciągnięcie w dół/w górę) ze sticky `CTRL`/`ALT`, paletą `Ctrl+O`/`Ctrl+X` i pozostałych kombinacji oraz bezpiecznym wklejaniem wielowierszowym (bracketed paste, podgląd gdy niedostępny);
 - usługa pierwszoplanowa z cichym powiadomieniem i akcją „Rozłącz wszystkie”, blokadą uśpienia CPU tylko przy aktywnych sesjach i keep-alive co 20 s;
+- **WoL Relay** przez inny host SSH z konfigurowalnym poleceniem i placeholderem `{mac}`;
+- **akcje zasilania** (`Uśpij`, `Restart`, `Wyłącz`) z konfigurowalnymi poleceniami SSH i obowiązkowym potwierdzeniem;
+- **snippety** zapisywane w Room, z możliwością wstawienia do terminala z Enterem lub bez;
 - sekcja **Autor** w Ustawieniach (BARTKU Dev Studio, linki społecznościowe, copyright i stopka Build ID);
 - testy JUnit/Robolectric, testy ViewModeli, integracyjny test SSHJ z lokalnym serwerem SSHD i zrzuty ekranu Roborazzi (PL/EN, ciemny/jasny).
 
-Relay WoL, snippety, SFTP i akcje zasilania są zaplanowane na kolejne etapy. Szczegóły znajdują się w [`Project.md`](Project.md).
+W ramach Beta pozostają jeszcze SFTP oraz elementy bezpieczeństwa z etapu 4 (Known Hosts, generator kluczy, biometria, backup/import). Szczegóły znajdują się w [`Project.md`](Project.md).
 
 ## Stos i wymagania
 

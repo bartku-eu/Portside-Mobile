@@ -1,6 +1,7 @@
 package com.bartku.portsidemobile.ui.hosts
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -52,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.AuthType
+import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.model.HostField
 import com.bartku.portsidemobile.data.model.HostFieldError
 import com.bartku.portsidemobile.data.model.HostValidator
@@ -72,6 +75,11 @@ data class HostFormActions(
     val onMacChange: (String) -> Unit = {},
     val onBroadcastChange: (String) -> Unit = {},
     val onWolPortChange: (String) -> Unit = {},
+    val onRelayHostChange: (Long?) -> Unit = {},
+    val onRelayCommandChange: (String) -> Unit = {},
+    val onPowerSleepChange: (String) -> Unit = {},
+    val onPowerRebootChange: (String) -> Unit = {},
+    val onPowerPoweroffChange: (String) -> Unit = {},
     val onSave: () -> Unit = {},
 )
 
@@ -87,6 +95,7 @@ fun HostFormRoute(
         factory = HostFormViewModel.factory(container.hostRepository, hostId),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val relayHosts by viewModel.relayHosts.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -96,6 +105,7 @@ fun HostFormRoute(
 
     HostFormScreen(
         state = uiState,
+        relayHosts = relayHosts,
         actions = HostFormActions(
             onBack = onBack,
             onNameChange = viewModel::onNameChange,
@@ -111,6 +121,11 @@ fun HostFormRoute(
             onMacChange = viewModel::onMacChange,
             onBroadcastChange = viewModel::onBroadcastChange,
             onWolPortChange = viewModel::onWolPortChange,
+            onRelayHostChange = viewModel::onRelayHostChange,
+            onRelayCommandChange = viewModel::onRelayCommandChange,
+            onPowerSleepChange = viewModel::onPowerSleepChange,
+            onPowerRebootChange = viewModel::onPowerRebootChange,
+            onPowerPoweroffChange = viewModel::onPowerPoweroffChange,
             onSave = viewModel::save,
         ),
     )
@@ -120,6 +135,7 @@ fun HostFormRoute(
 @Composable
 fun HostFormScreen(
     state: HostFormUiState,
+    relayHosts: List<Host> = emptyList(),
     actions: HostFormActions = HostFormActions(),
 ) {
     Scaffold(
@@ -399,6 +415,79 @@ fun HostFormScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    item {
+                        SectionCard(title = stringResource(R.string.form_section_control)) {
+                            Text(
+                                text = stringResource(R.string.form_relay_host),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                FilterChip(
+                                    selected = state.relayHostId == null,
+                                    onClick = { actions.onRelayHostChange(null) },
+                                    label = { Text(stringResource(R.string.form_relay_none)) },
+                                    enabled = !state.isSaving,
+                                )
+                                relayHosts.filter { it.id != state.hostId }.forEach { relay ->
+                                    FilterChip(
+                                        selected = state.relayHostId == relay.id,
+                                        onClick = { actions.onRelayHostChange(relay.id) },
+                                        label = { Text(relay.name, maxLines = 1) },
+                                        enabled = !state.isSaving,
+                                    )
+                                }
+                            }
+                            if (state.relayHostId != null) {
+                                Spacer(Modifier.height(10.dp))
+                                HostTextField(
+                                    value = state.relayCommand,
+                                    onValueChange = actions.onRelayCommandChange,
+                                    label = stringResource(R.string.form_relay_command),
+                                    helper = stringResource(R.string.form_relay_command_hint),
+                                    error = fieldError(state, HostField.RELAY_COMMAND),
+                                    enabled = !state.isSaving,
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            HostTextField(
+                                value = state.powerSleepCommand,
+                                onValueChange = actions.onPowerSleepChange,
+                                label = stringResource(R.string.form_power_sleep),
+                                error = fieldError(state, HostField.POWER_SLEEP),
+                                enabled = !state.isSaving,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            HostTextField(
+                                value = state.powerRebootCommand,
+                                onValueChange = actions.onPowerRebootChange,
+                                label = stringResource(R.string.form_power_reboot),
+                                error = fieldError(state, HostField.POWER_REBOOT),
+                                enabled = !state.isSaving,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            HostTextField(
+                                value = state.powerPoweroffCommand,
+                                onValueChange = actions.onPowerPoweroffChange,
+                                label = stringResource(R.string.form_power_poweroff),
+                                error = fieldError(state, HostField.POWER_POWEROFF),
+                                enabled = !state.isSaving,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.form_power_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
 

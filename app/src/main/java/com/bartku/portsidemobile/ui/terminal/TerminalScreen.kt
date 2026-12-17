@@ -65,6 +65,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -100,6 +101,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
+import com.bartku.portsidemobile.data.db.Snippet
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
@@ -123,9 +125,11 @@ fun TerminalRoute(
         factory = TerminalViewModel.factory(
             hostRepository = container.hostRepository,
             manager = container.terminalSessionManager,
+            snippetRepository = container.snippetRepository,
         ),
     )
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
+    val snippets by viewModel.snippets.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val screenRevision by viewModel.screenRevision.collectAsStateWithLifecycle()
     val activeSession = viewModel.activeSession
@@ -170,6 +174,9 @@ fun TerminalRoute(
         onReconnect = viewModel::reconnectActive,
         onFontSizeChange = onFontSizeChange,
         onBackToDashboard = onBackToDashboard,
+        snippets = snippets,
+        onAddSnippet = viewModel::addSnippet,
+        onDeleteSnippet = viewModel::deleteSnippet,
         onShowMessage = { message ->
             scope.launch { snackbarHostState.showSnackbar(message) }
         },
@@ -192,6 +199,9 @@ fun TerminalScreen(
     onFontSizeChange: (Int) -> Unit,
     onBackToDashboard: () -> Unit,
     onShowMessage: (String) -> Unit,
+    snippets: List<Snippet> = emptyList(),
+    onAddSnippet: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    onDeleteSnippet: (Snippet) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val context = LocalContext.current
@@ -343,7 +353,17 @@ fun TerminalScreen(
     }
 
     if (snippetsOpen) {
-        SnippetsSheet(onDismiss = { snippetsOpen = false })
+        SnippetsSheet(
+            snippets = snippets,
+            onDismiss = { snippetsOpen = false },
+            onAddSnippet = onAddSnippet,
+            onInsert = { snippet ->
+                val text = if (snippet.requiresEnter) snippet.command + "\n" else snippet.command
+                currentSession?.emulator?.paste(text)
+                snippetsOpen = false
+            },
+            onDelete = onDeleteSnippet,
+        )
     }
 
     pasteDialog?.let { initialText ->
@@ -904,26 +924,120 @@ private fun CtrlPaletteSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SnippetsSheet(onDismiss: () -> Unit) {
+private fun SnippetsSheet(
+    snippets: List<Snippet>,
+    onDismiss: () -> Unit,
+    onAddSnippet: (String, String, Boolean) -> Unit,
+    onInsert: (Snippet) -> Unit,
+    onDelete: (Snippet) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var command by remember { mutableStateOf("") }
+    var requiresEnter by remember { mutableStateOf(true) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
         ) {
             Text(
                 text = stringResource(R.string.terminal_snippets),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.terminal_snippets_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.snippet_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = command,
+                onValueChange = { command = it },
+                label = { Text(stringResource(R.string.snippet_command)) },
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.snippet_run_after_insert),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = requiresEnter,
+                    onCheckedChange = { requiresEnter = it },
+                )
+            }
+            Button(
+                onClick = {
+                    onAddSnippet(name, command, requiresEnter)
+                    name = ""
+                    command = ""
+                },
+                enabled = name.isNotBlank() && command.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.snippet_add))
+            }
+            Spacer(Modifier.height(10.dp))
+            if (snippets.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.terminal_snippets_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 240.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(snippets, key = { it.id }) { snippet ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = snippet.name,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = snippet.command,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                TextButton(onClick = { onInsert(snippet) }) {
+                                    Text(stringResource(R.string.snippet_insert))
+                                }
+                                TextButton(onClick = { onDelete(snippet) }) {
+                                    Text(
+                                        text = stringResource(R.string.action_delete),
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

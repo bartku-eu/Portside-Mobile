@@ -80,6 +80,33 @@ object HostValidator {
             }
         }
 
+        val relayHostId = input.relayHostId
+        if (relayHostId != null && input.id != 0L && relayHostId == input.id) {
+            errors[HostField.RELAY_HOST] = HostFieldError.INVALID_RELAY
+        }
+        val relayCommand = input.relayCommand.trim()
+        if (relayHostId != null) {
+            when {
+                relayCommand.isEmpty() -> errors[HostField.RELAY_COMMAND] = HostFieldError.REQUIRED
+                relayCommand.length > 500 -> errors[HostField.RELAY_COMMAND] = HostFieldError.TOO_LONG
+            }
+        }
+        val sleepCommand = input.powerSleepCommand.trim()
+        val rebootCommand = input.powerRebootCommand.trim()
+        val poweroffCommand = input.powerPoweroffCommand.trim()
+        when {
+            sleepCommand.isEmpty() -> errors[HostField.POWER_SLEEP] = HostFieldError.REQUIRED
+            sleepCommand.length > 500 -> errors[HostField.POWER_SLEEP] = HostFieldError.TOO_LONG
+        }
+        when {
+            rebootCommand.isEmpty() -> errors[HostField.POWER_REBOOT] = HostFieldError.REQUIRED
+            rebootCommand.length > 500 -> errors[HostField.POWER_REBOOT] = HostFieldError.TOO_LONG
+        }
+        when {
+            poweroffCommand.isEmpty() -> errors[HostField.POWER_POWEROFF] = HostFieldError.REQUIRED
+            poweroffCommand.length > 500 -> errors[HostField.POWER_POWEROFF] = HostFieldError.TOO_LONG
+        }
+
         if (errors.isNotEmpty()) return HostValidation(errors = errors, host = null)
 
         val normalizedSecret = when {
@@ -106,6 +133,11 @@ object HostValidator {
                 macAddress = mac,
                 broadcastAddress = broadcast,
                 wolPort = wolPort,
+                relayHostId = relayHostId,
+                relayCommand = relayCommand.ifEmpty { "wakeonlan {mac}" },
+                powerSleepCommand = sleepCommand,
+                powerRebootCommand = rebootCommand,
+                powerPoweroffCommand = poweroffCommand,
             ),
         )
     }
