@@ -8,7 +8,7 @@
 
 ## Status
 
-**Etap 3 — Beta (3A)** (Kotlin + Jetpack Compose, Android).
+**Etap 3 — Beta (3A + 3B)** (Kotlin + Jetpack Compose, Android).
 
 Zaimplementowany zakres:
 
@@ -28,10 +28,11 @@ Zaimplementowany zakres:
 - **WoL Relay** przez inny host SSH z konfigurowalnym poleceniem i placeholderem `{mac}`;
 - **akcje zasilania** (`Uśpij`, `Restart`, `Wyłącz`) z konfigurowalnymi poleceniami SSH i obowiązkowym potwierdzeniem;
 - **snippety** zapisywane w Room, z możliwością wstawienia do terminala z Enterem lub bez;
+- **menedżer plików SFTP**: nawigacja po katalogach, wysyłanie i pobieranie przez SAF, nowy folder, zmiana nazwy, usuwanie oraz edycja plików tekstowych do 1 MB;
 - sekcja **Autor** w Ustawieniach (BARTKU Dev Studio, linki społecznościowe, copyright i stopka Build ID);
 - testy JUnit/Robolectric, testy ViewModeli, integracyjny test SSHJ z lokalnym serwerem SSHD i zrzuty ekranu Roborazzi (PL/EN, ciemny/jasny).
 
-W ramach Beta pozostają jeszcze SFTP oraz elementy bezpieczeństwa z etapu 4 (Known Hosts, generator kluczy, biometria, backup/import). Szczegóły znajdują się w [`Project.md`](Project.md).
+W ramach Beta pozostają jeszcze elementy bezpieczeństwa z etapu 4 (Known Hosts, generator kluczy, biometria, backup/import). Szczegóły znajdują się w [`Project.md`](Project.md).
 
 ## Stos i wymagania
 

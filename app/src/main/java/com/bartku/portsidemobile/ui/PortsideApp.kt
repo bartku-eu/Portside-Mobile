@@ -51,8 +51,8 @@ import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.settings.AppSettings
 import com.bartku.portsidemobile.ui.components.PortsideLogo
 import com.bartku.portsidemobile.ui.dashboard.DashboardRoute
+import com.bartku.portsidemobile.ui.files.FilesRoute
 import com.bartku.portsidemobile.ui.hosts.HostFormRoute
-import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
 import com.bartku.portsidemobile.ui.settings.SettingsViewModel
 import com.bartku.portsidemobile.ui.terminal.TerminalRoute
@@ -114,6 +114,7 @@ fun PortsideApp(
                     onAddHost = { navController.navigate("host/edit") },
                     onEditHost = { host -> navController.navigate("host/edit?hostId=${host.id}") },
                     onOpenTerminal = { host -> navController.navigate("sessions?hostId=${host.id}") },
+                    onOpenFiles = { host -> navController.navigate("files?hostId=${host.id}") },
                     onOpenDrawer = openDrawer,
                 )
             }
@@ -135,10 +136,20 @@ fun PortsideApp(
                     onBackToDashboard = { navController.navigateTopLevel("dashboard") },
                 )
             }
-            composable("files") {
-                FilesPlaceholderScreen(
-                    onOpenHosts = { navController.navigateTopLevel("dashboard") },
+            composable(
+                route = "files?hostId={hostId}",
+                arguments = listOf(
+                    navArgument("hostId") {
+                        type = NavType.LongType
+                        defaultValue = 0L
+                    },
+                ),
+            ) { entry ->
+                FilesRoute(
+                    container = container,
+                    hostId = entry.arguments?.getLong("hostId") ?: 0L,
                     onOpenDrawer = openDrawer,
+                    onBackToDashboard = { navController.navigateTopLevel("dashboard") },
                 )
             }
             composable("settings") {

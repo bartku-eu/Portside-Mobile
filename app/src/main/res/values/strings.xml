@@ -14,6 +14,7 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
     <string name="action_back">Back</string>
 
     <string name="dashboard_title">Dashboard</string>
@@ -177,6 +178,20 @@
     <string name="files_placeholder_title">SFTP file manager in progress</string>
     <string name="files_placeholder_body">Browsing, uploads, downloads and text editing arrive in the Beta stage.</string>
     <string name="files_placeholder_action">Go to hosts</string>
+    <string name="files_new_folder">New folder</string>
+    <string name="files_name">Name</string>
+    <string name="files_rename">Rename</string>
+    <string name="files_delete_title">Delete item?</string>
+    <string name="files_delete_body">“%1$s” will be removed from the remote host.</string>
+    <string name="files_save">Save</string>
+    <string name="files_upload">Upload file</string>
+    <string name="files_download">Download</string>
+    <string name="files_edit">Edit</string>
+    <string name="files_actions">File actions</string>
+    <string name="files_parent">Parent folder</string>
+    <string name="files_empty">Empty directory</string>
+    <string name="files_choose_host">Choose a host for SFTP</string>
+    <string name="files_choose_host_body">Pick a saved server to browse its files.</string>
 
     <string name="terminal_connecting">Connecting to %1$s…</string>
     <string name="terminal_disconnected">Session disconnected</string>

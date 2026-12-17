@@ -100,6 +100,7 @@ fun DashboardRoute(
     onAddHost: () -> Unit,
     onEditHost: (Host) -> Unit,
     onOpenTerminal: (Host) -> Unit,
+    onOpenFiles: (Host) -> Unit,
     onOpenDrawer: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
@@ -142,6 +143,7 @@ fun DashboardRoute(
         onDeleteHost = viewModel::deleteHost,
         onWakeHost = viewModel::wake,
         onTerminalHost = onOpenTerminal,
+        onFilesHost = onOpenFiles,
         onPowerAction = viewModel::executePowerAction,
         onOpenDrawer = onOpenDrawer,
     )
@@ -183,6 +185,7 @@ fun DashboardScreen(
     onDeleteHost: (Host) -> Unit = {},
     onWakeHost: (Host) -> Unit = {},
     onTerminalHost: (Host) -> Unit = {},
+    onFilesHost: (Host) -> Unit = {},
     onPowerAction: (Host, PowerAction) -> Unit = { _, _ -> },
     onOpenDrawer: () -> Unit = {},
 ) {
@@ -273,6 +276,7 @@ fun DashboardScreen(
                         onDeleteRequest = { pendingDelete = it },
                         onWakeHost = onWakeHost,
                         onTerminalHost = onTerminalHost,
+                        onFilesHost = onFilesHost,
                         onPowerRequest = { host, action -> pendingPower = host to action },
                     )
                 }
@@ -428,6 +432,7 @@ private fun HostList(
     onDeleteRequest: (Host) -> Unit,
     onWakeHost: (Host) -> Unit,
     onTerminalHost: (Host) -> Unit,
+    onFilesHost: (Host) -> Unit,
     onPowerRequest: (Host, PowerAction) -> Unit,
 ) {
     val grouped = remember(uiState.hosts) {
@@ -461,6 +466,7 @@ private fun HostList(
                         onDeleteRequest = { onDeleteRequest(card.host) },
                         onWake = { onWakeHost(card.host) },
                         onTerminal = { onTerminalHost(card.host) },
+                        onFiles = { onFilesHost(card.host) },
                         onPowerRequest = { action -> onPowerRequest(card.host, action) },
                     )
                 }
@@ -512,6 +518,7 @@ private fun HostCard(
     onDeleteRequest: () -> Unit,
     onWake: () -> Unit,
     onTerminal: () -> Unit,
+    onFiles: () -> Unit,
     onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
@@ -580,6 +587,7 @@ private fun HostCard(
                 status = status,
                 onWake = onWake,
                 onTerminal = onTerminal,
+                onFiles = onFiles,
                 onPowerRequest = onPowerRequest,
             )
         }
@@ -698,6 +706,7 @@ private fun HostActions(
     status: HostStatus,
     onWake: () -> Unit,
     onTerminal: () -> Unit,
+    onFiles: () -> Unit,
     onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
@@ -719,8 +728,8 @@ private fun HostActions(
                     Text(stringResource(R.string.dashboard_terminal), maxLines = 1)
                 }
                 OutlinedButton(
-                    onClick = {},
-                    enabled = false,
+                    onClick = onFiles,
+                    enabled = true,
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 ) {
