@@ -1,10 +1,23 @@
 package com.bartku.portsidemobile.ui.files
 
 import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,21 +37,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -59,8 +75,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,7 +95,12 @@ import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun FilesRoute(
@@ -104,12 +133,12 @@ fun FilesRoute(
     }
 
     var showNewFolder by remember { mutableStateOf(false) }
+    var showNewFile by remember { mutableStateOf(false) }
     var renameEntry by remember { mutableStateOf<RemoteFileEntry?>(null) }
     var deleteEntry by remember { mutableStateOf<RemoteFileEntry?>(null) }
     var editingEntry by remember { mutableStateOf<RemoteFileEntry?>(null) }
     var editingText by remember { mutableStateOf("") }
     var pendingDownload by remember { mutableStateOf<RemoteFileEntry?>(null) }
-    var menuEntry by remember { mutableStateOf<RemoteFileEntry?>(null) }
 
     val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -133,47 +162,50 @@ fun FilesRoute(
         onBack = { viewModel.goUp() },
         onRefresh = viewModel::refresh,
         onOpenDirectory = viewModel::openDirectory,
-        onMenu = { menuEntry = it },
+        onEdit = { entry ->
+            viewModel.readText(entry) { text ->
+                editingEntry = entry
+                editingText = text
+            }
+        },
+        onDownload = { entry ->
+            pendingDownload = entry
+            downloadLauncher.launch(entry.name)
+        },
+        onRename = { renameEntry = it },
+        onDelete = { deleteEntry = it },
         onUpload = { uploadLauncher.launch(arrayOf("*/*")) },
         onNewFolder = { showNewFolder = true },
+        onNewFile = { showNewFile = true },
     )
-
-    menuEntry?.let { entry ->
-        FileActionMenu(
-            entry = entry,
-            onDismiss = { menuEntry = null },
-            onEdit = {
-                menuEntry = null
-                viewModel.readText(entry) { text ->
-                    editingEntry = entry
-                    editingText = text
-                }
-            },
-            onDownload = {
-                menuEntry = null
-                pendingDownload = entry
-                downloadLauncher.launch(entry.name)
-            },
-            onRename = {
-                menuEntry = null
-                renameEntry = entry
-            },
-            onDelete = {
-                menuEntry = null
-                deleteEntry = entry
-            },
-        )
-    }
 
     if (showNewFolder) {
         TextInputDialog(
             title = stringResource(R.string.files_new_folder),
             label = stringResource(R.string.files_name),
             initial = "",
+            confirmLabel = stringResource(R.string.action_save),
             onDismiss = { showNewFolder = false },
             onConfirm = { name ->
                 showNewFolder = false
                 viewModel.createFolder(name)
+            },
+        )
+    }
+
+    if (showNewFile) {
+        TextInputDialog(
+            title = stringResource(R.string.files_new_file),
+            label = stringResource(R.string.files_name),
+            initial = "",
+            confirmLabel = stringResource(R.string.files_create),
+            onDismiss = { showNewFile = false },
+            onConfirm = { name ->
+                showNewFile = false
+                viewModel.createTextFile(name) { created ->
+                    editingEntry = created
+                    editingText = ""
+                }
             },
         )
     }
@@ -183,6 +215,7 @@ fun FilesRoute(
             title = stringResource(R.string.files_rename),
             label = stringResource(R.string.files_name),
             initial = entry.name,
+            confirmLabel = stringResource(R.string.action_save),
             onDismiss = { renameEntry = null },
             onConfirm = { name ->
                 renameEntry = null
@@ -256,124 +289,183 @@ internal fun FilesScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onOpenDirectory: (RemoteFileEntry) -> Unit,
-    onMenu: (RemoteFileEntry) -> Unit,
+    onEdit: (RemoteFileEntry) -> Unit,
+    onDownload: (RemoteFileEntry) -> Unit,
+    onRename: (RemoteFileEntry) -> Unit,
+    onDelete: (RemoteFileEntry) -> Unit,
     onUpload: () -> Unit,
     onNewFolder: () -> Unit,
+    onNewFile: () -> Unit,
 ) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onOpenDrawer) {
-                        Icon(Icons.Rounded.Menu, contentDescription = stringResource(R.string.navigation_open_menu))
-                    }
-                },
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.nav_files),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        if (state.hostName != null) {
-                            Text(
-                                text = state.path,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    if (state.hostName == null) {
-                        IconButton(onClick = onAddHost) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = stringResource(R.string.action_add_host),
-                            )
-                        }
-                    } else {
-                        IconButton(onClick = onRefresh) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
-                        }
-                    }
-                },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            if (state.hostName != null) {
-                FloatingActionButton(
-                    onClick = onUpload,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.files_upload))
-                }
-            }
-        },
-    ) { padding ->
-        Column(
+    var fabExpanded by remember { mutableStateOf(false) }
+    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val showFolderActions = state.hostName != null && !state.isLoading
+    val scrimInteraction = remember { MutableInteractionSource() }
+
+    LaunchedEffect(state.path, state.hostName) {
+        fabExpanded = false
+    }
+    LaunchedEffect(state.isLoading) {
+        if (state.isLoading) fabExpanded = false
+    }
+    BackHandler(enabled = fabExpanded) {
+        fabExpanded = false
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .then(
+                    if (fabExpanded && canBlur) {
+                        Modifier.blur(14.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
-            if (state.busy) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-            if (state.hostName == null) {
-                HostListForFiles(hosts = hosts, onSelectHost = onSelectHost)
-            } else if (state.isLoading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        ),
+                        navigationIcon = {
+                            IconButton(onClick = onOpenDrawer) {
+                                Icon(Icons.Rounded.Menu, contentDescription = stringResource(R.string.navigation_open_menu))
+                            }
+                        },
+                        title = {
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.nav_files),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                if (state.hostName != null) {
+                                    Text(
+                                        text = state.path,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        },
+                        actions = {
+                            if (state.hostName == null) {
+                                IconButton(onClick = onAddHost) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = stringResource(R.string.action_add_host),
+                                    )
+                                }
+                            } else {
+                                IconButton(onClick = onBack, enabled = state.path != "/") {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ArrowUpward,
+                                        contentDescription = stringResource(R.string.files_parent),
+                                    )
+                                }
+                                IconButton(onClick = onRefresh) {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
+                                }
+                            }
+                        },
+                    )
+                },
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+            ) { padding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
                 ) {
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
+                    if (state.busy) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    if (state.hostName == null) {
+                        HostListForFiles(hosts = hosts, onSelectHost = onSelectHost)
+                    } else if (state.isLoading) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            TextButton(onClick = onBack, enabled = state.path != "/") {
-                                Icon(Icons.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.files_parent))
+                            if (state.entries.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = stringResource(R.string.files_empty),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(16.dp),
+                                    )
+                                }
                             }
-                            Spacer(Modifier.weight(1f))
-                            TextButton(onClick = onNewFolder) {
-                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.files_new_folder))
+                            items(state.entries, key = { it.path }) { entry ->
+                                FileRow(
+                                    entry = entry,
+                                    onClick = {
+                                        if (entry.isDirectory) {
+                                            onOpenDirectory(entry)
+                                        }
+                                    },
+                                    onEdit = { onEdit(entry) },
+                                    onDownload = { onDownload(entry) },
+                                    onRename = { onRename(entry) },
+                                    onDelete = { onDelete(entry) },
+                                )
                             }
                         }
-                    }
-                    if (state.entries.isEmpty()) {
-                        item {
-                            Text(
-                                text = stringResource(R.string.files_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp),
-                            )
-                        }
-                    }
-                    items(state.entries, key = { it.path }) { entry ->
-                        FileRow(entry = entry, onClick = { if (entry.isDirectory) onOpenDirectory(entry) else onMenu(entry) }, onMenu = { onMenu(entry) })
                     }
                 }
             }
+        }
+
+        if (fabExpanded) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
+                    .clickable(
+                        interactionSource = scrimInteraction,
+                        indication = null,
+                    ) {
+                        fabExpanded = false
+                    },
+            )
+        }
+
+        if (showFolderActions) {
+            FilesFabMenu(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+                expanded = fabExpanded,
+                actionsEnabled = !state.busy,
+                onToggle = { fabExpanded = !fabExpanded },
+                onUpload = {
+                    fabExpanded = false
+                    onUpload()
+                },
+                onNewFolder = {
+                    fabExpanded = false
+                    onNewFolder()
+                },
+                onNewFile = {
+                    fabExpanded = false
+                    onNewFile()
+                },
+            )
         }
     }
 }
@@ -382,18 +474,31 @@ internal fun FilesScreen(
 private fun FileRow(
     entry: RemoteFileEntry,
     onClick: () -> Unit,
-    onMenu: () -> Unit,
+    onEdit: () -> Unit,
+    onDownload: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
 ) {
+    var menuExpanded by remember(entry.path) { mutableStateOf(false) }
+    val locale = LocalConfiguration.current.locales[0]
+    val dateLabel = remember(entry.modifiedEpochSeconds, locale) {
+        formatFileDate(entry.modifiedEpochSeconds, locale)
+    }
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        onClick = {
+            if (entry.isDirectory) {
+                onClick()
+            } else {
+                menuExpanded = true
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -410,16 +515,49 @@ private fun FileRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!entry.isDirectory) {
+                if (dateLabel.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        text = formatSize(entry.size),
+                        text = dateLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            IconButton(onClick = onMenu) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.files_actions))
+            if (!entry.isDirectory) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = formatSize(entry.size),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.files_actions))
+                }
+                FileActionMenu(
+                    expanded = menuExpanded,
+                    entry = entry,
+                    onDismiss = { menuExpanded = false },
+                    onEdit = {
+                        menuExpanded = false
+                        onEdit()
+                    },
+                    onDownload = {
+                        menuExpanded = false
+                        onDownload()
+                    },
+                    onRename = {
+                        menuExpanded = false
+                        onRename()
+                    },
+                    onDelete = {
+                        menuExpanded = false
+                        onDelete()
+                    },
+                )
             }
         }
     }
@@ -427,6 +565,7 @@ private fun FileRow(
 
 @Composable
 private fun FileActionMenu(
+    expanded: Boolean,
     entry: RemoteFileEntry,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
@@ -434,7 +573,15 @@ private fun FileActionMenu(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(18.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 0.dp,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
         if (!entry.isDirectory) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.files_edit)) },
@@ -461,10 +608,171 @@ private fun FileActionMenu(
 }
 
 @Composable
+private fun FilesFabMenu(
+    expanded: Boolean,
+    actionsEnabled: Boolean,
+    onToggle: () -> Unit,
+    onUpload: () -> Unit,
+    onNewFolder: () -> Unit,
+    onNewFile: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 45f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "fabIconRotation",
+    )
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(tween(durationMillis = 60)),
+            exit = fadeOut(tween(durationMillis = 100)),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                StaggeredMiniFab(
+                    visible = expanded,
+                    delayMillis = 80,
+                    label = stringResource(R.string.files_new_file),
+                    icon = Icons.Rounded.NoteAdd,
+                    enabled = actionsEnabled,
+                    onClick = onNewFile,
+                )
+                StaggeredMiniFab(
+                    visible = expanded,
+                    delayMillis = 40,
+                    label = stringResource(R.string.files_new_folder),
+                    icon = Icons.Rounded.CreateNewFolder,
+                    enabled = actionsEnabled,
+                    onClick = onNewFolder,
+                )
+                StaggeredMiniFab(
+                    visible = expanded,
+                    delayMillis = 0,
+                    label = stringResource(R.string.files_upload),
+                    icon = Icons.Rounded.FileUpload,
+                    enabled = actionsEnabled,
+                    onClick = onUpload,
+                )
+            }
+        }
+        Surface(
+            onClick = onToggle,
+            modifier = Modifier
+                .height(56.dp)
+                .animateContentSize()
+                .semantics { role = Role.Button },
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            shadowElevation = 6.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(56.dp)
+                    .padding(horizontal = if (expanded) 20.dp else 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(
+                        if (expanded) R.string.files_menu_collapse else R.string.files_menu_expand,
+                    ),
+                    modifier = Modifier
+                        .size(24.dp)
+                        .graphicsLayer { rotationZ = rotation },
+                )
+                AnimatedVisibility(visible = expanded) {
+                    Row {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.files_menu_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StaggeredMiniFab(
+    visible: Boolean,
+    delayMillis: Int,
+    label: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(durationMillis = 180, delayMillis = delayMillis)) +
+            slideInVertically(tween(durationMillis = 220, delayMillis = delayMillis)) { it / 2 } +
+            scaleIn(
+                animationSpec = tween(durationMillis = 220, delayMillis = delayMillis),
+                initialScale = 0.8f,
+                transformOrigin = TransformOrigin(1f, 1f),
+            ),
+        exit = fadeOut(tween(durationMillis = 100)) +
+            scaleOut(
+                animationSpec = tween(durationMillis = 100),
+                targetScale = 0.9f,
+                transformOrigin = TransformOrigin(1f, 1f),
+            ),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            ) {
+                Text(
+                    text = label,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Surface(
+                onClick = onClick,
+                enabled = enabled,
+                modifier = Modifier
+                    .size(48.dp)
+                    .semantics { role = Role.Button },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shadowElevation = 4.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TextInputDialog(
     title: String,
     label: String,
     initial: String,
+    confirmLabel: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
@@ -483,7 +791,7 @@ private fun TextInputDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(value) }, enabled = value.isNotBlank()) {
-                Text(stringResource(R.string.action_save))
+                Text(confirmLabel)
             }
         },
         dismissButton = {
@@ -517,8 +825,8 @@ private fun HostListForFiles(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             Text(
@@ -526,7 +834,7 @@ private fun HostListForFiles(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
         items(hosts, key = { it.id }) { host ->
@@ -560,4 +868,19 @@ private fun formatSize(bytes: Long): String = when {
     bytes >= 1024L * 1024L -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
     bytes >= 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
     else -> "$bytes B"
+}
+
+private fun formatFileDate(epochSeconds: Long, locale: Locale): String {
+    if (epochSeconds <= 0L) return ""
+    val zone = ZoneId.systemDefault()
+    val dateTime = ZonedDateTime.ofInstant(Instant.ofEpochSecond(epochSeconds), zone)
+    val now = ZonedDateTime.now(zone)
+    val isPolish = locale.language == "pl"
+    val pattern = when {
+        dateTime.year == now.year && isPolish -> "d MMM HH:mm"
+        dateTime.year == now.year -> "MMM d, HH:mm"
+        isPolish -> "d MMM yyyy, HH:mm"
+        else -> "MMM d, yyyy, HH:mm"
+    }
+    return DateTimeFormatter.ofPattern(pattern, locale).format(dateTime)
 }

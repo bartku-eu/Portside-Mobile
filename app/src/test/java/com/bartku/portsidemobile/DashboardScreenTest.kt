@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ui.PortsideDrawerContent
+import com.bartku.portsidemobile.ui.dashboard.DashboardFilter
 import com.bartku.portsidemobile.ui.dashboard.DashboardScreen
 import com.bartku.portsidemobile.ui.dashboard.DashboardUiState
 import com.bartku.portsidemobile.ui.dashboard.HostCardUi
@@ -82,6 +83,31 @@ class DashboardScreenTest {
         composeRule.onNodeWithContentDescription("Dodaj host").performClick()
 
         assertTrue(addRequested)
+    }
+
+    @Test
+    fun summaryTilesInvokeFilterChanges() {
+        var selectedFilter: DashboardFilter? = null
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        totalHostCount = 2,
+                        onlineCount = 1,
+                        offlineCount = 1,
+                    ),
+                    onFilterChange = { selectedFilter = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Online").performClick()
+        assertEquals(DashboardFilter.ONLINE, selectedFilter)
+        composeRule.onNodeWithText("Offline").performClick()
+        assertEquals(DashboardFilter.OFFLINE, selectedFilter)
+        composeRule.onNodeWithText("Wszystkie").performClick()
+        assertEquals(DashboardFilter.ALL, selectedFilter)
     }
 
     @Test

@@ -99,11 +99,11 @@ class TerminalSessionManager(
         }
     }
 
-    fun addSession(host: Host) {
+    fun addSession(host: Host): Boolean {
         val secret = host.secretId?.let { secretStore.get(it) }
         if (secret.isNullOrBlank()) {
             _messages.tryEmit("Brak zapisanego poświadczenia dla tego hosta.")
-            return
+            return false
         }
         val sessionId = "${host.id}-${UUID.randomUUID()}"
         val client = ManagerSessionClient()
@@ -141,6 +141,7 @@ class TerminalSessionManager(
                 if (activeConnectionCount() == 0) stopService()
             }
         }
+        return true
     }
 
     fun selectSession(sessionId: String) {

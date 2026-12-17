@@ -189,7 +189,14 @@ class FilesViewModel(
         val activeSession = session ?: return
         val directory = _uiState.value.path
         val clean = name.trim()
-        if (clean.isEmpty()) return
+        validateNewEntryName(clean)?.let { message ->
+            _uiState.update { it.copy(error = message) }
+            return
+        }
+        if (_uiState.value.entries.any { it.name == clean }) {
+            _uiState.update { it.copy(error = "Element o nazwie „$clean” już istnieje.") }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(busy = true, error = null) }
             try {
@@ -203,6 +210,55 @@ class FilesViewModel(
                 _uiState.update { it.copy(busy = false, error = error.message ?: "Nie udało się utworzyć folderu.") }
             }
         }
+    }
+
+    fun createTextFile(name: String, onCreated: (RemoteFileEntry) -> Unit) {
+        val activeSession = session ?: return
+        val directory = _uiState.value.path
+        val clean = name.trim()
+        validateNewEntryName(clean)?.let { message ->
+            _uiState.update { it.copy(error = message) }
+            return
+        }
+        if (_uiState.value.entries.any { it.name == clean }) {
+            _uiState.update { it.copy(error = "Element o nazwie „$clean” już istnieje.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(busy = true, error = null) }
+            var temp: File? = null
+            try {
+                val target = if (directory == "/") "/$clean" else "$directory/$clean"
+                val entries = withContext(Dispatchers.IO) {
+                    val tempFile = File.createTempFile("portside-new-", ".tmp")
+                    temp = tempFile
+                    tempFile.writeText("")
+                    activeSession.upload(tempFile, target)
+                    activeSession.list(directory)
+                }
+                _uiState.update { it.copy(entries = entries, busy = false) }
+                val created = entries.firstOrNull { it.name == clean }
+                    ?: RemoteFileEntry(
+                        name = clean,
+                        path = target,
+                        isDirectory = false,
+                        size = 0L,
+                        modifiedEpochSeconds = System.currentTimeMillis() / 1_000L,
+                    )
+                onCreated(created)
+            } catch (error: Exception) {
+                _uiState.update { it.copy(busy = false, error = error.message ?: "Nie udało się utworzyć pliku.") }
+            } finally {
+                temp?.delete()
+            }
+        }
+    }
+
+    private fun validateNewEntryName(name: String): String? = when {
+        name.isBlank() -> "Nazwa nie może być pusta."
+        name == "." || name == ".." -> "Nieprawidłowa nazwa."
+        name.contains('/') || name.contains('\\') -> "Nazwa nie może zawierać ukośników."
+        else -> null
     }
 
     fun rename(entry: RemoteFileEntry, newName: String) {

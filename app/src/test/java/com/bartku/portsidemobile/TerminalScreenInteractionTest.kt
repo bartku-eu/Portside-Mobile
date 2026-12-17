@@ -113,7 +113,7 @@ class TerminalScreenInteractionTest {
         var selected: String? = null
         setContent(onSelectSession = { selected = it })
 
-        composeRule.onNodeWithContentDescription("Aktywne sesje").performClick()
+        composeRule.onNodeWithContentDescription("Aktywne sesje: 2").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Homeport RPi 4").performClick()
 
@@ -193,7 +193,8 @@ class TerminalScreenInteractionTest {
         composeRule.onNodeWithText("Wybierz host SSH").assertExists()
         composeRule.onNodeWithText("Przejdź do Dashboardu").assertDoesNotExist()
         composeRule.onNodeWithText("Wybierz zapisany serwer, aby otworzyć sesję SSH.").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Aktywne sesje").assertExists()
+        composeRule.onNodeWithContentDescription("Aktywne sesje: 2").assertExists()
+        composeRule.onNodeWithText("2").assertExists()
     }
 
     @Test

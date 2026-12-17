@@ -17,9 +17,9 @@ Zaimplementowany zakres:
 - Material 3 z motywami ciemnym, jasnym i systemowym, polską i angielską lokalizacją oraz ikoną z dostarczonych zasobów marki;
 - nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, z Ustawieniami na dole szuflady, pełnoszerokim podświetleniem aktywnej pozycji i łagodnymi przejściami fade;
 - spójne, wyrównane przyciski akcji na kartach hostów oraz menu `⋮` w linii statusu;
-- ekrany wyboru hosta SSH/SFTP z przyciskiem `+` w nagłówku, bez zbędnych opisów i skrótu do Dashboardu; `Sesje` w szufladzie zawsze wraca do wyboru hosta, skąd można otworzyć nową sesję lub listę otwartych sesji;
+- ujednolicone ekrany wyboru hosta SSH/SFTP (ten sam top bar bez separatora, przycisk `+` w nagłówku, bez zbędnych opisów i skrótu do Dashboardu); `Sesje` w szufladzie zawsze wraca do wyboru hosta, `Połącz` zawsze tworzy nową sesję, a ikona warstw z licznikiem aktywnych sesji (badge) otwiera listę otwartych sesji;
 - Room v3 (migracje 1→2 i 2→3) dla hostów, snippetów i zaufanych kluczy hostów (Known Hosts), DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
-- Dashboard z grupami, wyszukiwaniem, podsumowaniem statusów, odświeżaniem gestem i przyciskiem FAB do dodawania hosta;
+- Dashboard z grupami, wyszukiwaniem, klikalnymi kafelkami filtrów `Online` / `Offline` / `Wszystkie`, odświeżaniem gestem i przyciskiem FAB do dodawania hosta;
 - dodawanie, edycja i usuwanie hostów z walidacją oraz szyfrowanym przechowywaniem poświadczeń;
 - sprawdzanie dostępności TCP z adresem zapasowym i konfigurowalnym timeoutem;
 - bezpośredni Wake-on-LAN z odpytywaniem statusu co 2 sekundy przez maksymalnie 60 sekund;
@@ -31,7 +31,7 @@ Zaimplementowany zakres:
 - **WoL Relay** przez inny host SSH z konfigurowalnym poleceniem i placeholderem `{mac}`;
 - **akcje zasilania** (`Uśpij`, `Restart`, `Wyłącz`) z konfigurowalnymi poleceniami SSH i obowiązkowym potwierdzeniem;
 - **snippety** zapisywane w Room, z możliwością wstawienia do terminala z Enterem lub bez;
-- **menedżer plików SFTP**: nawigacja po katalogach, wysyłanie i pobieranie przez SAF, nowy folder, zmiana nazwy, usuwanie oraz edycja plików tekstowych do 1 MB;
+- **menedżer plików SFTP**: nawigacja po katalogach z ikoną katalogu nadrzędnego w top barze, rozwijany FAB z akcjami `Wyślij plik`, `Nowy folder` i `Nowy plik` (scrim + blur na Androidzie 12+), informacje o dacie i rozmiarze pliku, zaokrąglone menu akcji zakotwiczone przy `⋮`, wysyłanie i pobieranie przez SAF, zmiana nazwy, usuwanie oraz edycja plików tekstowych do 1 MB;
 - **generator kluczy SSH Ed25519** z kluczem publicznym w formacie OpenSSH, szyfrowanym przechowywaniem klucza prywatnego i kopiowaniem obu kluczy do schowka;
 - **Known Hosts**: weryfikacja klucza hosta przy pierwszym połączeniu z dialogiem odcisku `SHA256`, ostrzeżenie i ponowne potwierdzenie po zmianie klucza (dla terminala, SFTP, Relay i akcji zasilania) oraz lista zaufanych hostów w Ustawieniach z możliwością usunięcia wpisu;
 - **blokada biometryczna** całej aplikacji (`BiometricPrompt`, biometria lub blokada ekranu), włączana w Ustawieniach, z ponownym blokowaniem po przejściu w tło;

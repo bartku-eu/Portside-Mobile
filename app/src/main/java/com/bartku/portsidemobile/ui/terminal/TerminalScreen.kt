@@ -51,6 +51,8 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,6 +70,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -121,7 +125,6 @@ fun TerminalRoute(
     onFontSizeChange: (Int) -> Unit,
     onOpenDrawer: () -> Unit,
     onAddHost: () -> Unit = {},
-    onPickHost: (Host) -> Unit = {},
     onOpenSelectedSession: () -> Unit = {},
 ) {
     val viewModel: TerminalViewModel = viewModel(
@@ -172,8 +175,12 @@ fun TerminalRoute(
         onOpenDrawer = onOpenDrawer,
         selectionOnly = selectionOnly,
         onAddHost = onAddHost,
-        onPickHost = onPickHost,
-        onAddSession = viewModel::addSession,
+        onPickHost = { host ->
+            if (viewModel.addSession(host)) {
+                onOpenSelectedSession()
+            }
+        },
+        onAddSession = { host -> viewModel.addSession(host) },
         onSelectSession = { sessionId ->
             viewModel.selectSession(sessionId)
             if (selectionOnly) onOpenSelectedSession()
@@ -261,6 +268,7 @@ fun TerminalScreen(
                         uiState.activeHostName ?: stringResource(R.string.nav_sessions)
                     },
                     hasSessions = hasSessions,
+                    activeSessionCount = uiState.activeConnectionCount,
                     pickerMode = showPicker,
                     onOpenDrawer = onOpenDrawer,
                     onOpenFontSize = { fontSizeSheetOpen = true },
@@ -399,16 +407,59 @@ fun TerminalScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TerminalTopBar(
     title: String,
     hasSessions: Boolean,
+    activeSessionCount: Int,
     pickerMode: Boolean,
     onOpenDrawer: () -> Unit,
     onOpenFontSize: () -> Unit,
     onOpenSessions: () -> Unit,
     onAdd: () -> Unit,
 ) {
+    if (pickerMode) {
+        TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background,
+                titleContentColor = MaterialTheme.colorScheme.onBackground,
+            ),
+            navigationIcon = {
+                IconButton(onClick = onOpenDrawer) {
+                    Icon(
+                        imageVector = Icons.Rounded.Menu,
+                        contentDescription = stringResource(R.string.navigation_open_menu),
+                    )
+                }
+            },
+            title = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            actions = {
+                if (hasSessions) {
+                    SessionsBadgeButton(
+                        activeSessionCount = activeSessionCount,
+                        onClick = onOpenSessions,
+                    )
+                }
+                IconButton(onClick = onAdd) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.action_add_host),
+                    )
+                }
+            },
+        )
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -437,30 +488,17 @@ private fun TerminalTopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (hasSessions && !pickerMode) {
+            if (hasSessions) {
                 IconButton(onClick = onOpenFontSize) {
                     Icon(
                         imageVector = Icons.Rounded.FormatSize,
                         contentDescription = stringResource(R.string.terminal_font_size),
                     )
                 }
-            }
-            if (hasSessions) {
-                IconButton(onClick = onOpenSessions) {
-                    Icon(
-                        imageVector = Icons.Rounded.Layers,
-                        contentDescription = stringResource(R.string.terminal_open_sessions),
-                    )
-                }
-            }
-            if (pickerMode) {
-                IconButton(onClick = onAdd) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.action_add_host),
-                    )
-                }
-            } else if (hasSessions) {
+                SessionsBadgeButton(
+                    activeSessionCount = activeSessionCount,
+                    onClick = onOpenSessions,
+                )
                 IconButton(onClick = onAdd) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
@@ -469,7 +507,40 @@ private fun TerminalTopBar(
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun SessionsBadgeButton(
+    activeSessionCount: Int,
+    onClick: () -> Unit,
+) {
+    val sessionsDescription = if (activeSessionCount > 0) {
+        stringResource(R.string.terminal_open_sessions_count, activeSessionCount)
+    } else {
+        stringResource(R.string.terminal_open_sessions)
+    }
+    IconButton(onClick = onClick) {
+        BadgedBox(
+            badge = {
+                if (activeSessionCount > 0) {
+                    Badge {
+                        Text(
+                            text = if (activeSessionCount > 99) {
+                                "99+"
+                            } else {
+                                activeSessionCount.toString()
+                            },
+                        )
+                    }
+                }
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Layers,
+                contentDescription = sessionsDescription,
+            )
+        }
     }
 }
 
@@ -1166,11 +1237,11 @@ private fun HostPicker(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
                 Text(
                     text = stringResource(R.string.terminal_choose_host),
                     style = MaterialTheme.typography.titleMedium,

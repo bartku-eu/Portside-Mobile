@@ -134,7 +134,6 @@ fun PortsideApp(
                     onFontSizeChange = settingsViewModel::setTerminalFontSize,
                     onOpenDrawer = openDrawer,
                     onAddHost = { navController.navigate("host/edit") },
-                    onPickHost = { host -> navController.navigate("terminal?hostId=${host.id}") },
                     onOpenSelectedSession = { navController.navigate("terminal?hostId=0") },
                 )
             }

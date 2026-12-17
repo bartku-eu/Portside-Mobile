@@ -7,10 +7,16 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.settings.AppSettings
+import com.bartku.portsidemobile.ssh.RemoteFileEntry
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import com.bartku.portsidemobile.ui.PortsideDrawerContent
 import com.bartku.portsidemobile.ui.dashboard.DashboardScreen
 import com.bartku.portsidemobile.ui.dashboard.DashboardUiState
@@ -266,25 +272,99 @@ class ScreenScreenshotTest {
         }
     }
 
+    private fun folderState(): FilesUiState {
+        val timestamp = ZonedDateTime.of(2026, 12, 17, 21, 8, 0, 0, ZoneId.systemDefault()).toEpochSecond()
+        return FilesUiState(
+            hostId = 1L,
+            hostName = "Debian Mini PC",
+            path = "/home/bartku/projects/portside",
+            entries = listOf(
+                RemoteFileEntry(
+                    name = "app-debug.apk",
+                    path = "/home/bartku/projects/portside/app-debug.apk",
+                    isDirectory = false,
+                    size = 25_400_000L,
+                    modifiedEpochSeconds = timestamp,
+                ),
+                RemoteFileEntry(
+                    name = "output-metadata.json",
+                    path = "/home/bartku/projects/portside/output-metadata.json",
+                    isDirectory = false,
+                    size = 419L,
+                    modifiedEpochSeconds = timestamp,
+                ),
+                RemoteFileEntry(
+                    name = "docker-compose",
+                    path = "/home/bartku/projects/portside/docker-compose",
+                    isDirectory = true,
+                    size = 0L,
+                    modifiedEpochSeconds = timestamp,
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun FilesTestContent(state: FilesUiState = FilesUiState()) {
+        val hosts = populatedState().hosts.map { it.host }
+        FilesScreen(
+            hosts = hosts,
+            state = state,
+            snackbarHostState = remember { SnackbarHostState() },
+            onOpenDrawer = {},
+            onAddHost = {},
+            onSelectHost = {},
+            onBack = {},
+            onRefresh = {},
+            onOpenDirectory = {},
+            onEdit = {},
+            onDownload = {},
+            onRename = {},
+            onDelete = {},
+            onUpload = {},
+            onNewFolder = {},
+            onNewFile = {},
+        )
+    }
+
     @Test
     fun filesPickerDark() {
         capture("files_picker_dark") {
-            val hosts = populatedState().hosts.map { it.host }
-            FilesScreen(
-                hosts = hosts,
-                state = FilesUiState(),
-                snackbarHostState = remember { SnackbarHostState() },
-                onOpenDrawer = {},
-                onAddHost = {},
-                onSelectHost = {},
-                onBack = {},
-                onRefresh = {},
-                onOpenDirectory = {},
-                onMenu = {},
-                onUpload = {},
-                onNewFolder = {},
-            )
+            FilesTestContent()
         }
+    }
+
+    @Test
+    fun filesFolderDark() {
+        capture("files_folder_dark") {
+            FilesTestContent(state = folderState())
+        }
+    }
+
+    @Test
+    fun filesFolderExpandedDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                FilesTestContent(state = folderState())
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Dodaj").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/files_folder_expanded_dark.png")
+    }
+
+    @Test
+    fun filesActionMenuDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                FilesTestContent(state = folderState())
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithContentDescription("Akcje pliku")[0].performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/files_action_menu_dark.png")
     }
 
     @Test

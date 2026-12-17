@@ -40,6 +40,12 @@ enum class HostState {
     WAKING,
 }
 
+enum class DashboardFilter {
+    ALL,
+    ONLINE,
+    OFFLINE,
+}
+
 data class HostStatus(
     val state: HostState,
     val latencyMs: Long? = null,
@@ -58,6 +64,7 @@ data class DashboardUiState(
     val offlineCount: Int = 0,
     val wakingCount: Int = 0,
     val query: String = "",
+    val filter: DashboardFilter = DashboardFilter.ALL,
     val isManualRefreshing: Boolean = false,
     val refreshIntervalSeconds: Int = 30,
 )
@@ -89,6 +96,7 @@ class DashboardViewModel(
     private val hostList = MutableStateFlow<List<Host>>(emptyList())
     private val statuses = MutableStateFlow<Map<Long, HostStatus>>(emptyMap())
     private val query = MutableStateFlow("")
+    private val filter = MutableStateFlow(DashboardFilter.ALL)
     private val isLoading = MutableStateFlow(true)
     private val manualRefreshing = MutableStateFlow(false)
 
@@ -105,26 +113,56 @@ class DashboardViewModel(
         }
     }
 
-    val uiState: StateFlow<DashboardUiState> = combine(
+    private data class FilteredCardsState(
+        val cards: List<HostCardUi>,
+        val visible: List<HostCardUi>,
+        val query: String,
+        val filter: DashboardFilter,
+        val loading: Boolean,
+        val manualRefreshing: Boolean,
+    )
+
+    private val filteredCards = combine(
         hostCards,
         query,
+        filter,
         isLoading,
         manualRefreshing,
-        settingsRepository.settings,
-    ) { cards, searchQuery, loading, manual, settings ->
+    ) { cards, searchQuery, activeFilter, loading, manual ->
         val trimmedQuery = searchQuery.trim()
-        val filtered = if (trimmedQuery.isEmpty()) cards else cards.filter { card ->
-            card.host.matches(trimmedQuery)
+        val visible = cards.filter { card ->
+            val matchesQuery = trimmedQuery.isEmpty() || card.host.matches(trimmedQuery)
+            val matchesFilter = when (activeFilter) {
+                DashboardFilter.ALL -> true
+                DashboardFilter.ONLINE -> card.status.state == HostState.ONLINE
+                DashboardFilter.OFFLINE -> card.status.state == HostState.OFFLINE
+            }
+            matchesQuery && matchesFilter
         }
-        DashboardUiState(
-            isLoading = loading,
-            hosts = filtered,
-            totalHostCount = cards.size,
-            onlineCount = cards.count { it.status.state == HostState.ONLINE },
-            offlineCount = cards.count { it.status.state == HostState.OFFLINE },
-            wakingCount = cards.count { it.status.state == HostState.WAKING },
+        FilteredCardsState(
+            cards = cards,
+            visible = visible,
             query = searchQuery,
-            isManualRefreshing = manual,
+            filter = activeFilter,
+            loading = loading,
+            manualRefreshing = manual,
+        )
+    }
+
+    val uiState: StateFlow<DashboardUiState> = combine(
+        filteredCards,
+        settingsRepository.settings,
+    ) { state, settings ->
+        DashboardUiState(
+            isLoading = state.loading,
+            hosts = state.visible,
+            totalHostCount = state.cards.size,
+            onlineCount = state.cards.count { it.status.state == HostState.ONLINE },
+            offlineCount = state.cards.count { it.status.state == HostState.OFFLINE },
+            wakingCount = state.cards.count { it.status.state == HostState.WAKING },
+            query = state.query,
+            filter = state.filter,
+            isManualRefreshing = state.manualRefreshing,
             refreshIntervalSeconds = settings.refreshIntervalSeconds,
         )
     }.stateIn(
@@ -156,6 +194,16 @@ class DashboardViewModel(
 
     fun clearQuery() {
         query.value = ""
+    }
+
+    fun setFilter(newFilter: DashboardFilter) {
+        filter.update { current ->
+            if (newFilter != DashboardFilter.ALL && current == newFilter) {
+                DashboardFilter.ALL
+            } else {
+                newFilter
+            }
+        }
     }
 
     fun refresh(manual: Boolean = false) {

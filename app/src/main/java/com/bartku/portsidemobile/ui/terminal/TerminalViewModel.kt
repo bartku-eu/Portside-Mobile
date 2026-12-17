@@ -43,9 +43,7 @@ class TerminalViewModel(
         manager.openHostById(hostId, reuseExisting = true)
     }
 
-    fun addSession(host: Host) {
-        manager.addSession(host)
-    }
+    fun addSession(host: Host): Boolean = manager.addSession(host)
 
     fun selectSession(sessionId: String) {
         manager.selectSession(sessionId)

@@ -22,7 +22,11 @@
     <string name="dashboard_clear_search">Wyczyść wyszukiwanie</string>
     <string name="dashboard_summary_online">Online</string>
     <string name="dashboard_summary_offline">Offline</string>
-    <string name="dashboard_summary_waking">Budzenie</string>
+    <string name="dashboard_summary_all">Wszystkie</string>
+    <string name="dashboard_no_filtered_title">Brak hostów w tym widoku</string>
+    <string name="dashboard_no_filtered_online">Brak hostów online.</string>
+    <string name="dashboard_no_filtered_offline">Brak hostów offline.</string>
+    <string name="dashboard_show_all">Pokaż wszystkie</string>
     <string name="dashboard_status_online">ONLINE</string>
     <string name="dashboard_status_offline">OFFLINE</string>
     <string name="dashboard_status_checking">Sprawdzanie…</string>
@@ -232,6 +236,11 @@
     <string name="files_placeholder_body">Przeglądanie, wysyłanie, pobieranie i edycja plików pojawią się w etapie Beta.</string>
     <string name="files_placeholder_action">Przejdź do hostów</string>
     <string name="files_new_folder">Nowy folder</string>
+    <string name="files_new_file">Nowy plik</string>
+    <string name="files_create">Utwórz</string>
+    <string name="files_menu_title">Dodaj</string>
+    <string name="files_menu_expand">Dodaj</string>
+    <string name="files_menu_collapse">Zamknij menu</string>
     <string name="files_name">Nazwa</string>
     <string name="files_rename">Zmień nazwę</string>
     <string name="files_delete_title">Usunąć element?</string>
@@ -280,6 +289,7 @@
     <string name="terminal_notification_text_unknown">Aktywna sesja SSH</string>
     <string name="terminal_notification_text_multiple">Aktywne sesje SSH: %1$d</string>
     <string name="terminal_open_sessions">Aktywne sesje</string>
+    <string name="terminal_open_sessions_count">Aktywne sesje: %1$d</string>
     <string name="terminal_add_session">Nowa sesja</string>
     <string name="terminal_font_size">Rozmiar czcionki</string>
     <string name="terminal_font_size_title">Rozmiar czcionki terminala</string>

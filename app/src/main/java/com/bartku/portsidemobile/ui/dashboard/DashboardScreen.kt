@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
@@ -84,7 +85,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
@@ -139,6 +143,7 @@ fun DashboardRoute(
         onRefresh = { viewModel.refresh(manual = true) },
         onQueryChange = viewModel::onQueryChange,
         onClearQuery = viewModel::clearQuery,
+        onFilterChange = viewModel::setFilter,
         onAddHost = onAddHost,
         onEditHost = onEditHost,
         onDeleteHost = viewModel::deleteHost,
@@ -181,6 +186,7 @@ fun DashboardScreen(
     onRefresh: () -> Unit = {},
     onQueryChange: (String) -> Unit = {},
     onClearQuery: () -> Unit = {},
+    onFilterChange: (DashboardFilter) -> Unit = {},
     onAddHost: () -> Unit = {},
     onEditHost: (Host) -> Unit = {},
     onDeleteHost: (Host) -> Unit = {},
@@ -259,13 +265,28 @@ fun DashboardScreen(
                     onQueryChange = onQueryChange,
                     onClear = onClearQuery,
                 )
-                HostSummaryRow(uiState)
+                HostSummaryRow(
+                    uiState = uiState,
+                    onFilterChange = onFilterChange,
+                )
             }
 
             Box(modifier = Modifier.fillMaxSize()) {
                 when {
                     uiState.isLoading -> LoadingState()
                     uiState.totalHostCount == 0 -> EmptyDashboard(onAddHost = onAddHost)
+                    uiState.hosts.isEmpty() && uiState.query.isNotBlank() -> NoResultsState(
+                        query = uiState.query,
+                        onClearQuery = onClearQuery,
+                    )
+                    uiState.hosts.isEmpty() && uiState.filter == DashboardFilter.ONLINE -> FilteredEmptyState(
+                        body = stringResource(R.string.dashboard_no_filtered_online),
+                        onShowAll = { onFilterChange(DashboardFilter.ALL) },
+                    )
+                    uiState.hosts.isEmpty() && uiState.filter == DashboardFilter.OFFLINE -> FilteredEmptyState(
+                        body = stringResource(R.string.dashboard_no_filtered_offline),
+                        onShowAll = { onFilterChange(DashboardFilter.ALL) },
+                    )
                     uiState.hosts.isEmpty() -> NoResultsState(
                         query = uiState.query,
                         onClearQuery = onClearQuery,
@@ -351,7 +372,10 @@ private fun DashboardSearchField(
 }
 
 @Composable
-private fun HostSummaryRow(uiState: DashboardUiState) {
+private fun HostSummaryRow(
+    uiState: DashboardUiState,
+    onFilterChange: (DashboardFilter) -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -363,21 +387,24 @@ private fun HostSummaryRow(uiState: DashboardUiState) {
             count = uiState.onlineCount,
             label = stringResource(R.string.dashboard_summary_online),
             color = LocalPortsideStatusColors.current.online,
-            container = LocalPortsideStatusColors.current.onlineContainer,
+            selected = uiState.filter == DashboardFilter.ONLINE,
+            onClick = { onFilterChange(DashboardFilter.ONLINE) },
         )
         SummaryTile(
             modifier = Modifier.weight(1f),
             count = uiState.offlineCount,
             label = stringResource(R.string.dashboard_summary_offline),
             color = LocalPortsideStatusColors.current.offline,
-            container = LocalPortsideStatusColors.current.offlineContainer,
+            selected = uiState.filter == DashboardFilter.OFFLINE,
+            onClick = { onFilterChange(DashboardFilter.OFFLINE) },
         )
         SummaryTile(
             modifier = Modifier.weight(1f),
-            count = uiState.wakingCount,
-            label = stringResource(R.string.dashboard_summary_waking),
-            color = LocalPortsideStatusColors.current.waking,
-            container = LocalPortsideStatusColors.current.wakingContainer,
+            count = uiState.totalHostCount,
+            label = stringResource(R.string.dashboard_summary_all),
+            color = MaterialTheme.colorScheme.primary,
+            selected = uiState.filter == DashboardFilter.ALL,
+            onClick = { onFilterChange(DashboardFilter.ALL) },
         )
     }
 }
@@ -387,21 +414,41 @@ private fun SummaryTile(
     count: Int,
     label: String,
     color: Color,
-    container: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier,
+        onClick = onClick,
+        modifier = modifier.semantics {
+            role = Role.Button
+            this.selected = selected
+        },
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = if (selected) {
+            MaterialTheme.colorScheme.surfaceVariant
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
             )
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1009,6 +1056,46 @@ private fun EmptyDashboard(onAddHost: () -> Unit) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.dashboard_empty_action))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilteredEmptyState(
+    body: String,
+    onShowAll: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Rounded.FilterAlt,
+                contentDescription = null,
+                modifier = Modifier.size(56.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.dashboard_no_filtered_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onShowAll) {
+                Text(stringResource(R.string.dashboard_show_all))
             }
         }
     }

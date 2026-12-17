@@ -15,6 +15,7 @@ import com.bartku.portsidemobile.ssh.ProbeResult
 import com.bartku.portsidemobile.ssh.ProbeTarget
 import com.bartku.portsidemobile.ssh.WakeOnLanGateway
 import com.bartku.portsidemobile.ui.dashboard.DashboardEvent
+import com.bartku.portsidemobile.ui.dashboard.DashboardFilter
 import com.bartku.portsidemobile.ui.dashboard.DashboardViewModel
 import com.bartku.portsidemobile.ui.dashboard.HostState
 import com.bartku.portsidemobile.ui.hosts.HostFormEvent
@@ -117,6 +118,48 @@ class DashboardViewModelTest {
         viewModel.clearQuery()
         advanceUntilIdle()
         assertEquals(2, viewModel.uiState.value.hosts.size)
+    }
+
+    @Test
+    fun filterLimitsVisibleHostsAndTogglesBackToAll() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = FakeHostRepository()
+        repository.setHosts(
+            listOf(
+                host(1, name = "Online host", address = "10.0.0.1"),
+                host(2, name = "Offline host", address = "10.0.0.2"),
+                host(3, name = "Another offline", address = "10.0.0.3"),
+            ),
+        )
+        val viewModel = DashboardViewModel(
+            hostRepository = repository,
+            settingsRepository = settings,
+            networkProbe = FakeNetworkProbe { target ->
+                if (target.address == "10.0.0.1") ProbeResult(true, 4, target.address) else ProbeResult(false)
+            },
+            wakeOnLanGateway = FakeWakeOnLanGateway(),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        viewModel.setFilter(DashboardFilter.ONLINE)
+        advanceUntilIdle()
+        assertEquals(listOf("Online host"), viewModel.uiState.value.hosts.map { it.host.name })
+        assertEquals(DashboardFilter.ONLINE, viewModel.uiState.value.filter)
+        assertEquals(3, viewModel.uiState.value.totalHostCount)
+
+        viewModel.setFilter(DashboardFilter.OFFLINE)
+        advanceUntilIdle()
+        assertEquals(listOf("Another offline", "Offline host"), viewModel.uiState.value.hosts.map { it.host.name }.sorted())
+
+        viewModel.setFilter(DashboardFilter.OFFLINE)
+        advanceUntilIdle()
+        assertEquals(DashboardFilter.ALL, viewModel.uiState.value.filter)
+        assertEquals(3, viewModel.uiState.value.hosts.size)
+
+        viewModel.setFilter(DashboardFilter.ONLINE)
+        viewModel.onQueryChange("10.0.0.2")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.hosts.isEmpty())
     }
 
     @Test

@@ -22,7 +22,11 @@
     <string name="dashboard_clear_search">Clear search</string>
     <string name="dashboard_summary_online">Online</string>
     <string name="dashboard_summary_offline">Offline</string>
-    <string name="dashboard_summary_waking">Waking</string>
+    <string name="dashboard_summary_all">All</string>
+    <string name="dashboard_no_filtered_title">No hosts in this view</string>
+    <string name="dashboard_no_filtered_online">No online hosts.</string>
+    <string name="dashboard_no_filtered_offline">No offline hosts.</string>
+    <string name="dashboard_show_all">Show all</string>
     <string name="dashboard_status_online">ONLINE</string>
     <string name="dashboard_status_offline">OFFLINE</string>
     <string name="dashboard_status_checking">Checking…</string>
@@ -232,6 +236,11 @@
     <string name="files_placeholder_body">Browsing, uploads, downloads and text editing arrive in the Beta stage.</string>
     <string name="files_placeholder_action">Go to hosts</string>
     <string name="files_new_folder">New folder</string>
+    <string name="files_new_file">New file</string>
+    <string name="files_create">Create</string>
+    <string name="files_menu_title">Add</string>
+    <string name="files_menu_expand">Add</string>
+    <string name="files_menu_collapse">Close menu</string>
     <string name="files_name">Name</string>
     <string name="files_rename">Rename</string>
     <string name="files_delete_title">Delete item?</string>
@@ -280,6 +289,7 @@
     <string name="terminal_notification_text_unknown">Active SSH session</string>
     <string name="terminal_notification_text_multiple">Active SSH sessions: %1$d</string>
     <string name="terminal_open_sessions">Active sessions</string>
+    <string name="terminal_open_sessions_count">Active sessions: %1$d</string>
     <string name="terminal_add_session">New session</string>
     <string name="terminal_font_size">Font size</string>
     <string name="terminal_font_size_title">Terminal font size</string>
