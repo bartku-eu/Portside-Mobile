@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
@@ -38,6 +40,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -84,7 +87,6 @@ import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.ui.components.EmptyStateLogo
-import com.bartku.portsidemobile.ui.components.PortsideLogo
 import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
 import kotlinx.coroutines.delay
 
@@ -93,6 +95,7 @@ fun DashboardRoute(
     container: AppContainer,
     onAddHost: () -> Unit,
     onEditHost: (Host) -> Unit,
+    onOpenDrawer: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
         factory = DashboardViewModel.factory(
@@ -132,6 +135,7 @@ fun DashboardRoute(
         onEditHost = onEditHost,
         onDeleteHost = viewModel::deleteHost,
         onWakeHost = viewModel::wake,
+        onOpenDrawer = onOpenDrawer,
     )
 }
 
@@ -156,6 +160,7 @@ fun DashboardScreen(
     onEditHost: (Host) -> Unit = {},
     onDeleteHost: (Host) -> Unit = {},
     onWakeHost: (Host) -> Unit = {},
+    onOpenDrawer: () -> Unit = {},
 ) {
     var pendingDelete by remember { mutableStateOf<Host?>(null) }
 
@@ -167,22 +172,26 @@ fun DashboardScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                 ),
+                navigationIcon = {
+                    IconButton(onClick = onOpenDrawer) {
+                        Icon(
+                            imageVector = Icons.Rounded.Menu,
+                            contentDescription = stringResource(R.string.navigation_open_menu),
+                        )
+                    }
+                },
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PortsideLogo(modifier = Modifier.size(34.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = stringResource(R.string.dashboard_title),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringResource(R.string.dashboard_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 },
                 actions = {
@@ -194,6 +203,19 @@ fun DashboardScreen(
                     }
                 },
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onAddHost,
+                modifier = Modifier.navigationBarsPadding(),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.action_add_host),
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -384,7 +406,7 @@ private fun HostList(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             grouped.forEach { (groupName, cards) ->

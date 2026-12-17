@@ -1,29 +1,38 @@
 package com.bartku.portsidemobile.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -36,12 +45,14 @@ import androidx.navigation.navArgument
 import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.settings.AppSettings
+import com.bartku.portsidemobile.ui.components.PortsideLogo
 import com.bartku.portsidemobile.ui.dashboard.DashboardRoute
 import com.bartku.portsidemobile.ui.hosts.HostFormRoute
 import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
 import com.bartku.portsidemobile.ui.placeholders.SessionsPlaceholderScreen
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
 import com.bartku.portsidemobile.ui.settings.SettingsViewModel
+import kotlinx.coroutines.launch
 
 private data class TopLevelDestination(
     val route: String,
@@ -65,36 +76,47 @@ fun PortsideApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute?.startsWith("host/edit") != true
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val isTopLevelDestination = currentRoute == null || topLevelDestinations.any { it.route == currentRoute }
+    val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
 
-    PortsideScaffold(
-        currentRoute = currentRoute,
-        showBottomBar = showBottomBar,
-        onSelect = { destination -> navController.navigateTopLevel(destination) },
-    ) { innerPadding ->
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = isTopLevelDestination,
+        drawerContent = {
+            PortsideDrawerContent(
+                currentRoute = currentRoute,
+                onSelect = { route ->
+                    scope.launch { drawerState.close() }
+                    navController.navigateTopLevel(route)
+                },
+            )
+        },
+    ) {
         NavHost(
             navController = navController,
             startDestination = "dashboard",
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+            modifier = Modifier.fillMaxSize(),
         ) {
             composable("dashboard") {
                 DashboardRoute(
                     container = container,
                     onAddHost = { navController.navigate("host/edit") },
                     onEditHost = { host -> navController.navigate("host/edit?hostId=${host.id}") },
+                    onOpenDrawer = openDrawer,
                 )
             }
             composable("sessions") {
                 SessionsPlaceholderScreen(
                     onOpenHosts = { navController.navigateTopLevel("dashboard") },
+                    onOpenDrawer = openDrawer,
                 )
             }
             composable("files") {
                 FilesPlaceholderScreen(
                     onOpenHosts = { navController.navigateTopLevel("dashboard") },
+                    onOpenDrawer = openDrawer,
                 )
             }
             composable("settings") {
@@ -104,6 +126,7 @@ fun PortsideApp(
                     onLanguageChange = settingsViewModel::setLanguage,
                     onProbeTimeoutChange = settingsViewModel::setProbeTimeout,
                     onRefreshIntervalChange = settingsViewModel::setRefreshInterval,
+                    onOpenDrawer = openDrawer,
                 )
             }
             composable(
@@ -128,60 +151,73 @@ fun PortsideApp(
 }
 
 @Composable
-fun PortsideScaffold(
+fun PortsideDrawerContent(
     currentRoute: String?,
-    showBottomBar: Boolean,
     onSelect: (String) -> Unit,
-    content: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (showBottomBar) {
-                PortsideBottomBar(
-                    currentRoute = currentRoute,
-                    onSelect = onSelect,
+    ModalDrawerSheet(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(300.dp),
+        drawerContainerColor = MaterialTheme.colorScheme.surface,
+        drawerContentColor = MaterialTheme.colorScheme.onSurface,
+        drawerTonalElevation = 0.dp,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PortsideLogo(
+                    modifier = Modifier.size(52.dp),
+                    contentDescription = null,
                 )
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_about_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        },
-        content = content,
-    )
-}
-
-@Composable
-private fun PortsideBottomBar(
-    currentRoute: String?,
-    onSelect: (String) -> Unit,
-) {
-    Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-        ) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.height(8.dp))
             topLevelDestinations.forEach { destination ->
                 val selected = currentRoute == destination.route
-                NavigationBarItem(
+                NavigationDrawerItem(
+                    label = {
+                        Text(
+                            text = stringResource(destination.labelRes),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    },
                     selected = selected,
                     onClick = { onSelect(destination.route) },
                     icon = {
                         Icon(
                             imageVector = destination.icon,
-                            contentDescription = stringResource(destination.labelRes),
+                            contentDescription = null,
                         )
                     },
-                    label = { Text(stringResource(destination.labelRes)) },
-                    alwaysShowLabel = true,
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    colors = NavigationDrawerItemDefaults.colors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                 )
+                Spacer(Modifier.height(2.dp))
             }
         }
     }

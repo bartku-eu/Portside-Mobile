@@ -7,8 +7,10 @@
     <string name="nav_sessions">Sesje</string>
     <string name="nav_files">Pliki</string>
     <string name="nav_settings">Ustawienia</string>
+    <string name="navigation_open_menu">Otwórz menu</string>
 
     <string name="action_refresh">Odśwież status</string>
+    <string name="action_add_host">Dodaj host</string>
     <string name="action_edit">Edytuj</string>
     <string name="action_delete">Usuń</string>
     <string name="action_cancel">Anuluj</string>
@@ -137,12 +139,16 @@
     <string name="settings_section_about">O aplikacji</string>
     <string name="settings_about_name">Portside</string>
     <string name="settings_about_subtitle">Portside Mobile</string>
-    <string name="settings_build_display">%1$s · Build %2$s</string>
+    <string name="settings_build_footer">Build %1$s · %2$s</string>
     <string name="settings_about_purpose">Prywatna, lokalna aplikacja do zarządzania domowymi serwerami przez SSH, SFTP i Wake-on-LAN.</string>
-    <string name="settings_about_links">Linki twórcy</string>
-    <string name="settings_link_website">Strona twórcy</string>
-    <string name="settings_link_support">Wsparcie</string>
-    <string name="settings_link_soon">Wkrótce</string>
+    <string name="settings_author">Autor</string>
+    <string name="settings_author_studio">BARTKU Dev Studio</string>
+    <string name="settings_copyright">Copyright 2026 by Bartku</string>
+    <string name="settings_social_pinterest">Pinterest</string>
+    <string name="settings_social_facebook">Facebook</string>
+    <string name="settings_social_x">X</string>
+    <string name="settings_social_github">GitHub</string>
+    <string name="settings_link_coming_soon">Link będzie dostępny wkrótce.</string>
 
     <string name="sessions_placeholder_title">Terminal SSH w przygotowaniu</string>
     <string name="sessions_placeholder_body">Wielosesyjny terminal z paskiem Extra Keys i bezpiecznym wklejaniem pojawi się w kolejnym etapie.</string>

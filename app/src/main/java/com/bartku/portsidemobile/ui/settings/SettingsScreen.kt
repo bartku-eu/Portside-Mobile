@@ -1,8 +1,11 @@
 package com.bartku.portsidemobile.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,19 +16,32 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bartku.portsidemobile.BuildConfig
 import com.bartku.portsidemobile.R
@@ -34,6 +50,9 @@ import com.bartku.portsidemobile.data.settings.AppSettings
 import com.bartku.portsidemobile.data.settings.ThemeMode
 import com.bartku.portsidemobile.ui.components.PortsideLogo
 import com.bartku.portsidemobile.ui.components.SectionCard
+import kotlinx.coroutines.launch
+
+private const val GITHUB_URL = "https://github.com/baciany"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,21 +62,27 @@ fun SettingsScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onProbeTimeoutChange: (Int) -> Unit,
     onRefreshIntervalChange: (Int) -> Unit,
+    onOpenDrawer: () -> Unit = {},
     buildDisplay: String? = null,
 ) {
     val resolvedBuildDisplay = buildDisplay ?: if (BuildConfig.PHASE == "RTM") {
         stringResource(
-            R.string.settings_build_display,
-            BuildConfig.VERSION_NAME,
+            R.string.settings_build_footer,
             BuildConfig.BUILD_ID,
+            BuildConfig.VERSION_NAME,
         )
     } else {
         stringResource(
-            R.string.settings_build_display,
-            BuildConfig.PHASE,
+            R.string.settings_build_footer,
             BuildConfig.BUILD_ID,
+            BuildConfig.PHASE,
         )
     }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    val linkComingSoon = stringResource(R.string.settings_link_coming_soon)
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -66,6 +91,14 @@ fun SettingsScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                 ),
+                navigationIcon = {
+                    IconButton(onClick = onOpenDrawer) {
+                        Icon(
+                            imageVector = Icons.Rounded.Menu,
+                            contentDescription = stringResource(R.string.navigation_open_menu),
+                        )
+                    }
+                },
                 title = {
                     Text(
                         text = stringResource(R.string.settings_title),
@@ -74,12 +107,13 @@ fun SettingsScreen(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
                 top = 8.dp,
@@ -213,12 +247,6 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = resolvedBuildDisplay,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
                         }
                     }
                     Spacer(Modifier.height(14.dp))
@@ -227,16 +255,131 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(16.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Spacer(Modifier.height(12.dp))
-                    SettingGroupLabel(stringResource(R.string.settings_about_links))
-                    LinkPlaceholder(label = stringResource(R.string.settings_link_website))
-                    LinkPlaceholder(label = stringResource(R.string.settings_link_support))
                 }
+            }
+
+            item {
+                SectionHeader(text = stringResource(R.string.settings_author))
+            }
+
+            item {
+                AuthorCard(
+                    onGithubClick = { uriHandler.openUri(GITHUB_URL) },
+                    onComingSoon = {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(linkComingSoon)
+                        }
+                    },
+                )
+            }
+
+            item {
+                Text(
+                    text = resolvedBuildDisplay,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 8.dp),
+                )
             }
         }
     }
+}
+
+@Composable
+private fun AuthorCard(
+    onGithubClick: () -> Unit,
+    onComingSoon: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_author_studio),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SocialButton(
+                    iconRes = R.drawable.ic_social_pinterest,
+                    label = stringResource(R.string.settings_social_pinterest),
+                    onClick = onComingSoon,
+                )
+                SocialButton(
+                    iconRes = R.drawable.ic_social_facebook,
+                    label = stringResource(R.string.settings_social_facebook),
+                    onClick = onComingSoon,
+                )
+                SocialButton(
+                    iconRes = R.drawable.ic_social_x,
+                    label = stringResource(R.string.settings_social_x),
+                    onClick = onComingSoon,
+                )
+                SocialButton(
+                    iconRes = R.drawable.ic_social_github,
+                    label = stringResource(R.string.settings_social_github),
+                    onClick = onGithubClick,
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = stringResource(R.string.settings_copyright),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SocialButton(
+    iconRes: Int,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(52.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = label,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp),
+    )
 }
 
 @Composable
@@ -257,27 +400,5 @@ private fun ChipRow(content: @Composable () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         content()
-    }
-}
-
-@Composable
-private fun LinkPlaceholder(label: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = stringResource(R.string.settings_link_soon),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

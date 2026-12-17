@@ -1,17 +1,15 @@
 package com.bartku.portsidemobile
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.settings.AppSettings
-import com.bartku.portsidemobile.ui.PortsideScaffold
+import com.bartku.portsidemobile.ui.PortsideDrawerContent
 import com.bartku.portsidemobile.ui.dashboard.DashboardScreen
 import com.bartku.portsidemobile.ui.dashboard.DashboardUiState
 import com.bartku.portsidemobile.ui.dashboard.HostCardUi
@@ -110,21 +108,19 @@ class ScreenScreenshotTest {
     }
 
     @Test
-    fun dashboardWithBottomNavigationDark() {
-        capture("dashboard_navigation_dark") {
-            PortsideScaffold(
-                currentRoute = "dashboard",
-                showBottomBar = true,
-                onSelect = {},
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding),
-                ) {
-                    DashboardScreen(uiState = populatedState())
-                }
+    fun dashboardWithDrawerOpenDark() {
+        capture("drawer_open_dark") {
+            val drawerState = rememberDrawerState(initialValue = DrawerValue.Open)
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    PortsideDrawerContent(
+                        currentRoute = "dashboard",
+                        onSelect = {},
+                    )
+                },
+            ) {
+                DashboardScreen(uiState = populatedState())
             }
         }
     }
@@ -248,7 +244,7 @@ class ScreenScreenshotTest {
                 onLanguageChange = {},
                 onProbeTimeoutChange = {},
                 onRefreshIntervalChange = {},
-                buildDisplay = "Pre-Alpha · Build 261217001",
+                buildDisplay = "Build 261217001 · Pre-Alpha",
             )
         }
     }
@@ -262,18 +258,22 @@ class ScreenScreenshotTest {
                 onLanguageChange = {},
                 onProbeTimeoutChange = {},
                 onRefreshIntervalChange = {},
-                buildDisplay = "Pre-Alpha · Build 261217001",
+                buildDisplay = "Build 261217001 · Pre-Alpha",
             )
         }
     }
 
     @Test
     fun sessionsPlaceholderDark() {
-        capture("sessions_placeholder_dark") { SessionsPlaceholderScreen(onOpenHosts = {}) }
+        capture("sessions_placeholder_dark") {
+            SessionsPlaceholderScreen(onOpenHosts = {}, onOpenDrawer = {})
+        }
     }
 
     @Test
     fun filesPlaceholderDark() {
-        capture("files_placeholder_dark") { FilesPlaceholderScreen(onOpenHosts = {}) }
+        capture("files_placeholder_dark") {
+            FilesPlaceholderScreen(onOpenHosts = {}, onOpenDrawer = {})
+        }
     }
 }

@@ -1,16 +1,19 @@
 package com.bartku.portsidemobile
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.ui.PortsideDrawerContent
 import com.bartku.portsidemobile.ui.dashboard.DashboardScreen
 import com.bartku.portsidemobile.ui.dashboard.DashboardUiState
 import com.bartku.portsidemobile.ui.dashboard.HostCardUi
 import com.bartku.portsidemobile.ui.dashboard.HostState
 import com.bartku.portsidemobile.ui.dashboard.HostStatus
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +42,44 @@ class DashboardScreenTest {
         }
 
         composeRule.onNodeWithText("Dodaj pierwszy serwer").performClick()
+
+        assertTrue(addRequested)
+    }
+
+    @Test
+    fun drawerItemSelectsTopLevelDestination() {
+        var selected: String? = null
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                PortsideDrawerContent(
+                    currentRoute = "dashboard",
+                    onSelect = { selected = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Ustawienia").performClick()
+
+        assertEquals("settings", selected)
+    }
+
+    @Test
+    fun fabAddsHostWhenServersExist() {
+        var addRequested = false
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        totalHostCount = 1,
+                        offlineCount = 1,
+                    ),
+                    onAddHost = { addRequested = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Dodaj host").performClick()
 
         assertTrue(addRequested)
     }

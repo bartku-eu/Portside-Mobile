@@ -209,8 +209,9 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 ### 6.3 Android layout (MAUI/Kotlin only)
 
-- **Navigation model:** Bottom navigation bar (4 zakładki: `Dashboard`, `Sesje (N)`, `Pliki`, `Klucze / Ustawienia`).
-- **Top app bar behaviour:** Kompaktowy pasek z nazwą widoku, wyszukiwarką/odświeżaniem lub paskiem zakładek (w Terminalu).
+- **Navigation model:** Modalna szuflada nawigacyjna (`ModalNavigationDrawer`) otwierana hamburgerem w lewym górnym rogu. Pozycje: `Dashboard`, `Sesje`, `Pliki`, `Ustawienia`. Dolny pasek nawigacji został usunięty, aby odzyskać miejsce na treść.
+- **Top app bar behaviour:** Na ekranach głównych po lewej stronie znajduje się hamburger, a obok nazwa widoku; po prawej akcje, np. odświeżanie. Na ekranach szczegółowych (formularz hosta) hamburger zastępuje strzałka powrotu. Logo Portside znajduje się w nagłówku szuflady.
+- **FAB:** Na Dashboardzie w prawym dolnym rogu znajduje się przycisk `+` („Dodaj host”); jest widoczny również przy pustej liście i braku wyników wyszukiwania.
 - **Edge-to-edge and system bar treatment:** Pełne edge-to-edge z poprawnym uwzględnieniem `WindowInsets` dla klawiatury ekranowej (`imePadding()`) w ekranie Terminala.
 - **Supported screen sizes:** Smartfony Android (od 5.5" wzwyż, orientacja pionowa jako główna, pozioma obsługiwana w Terminalu).
 - **Font-scale expectations:** Respektowanie skali systemowej w UI; niezależny rozmiar czcionki (pinch-to-zoom) w `TerminalView`.
@@ -221,8 +222,8 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 #### View: `Dashboard` (Ekran Główny)
 
 - **Purpose:** Przegląd statusu wszystkich komputerów i szybkie akcje.
-- **How the user opens it:** Ekran startowy / zakładka `Dashboard` w dolnej nawigacji.
-- **Layout and regions:** Top bar z przyciskiem odświeżania/diagnostyki; pole wyszukiwania + przycisk `+` (Dodaj host); przewijalna lista kart pogrupowanych wg sieci (`HOMELAB & LAN`, `TAILSCALE`).
+- **How the user opens it:** Ekran startowy lub pozycja `Dashboard` w szufladzie nawigacyjnej.
+- **Layout and regions:** Top bar z hamburgerem, nazwą i przyciskiem odświeżania; pole wyszukiwania; przewijalna lista kart pogrupowanych wg sieci (`HOMELAB & LAN`, `TAILSCALE`); FAB `+` (Dodaj host) w prawym dolnym rogu z uwzględnieniem systemowego paska nawigacji.
 - **Visible controls:** Na karcie: kropka statusu, nazwa, IP + tag sieci, uptime/ping, przyciski `Terminal`, `Pliki (SFTP)`, menu zasilania (`⏻ ▾`) lub żółty przycisk `Obudź (WoL)` dla maszyn Offline.
 - **Control behaviour:** Kliknięcie `Obudź (WoL)` wysyła Magic Packet; `Terminal` otwiera nową sesję; `⏻` otwiera menu (`Uśpij`, `Restart`, `Wyłącz`).
 - **Loading state:** Szara kropka statusu i tekst „Sprawdzanie…” przy pierwszym ładowaniu.
@@ -272,7 +273,8 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 ### 6.7 Project-specific design exceptions
 
-None — w ekranie Terminala dopuszcza się ukrycie dolnego paska nawigacji (`Bottom Navigation Bar`), aby zmaksymalizować powierzchnię roboczą nad klawiaturą ekranową.
+- **Nawigacja główna — szuflada zamiast dolnego paska:** świadome odstępstwo od `Design.md` (sekcja 6.4) na telefonie. Powód: odzyskanie około 80 dp wysokości na listę hostów i terminal. Zakres: wszystkie ekrany główne (`Dashboard`, `Sesje`, `Pliki`, `Ustawienia`). Decyzja stała, zatwierdzona przez właściciela.
+- **Terminal — gest szuflady:** na ekranie Terminala gest otwierania szuflady od krawędzi będzie wyłączony, aby nie kolidował z zaznaczaniem tekstu i gestami terminala; hamburger pozostaje dostępny. Decyzja tymczasowa do weryfikacji na urządzeniu.
 
 ## 7. Data, storage and integrations
 
@@ -298,11 +300,11 @@ None — w ekranie Terminala dopuszcza się ukrycie dolnego paska nawigacji (`Bo
 
 ## 9. About and creator information
 
-- **Application version/build display:** Faza i Build ID przed RTM; wersja produkcyjna i Build ID po RTM.
-- **Creator website:** Placeholder
-- **Facebook:** Placeholder
-- **Instagram:** Placeholder
-- **Donations/support:** Placeholder
+- **Application version/build display:** Faza i Build ID przed RTM; wersja produkcyjna i Build ID po RTM. W Ustawieniach pod kartą autora znajduje się wyśrodkowana stopka `Build <BuildID> · <Faza>` (po RTM `Build <BuildID> · <Wersja>`).
+- **Sekcja autora w Ustawieniach:** nagłówek `Autor` nad kartą; w karcie wyśrodkowana nazwa `BARTKU Dev Studio`, cztery okrągłe przyciski ikon (Pinterest, Facebook, X, GitHub) oraz `Copyright 2026 by Bartku`.
+- **GitHub:** aktywny link `https://github.com/baciany`.
+- **Pinterest / Facebook / X:** nieaktywne placeholdery do czasu podania prawdziwych adresów profili; po kliknięciu komunikat „Link będzie dostępny wkrótce”.
+- **Creator website / Instagram / Donations:** Placeholder
 - **Credits/third-party acknowledgements:** Termux (`terminal-emulator`, `terminal-view` — Apache 2.0), SSHJ / JSch.
 
 ## 10. Technology and architecture
@@ -332,7 +334,7 @@ None — w ekranie Terminala dopuszcza się ukrycie dolnego paska nawigacji (`Bo
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Pre-Alpha
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 1: `261217012` (pierwszy: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 1: `261217016` (pierwszy: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)
@@ -394,10 +396,13 @@ Brak pliku `mockup_3views.jpg` — właściciel zdecydował o pominięciu mock-u
 | `targetSdk` | decision | Zgodność z bieżącym baseline Androida | `targetSdk 36`, `compileSdk 37`, `minSdk 26` | Zatwierdzone |
 | Brak mock-upu | decision | Brak referencji graficznej | UI oparte na specyfikacji, `Design.md` i logo Portside | Zatwierdzone: pominąć mock-up |
 | Powiadomienie sesji | decision | Widoczność usługi pierwszoplanowej | Ciche, stałe powiadomienie tylko przy aktywnych sesjach, liczba sesji i „Rozłącz wszystkie” | Zatwierdzone |
+| Nawigacja główna | decision | Miejsce na treść na telefonie | Szuflada otwierana hamburgerem zamiast dolnego paska; hamburger zastępuje logo w top barze | Zatwierdzone |
+| Dodawanie hosta | decision | Dostępność akcji na Dashboardzie | FAB `+` w prawym dolnym rogu, widoczny także przy pustej liście i braku wyników | Zatwierdzone |
+| Sekcja autora | decision | Spójność z pozostałymi aplikacjami | Układ według referencji: BARTKU Dev Studio, cztery ikony społecznościowe, copyright, stopka Build ID | Zatwierdzone |
 | Uprawnienia `sudo NOPASSWD` dla `poweroff`/`suspend` | assumption | Bez tego akcje zasilania wymagają hasła | Wymagane ustawienie po stronie serwera Linux lub podanie hasła | Dokumentacja w README |
 
 ## 17. Project-specific rules and approvals
 
-- **Approved deviations:** Ukrycie dolnego paska nawigacji (`Bottom Navigation Bar`) na ekranie Terminala w celu zwiększenia przestrzeni roboczej.
+- **Approved deviations:** Nawigacja główna przez modalną szufladę zamiast dolnego paska (więcej miejsca na treść); gest otwierania szuflady wyłączony na ekranie Terminala w celu uniknięcia kolizji z gestami terminala.
 - **Explicitly prohibited behaviour:** Używanie `WebView` + `xterm.js` jako głównego emulatora terminala; logowanie haseł i kluczy prywatnych; automatyczne wysyłanie wielowierszowego wklejenia bez ostrzeżenia, gdy zdalny program nie obsługuje bracketed paste.
-- **Owner-approved technical choices:** Natywny Kotlin + Jetpack Compose + moduły terminala z Termuxa; Room, DataStore, Android Keystore (AES-GCM), SSHJ; repozytorium `Portside-Mobile`; `applicationId` `com.bartku.portsidemobile`; `targetSdk 36`; brak mock-upu; ciche powiadomienie sesji.
+- **Owner-approved technical choices:** Natywny Kotlin + Jetpack Compose + moduły terminala z Termuxa; Room, DataStore, Android Keystore (AES-GCM), SSHJ; repozytorium `Portside-Mobile`; `applicationId` `com.bartku.portsidemobile`; `targetSdk 36`; brak mock-upu; ciche powiadomienie sesji; szuflada nawigacyjna z hamburgerem; FAB dodawania hosta; sekcja autora w układzie BARTKU Dev Studio.

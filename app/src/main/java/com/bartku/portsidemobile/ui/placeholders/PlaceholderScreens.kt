@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import com.bartku.portsidemobile.R
 
 @Composable
-fun SessionsPlaceholderScreen(onOpenHosts: () -> Unit) {
+fun SessionsPlaceholderScreen(
+    onOpenHosts: () -> Unit,
+    onOpenDrawer: () -> Unit,
+) {
     PlaceholderScreen(
         title = stringResource(R.string.nav_sessions),
         icon = Icons.Rounded.Terminal,
@@ -38,11 +43,15 @@ fun SessionsPlaceholderScreen(onOpenHosts: () -> Unit) {
         body = stringResource(R.string.sessions_placeholder_body),
         actionLabel = stringResource(R.string.sessions_placeholder_action),
         onAction = onOpenHosts,
+        onOpenDrawer = onOpenDrawer,
     )
 }
 
 @Composable
-fun FilesPlaceholderScreen(onOpenHosts: () -> Unit) {
+fun FilesPlaceholderScreen(
+    onOpenHosts: () -> Unit,
+    onOpenDrawer: () -> Unit,
+) {
     PlaceholderScreen(
         title = stringResource(R.string.nav_files),
         icon = Icons.Rounded.Folder,
@@ -50,6 +59,7 @@ fun FilesPlaceholderScreen(onOpenHosts: () -> Unit) {
         body = stringResource(R.string.files_placeholder_body),
         actionLabel = stringResource(R.string.files_placeholder_action),
         onAction = onOpenHosts,
+        onOpenDrawer = onOpenDrawer,
     )
 }
 
@@ -62,6 +72,7 @@ private fun PlaceholderScreen(
     body: String,
     actionLabel: String,
     onAction: () -> Unit,
+    onOpenDrawer: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -71,6 +82,14 @@ private fun PlaceholderScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                 ),
+                navigationIcon = {
+                    IconButton(onClick = onOpenDrawer) {
+                        Icon(
+                            imageVector = Icons.Rounded.Menu,
+                            contentDescription = stringResource(R.string.navigation_open_menu),
+                        )
+                    }
+                },
                 title = {
                     Text(
                         text = title,

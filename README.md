@@ -14,11 +14,13 @@ Zaimplementowany zakres:
 
 - fundament Gradle i cztery moduły aplikacji (`:app`, `:data`, `:ssh` oraz przygotowane pod etap 2 `:terminal-emulator` i `:terminal-view`);
 - Material 3 z motywami ciemnym, jasnym i systemowym, polską i angielską lokalizacją oraz ikoną z dostarczonych zasobów marki;
+- nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, co zostawia więcej miejsca na treść;
 - Room v1 dla hostów, DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
-- Dashboard z grupami, wyszukiwaniem, podsumowaniem statusów i odświeżaniem gestem;
+- Dashboard z grupami, wyszukiwaniem, podsumowaniem statusów, odświeżaniem gestem i przyciskiem FAB do dodawania hosta;
 - dodawanie, edycja i usuwanie hostów z walidacją oraz szyfrowanym przechowywaniem poświadczeń;
 - sprawdzanie dostępności TCP z adresem zapasowym i konfigurowalnym timeoutem;
 - bezpośredni Wake-on-LAN z odpytywaniem statusu co 2 sekundy przez maksymalnie 60 sekund;
+- sekcja **Autor** w Ustawieniach (BARTKU Dev Studio, linki społecznościowe, copyright i stopka Build ID);
 - testy JUnit/Robolectric, testy ViewModeli i zrzuty ekranu Roborazzi.
 
 Terminal SSH, SFTP, Relay WoL, snippety i akcje zasilania są zaplanowane na kolejne etapy. Szczegóły znajdują się w [`Project.md`](Project.md).
@@ -75,3 +77,10 @@ tools/               przydzielanie Build ID i skrypt toolchainu
 ```
 
 Zasady pracy, wydań, repozytorium i projektowania opisują pliki `AGENTS.md`, `Release.md`, `Github.md`, `Design.md`, `Environment.md` i `Project.md`. Licencja aplikacji nie została jeszcze wybrana.
+
+## Autor
+
+**BARTKU Dev Studio** · Copyright 2026 by Bartku
+
+- GitHub: [github.com/baciany](https://github.com/baciany)
+- Pinterest, Facebook i X: linki pojawią się po udostępnieniu adresów profili.
