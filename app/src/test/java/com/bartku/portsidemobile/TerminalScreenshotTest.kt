@@ -99,6 +99,7 @@ class TerminalScreenshotTest {
         uiState: TerminalUiState,
         session: FakeTerminalSession?,
         fontSizeSp: Int = 12,
+        selectionOnly: Boolean = false,
     ) {
         TerminalScreen(
             hosts = sampleHosts(),
@@ -113,8 +114,8 @@ class TerminalScreenshotTest {
             onDisconnectAll = {},
             onReconnect = {},
             onFontSizeChange = {},
-            onBackToDashboard = {},
             onShowMessage = {},
+            selectionOnly = selectionOnly,
         )
     }
 
@@ -160,6 +161,17 @@ class TerminalScreenshotTest {
             TerminalTestContent(
                 uiState = TerminalUiState(),
                 session = null,
+            )
+        }
+    }
+
+    @Test
+    fun terminalPickerWithActiveSessionsDark() {
+        capture("terminal_picker_sessions_dark") {
+            TerminalTestContent(
+                uiState = singleSessionState(TerminalConnectionState.CONNECTED),
+                session = null,
+                selectionOnly = true,
             )
         }
     }

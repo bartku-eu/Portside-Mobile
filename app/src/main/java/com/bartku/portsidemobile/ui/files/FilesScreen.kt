@@ -78,7 +78,7 @@ fun FilesRoute(
     container: AppContainer,
     hostId: Long,
     onOpenDrawer: () -> Unit,
-    onBackToDashboard: () -> Unit,
+    onAddHost: () -> Unit = {},
 ) {
     val viewModel: FilesViewModel = viewModel(
         factory = FilesViewModel.factory(
@@ -128,8 +128,8 @@ fun FilesRoute(
         state = state,
         snackbarHostState = snackbar,
         onOpenDrawer = onOpenDrawer,
+        onAddHost = onAddHost,
         onSelectHost = { viewModel.openHost(it.id) },
-        onBackToDashboard = onBackToDashboard,
         onBack = { viewModel.goUp() },
         onRefresh = viewModel::refresh,
         onOpenDirectory = viewModel::openDirectory,
@@ -246,13 +246,13 @@ fun FilesRoute(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FilesScreen(
+internal fun FilesScreen(
     hosts: List<Host>,
     state: FilesUiState,
     snackbarHostState: SnackbarHostState,
     onOpenDrawer: () -> Unit,
+    onAddHost: () -> Unit,
     onSelectHost: (Host) -> Unit,
-    onBackToDashboard: () -> Unit,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onOpenDirectory: (RemoteFileEntry) -> Unit,
@@ -293,7 +293,14 @@ private fun FilesScreen(
                     }
                 },
                 actions = {
-                    if (state.hostName != null) {
+                    if (state.hostName == null) {
+                        IconButton(onClick = onAddHost) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(R.string.action_add_host),
+                            )
+                        }
+                    } else {
                         IconButton(onClick = onRefresh) {
                             Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
                         }
@@ -323,7 +330,7 @@ private fun FilesScreen(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             if (state.hostName == null) {
-                HostListForFiles(hosts = hosts, onSelectHost = onSelectHost, onBackToDashboard = onBackToDashboard)
+                HostListForFiles(hosts = hosts, onSelectHost = onSelectHost)
             } else if (state.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -489,7 +496,6 @@ private fun TextInputDialog(
 private fun HostListForFiles(
     hosts: List<Host>,
     onSelectHost: (Host) -> Unit,
-    onBackToDashboard: () -> Unit,
 ) {
     if (hosts.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -505,10 +511,6 @@ private fun HostListForFiles(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(16.dp))
-                TextButton(onClick = onBackToDashboard) {
-                    Text(stringResource(R.string.terminal_back_to_dashboard))
-                }
             }
         }
         return
@@ -519,19 +521,13 @@ private fun HostListForFiles(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-                Text(
-                    text = stringResource(R.string.files_choose_host),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.files_choose_host_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = stringResource(R.string.files_choose_host),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+            )
         }
         items(hosts, key = { it.id }) { host ->
             Surface(
@@ -555,11 +551,6 @@ private fun HostListForFiles(
                     }
                     Text(stringResource(R.string.terminal_connect), color = MaterialTheme.colorScheme.primary)
                 }
-            }
-        }
-        item {
-            TextButton(onClick = onBackToDashboard, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.terminal_back_to_dashboard))
             }
         }
     }

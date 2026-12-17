@@ -243,8 +243,7 @@
     <string name="files_actions">File actions</string>
     <string name="files_parent">Parent folder</string>
     <string name="files_empty">Empty directory</string>
-    <string name="files_choose_host">Choose a host for SFTP</string>
-    <string name="files_choose_host_body">Pick a saved server to browse its files.</string>
+    <string name="files_choose_host">Choose an SFTP host</string>
 
     <string name="terminal_connecting">Connecting to %1$s…</string>
     <string name="terminal_disconnected">Session disconnected</string>
@@ -252,12 +251,10 @@
     <string name="terminal_error_detail">Could not connect: %1$s</string>
     <string name="terminal_reconnect">Reconnect</string>
     <string name="terminal_close">Close session</string>
-    <string name="terminal_choose_host">Choose a host to connect</string>
-    <string name="terminal_choose_host_body">Pick a saved server to open an SSH session.</string>
+    <string name="terminal_choose_host">Choose an SSH host</string>
     <string name="terminal_connect">Connect</string>
     <string name="terminal_no_hosts">No hosts yet</string>
-    <string name="terminal_no_hosts_body">Add a host on the Dashboard to start a session.</string>
-    <string name="terminal_back_to_dashboard">Go to Dashboard</string>
+    <string name="terminal_no_hosts_body">Use the + button to add a host.</string>
     <string name="terminal_paste">Paste</string>
     <string name="terminal_snippets">Snippets</string>
     <string name="terminal_snippets_empty">No snippets yet. Add one below.</string>
@@ -288,7 +285,6 @@
     <string name="terminal_font_size_title">Terminal font size</string>
     <string name="terminal_sessions_title">Active sessions</string>
     <string name="terminal_new_session">New session</string>
-    <string name="terminal_choose_host_sheet">Choose a host for the new session</string>
     <string name="terminal_session_connected">Connected</string>
     <string name="terminal_session_connecting">Connecting…</string>
     <string name="terminal_session_error">Connection error</string>

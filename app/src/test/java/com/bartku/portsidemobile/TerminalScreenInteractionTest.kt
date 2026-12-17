@@ -76,10 +76,13 @@ class TerminalScreenInteractionTest {
     private fun setContent(
         state: TerminalUiState = multiSessionState,
         fontSizeSp: Int = 12,
+        selectionOnly: Boolean = false,
         onAddSession: (Host) -> Unit = {},
+        onPickHost: (Host) -> Unit = {},
         onSelectSession: (String) -> Unit = {},
         onCloseSession: (String) -> Unit = {},
         onFontSizeChange: (Int) -> Unit = {},
+        onAddHost: () -> Unit = {},
     ) {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
@@ -96,8 +99,10 @@ class TerminalScreenInteractionTest {
                     onDisconnectAll = {},
                     onReconnect = {},
                     onFontSizeChange = onFontSizeChange,
-                    onBackToDashboard = {},
                     onShowMessage = {},
+                    selectionOnly = selectionOnly,
+                    onAddHost = onAddHost,
+                    onPickHost = onPickHost,
                 )
             }
         }
@@ -179,6 +184,59 @@ class TerminalScreenInteractionTest {
             }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("ESC").assertExists()
+    }
+
+    @Test
+    fun selectionModeShowsHostPickerEvenWithActiveSessions() {
+        setContent(state = multiSessionState, selectionOnly = true)
+
+        composeRule.onNodeWithText("Wybierz host SSH").assertExists()
+        composeRule.onNodeWithText("Przejdź do Dashboardu").assertDoesNotExist()
+        composeRule.onNodeWithText("Wybierz zapisany serwer, aby otworzyć sesję SSH.").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Aktywne sesje").assertExists()
+    }
+
+    @Test
+    fun selectionModeHeaderPlusOpensAddHost() {
+        var addHostCalls = 0
+        setContent(
+            state = TerminalUiState(),
+            selectionOnly = true,
+            onAddHost = { addHostCalls++ },
+        )
+
+        composeRule.onNodeWithContentDescription("Dodaj host").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, addHostCalls)
+    }
+
+    @Test
+    fun selectionModeHostCardNavigatesInsteadOfAddingInPlace() {
+        var picked: Host? = null
+        var added: Host? = null
+        setContent(
+            state = TerminalUiState(),
+            selectionOnly = true,
+            onPickHost = { picked = it },
+            onAddSession = { added = it },
+        )
+
+        composeRule.onNodeWithText("Homeport RPi 4").performClick()
+        composeRule.waitForIdle()
+        assertEquals(2L, picked?.id)
+        assertEquals(null, added)
+    }
+
+    @Test
+    fun addSessionSheetHeaderPlusOpensAddHost() {
+        var addHostCalls = 0
+        setContent(state = multiSessionState, onAddHost = { addHostCalls++ })
+
+        composeRule.onNodeWithContentDescription("Nowa sesja").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Dodaj host").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, addHostCalls)
     }
 
     @Test

@@ -116,10 +116,13 @@ import kotlinx.coroutines.launch
 fun TerminalRoute(
     container: AppContainer,
     hostId: Long,
+    selectionOnly: Boolean = false,
     fontSizeSp: Int,
     onFontSizeChange: (Int) -> Unit,
     onOpenDrawer: () -> Unit,
-    onBackToDashboard: () -> Unit,
+    onAddHost: () -> Unit = {},
+    onPickHost: (Host) -> Unit = {},
+    onOpenSelectedSession: () -> Unit = {},
 ) {
     val viewModel: TerminalViewModel = viewModel(
         factory = TerminalViewModel.factory(
@@ -137,8 +140,8 @@ fun TerminalRoute(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    LaunchedEffect(hostId) {
-        if (hostId > 0L) viewModel.openHost(hostId)
+    LaunchedEffect(hostId, selectionOnly) {
+        if (!selectionOnly && hostId > 0L) viewModel.openHost(hostId)
     }
 
     LaunchedEffect(viewModel) {
@@ -167,13 +170,18 @@ fun TerminalRoute(
         fontSizeSp = fontSizeSp,
         snackbarHostState = snackbarHostState,
         onOpenDrawer = onOpenDrawer,
+        selectionOnly = selectionOnly,
+        onAddHost = onAddHost,
+        onPickHost = onPickHost,
         onAddSession = viewModel::addSession,
-        onSelectSession = viewModel::selectSession,
+        onSelectSession = { sessionId ->
+            viewModel.selectSession(sessionId)
+            if (selectionOnly) onOpenSelectedSession()
+        },
         onCloseSession = viewModel::closeSession,
         onDisconnectAll = viewModel::disconnectAll,
         onReconnect = viewModel::reconnectActive,
         onFontSizeChange = onFontSizeChange,
-        onBackToDashboard = onBackToDashboard,
         snippets = snippets,
         onAddSnippet = viewModel::addSnippet,
         onDeleteSnippet = viewModel::deleteSnippet,
@@ -197,12 +205,14 @@ fun TerminalScreen(
     onDisconnectAll: () -> Unit,
     onReconnect: () -> Unit,
     onFontSizeChange: (Int) -> Unit,
-    onBackToDashboard: () -> Unit,
     onShowMessage: (String) -> Unit,
     snippets: List<Snippet> = emptyList(),
     onAddSnippet: (String, String, Boolean) -> Unit = { _, _, _ -> },
     onDeleteSnippet: (Snippet) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    selectionOnly: Boolean = false,
+    onAddHost: () -> Unit = {},
+    onPickHost: (Host) -> Unit = {},
 ) {
     val context = LocalContext.current
     val modifiers = remember { StickyModifiers() }
@@ -216,6 +226,9 @@ fun TerminalScreen(
     val pasteEmpty = stringResource(R.string.terminal_paste_empty)
     val hasSessions = uiState.sessions.isNotEmpty()
     val hasActiveSession = uiState.activeSessionId != null
+    val showPicker = selectionOnly || !hasActiveSession
+    val handleHostSelected: (Host) -> Unit = if (selectionOnly) onPickHost else onAddSession
+    val openAddAction: () -> Unit = if (showPicker) onAddHost else { { addSessionSheetOpen = true } }
 
     LaunchedEffect(hasSessions) {
         if (!hasSessions && sessionsSheetOpen) sessionsSheetOpen = false
@@ -242,14 +255,19 @@ fun TerminalScreen(
         topBar = {
             Column {
                 TerminalTopBar(
-                    title = uiState.activeHostName ?: stringResource(R.string.nav_sessions),
+                    title = if (showPicker) {
+                        stringResource(R.string.nav_sessions)
+                    } else {
+                        uiState.activeHostName ?: stringResource(R.string.nav_sessions)
+                    },
                     hasSessions = hasSessions,
+                    pickerMode = showPicker,
                     onOpenDrawer = onOpenDrawer,
                     onOpenFontSize = { fontSizeSheetOpen = true },
                     onOpenSessions = { sessionsSheetOpen = true },
-                    onAddSession = { addSessionSheetOpen = true },
+                    onAdd = openAddAction,
                 )
-                if (hasActiveSession) {
+                if (hasActiveSession && !showPicker) {
                     ConnectionBanner(uiState = uiState, onReconnect = onReconnect)
                 }
             }
@@ -262,7 +280,7 @@ fun TerminalScreen(
                 .padding(padding)
                 .imePadding(),
         ) {
-            if (hasActiveSession) {
+            if (!showPicker) {
                 TerminalViewport(
                     modifier = Modifier
                         .weight(1f)
@@ -285,8 +303,7 @@ fun TerminalScreen(
                 HostPicker(
                     hosts = hosts,
                     error = uiState.error,
-                    onAddSession = onAddSession,
-                    onBackToDashboard = onBackToDashboard,
+                    onSelectHost = handleHostSelected,
                 )
             }
         }
@@ -317,12 +334,12 @@ fun TerminalScreen(
         AddSessionSheet(
             hosts = hosts,
             onSelectHost = { host ->
-                onAddSession(host)
+                handleHostSelected(host)
                 addSessionSheetOpen = false
             },
-            onBackToDashboard = {
+            onAddHost = {
                 addSessionSheetOpen = false
-                onBackToDashboard()
+                onAddHost()
             },
             onDismiss = { addSessionSheetOpen = false },
         )
@@ -386,10 +403,11 @@ fun TerminalScreen(
 private fun TerminalTopBar(
     title: String,
     hasSessions: Boolean,
+    pickerMode: Boolean,
     onOpenDrawer: () -> Unit,
     onOpenFontSize: () -> Unit,
     onOpenSessions: () -> Unit,
-    onAddSession: () -> Unit,
+    onAdd: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -419,20 +437,31 @@ private fun TerminalTopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (hasSessions) {
+            if (hasSessions && !pickerMode) {
                 IconButton(onClick = onOpenFontSize) {
                     Icon(
                         imageVector = Icons.Rounded.FormatSize,
                         contentDescription = stringResource(R.string.terminal_font_size),
                     )
                 }
+            }
+            if (hasSessions) {
                 IconButton(onClick = onOpenSessions) {
                     Icon(
                         imageVector = Icons.Rounded.Layers,
                         contentDescription = stringResource(R.string.terminal_open_sessions),
                     )
                 }
-                IconButton(onClick = onAddSession) {
+            }
+            if (pickerMode) {
+                IconButton(onClick = onAdd) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.action_add_host),
+                    )
+                }
+            } else if (hasSessions) {
+                IconButton(onClick = onAdd) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = stringResource(R.string.terminal_add_session),
@@ -763,7 +792,7 @@ private fun statusColor(
 private fun AddSessionSheet(
     hosts: List<Host>,
     onSelectHost: (Host) -> Unit,
-    onBackToDashboard: () -> Unit,
+    onAddHost: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -774,29 +803,36 @@ private fun AddSessionSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
         ) {
-            Text(
-                text = stringResource(R.string.terminal_new_session),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = if (hosts.isEmpty()) {
-                    stringResource(R.string.terminal_no_hosts_body)
-                } else {
-                    stringResource(R.string.terminal_choose_host_sheet)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(12.dp))
-            if (hosts.isEmpty()) {
-                TextButton(
-                    onClick = onBackToDashboard,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.terminal_back_to_dashboard))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.terminal_new_session),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onAddHost) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.action_add_host),
+                    )
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (hosts.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.terminal_no_hosts),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.terminal_no_hosts_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 420.dp),
@@ -1093,8 +1129,7 @@ private fun PasteReviewDialog(
 private fun HostPicker(
     hosts: List<Host>,
     error: String?,
-    onAddSession: (Host) -> Unit,
-    onBackToDashboard: () -> Unit,
+    onSelectHost: (Host) -> Unit,
 ) {
     if (hosts.isEmpty()) {
         Box(
@@ -1121,13 +1156,9 @@ private fun HostPicker(
                 Text(
                     text = error ?: stringResource(R.string.terminal_no_hosts_body),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(20.dp))
-                TextButton(onClick = onBackToDashboard) {
-                    Text(stringResource(R.string.terminal_back_to_dashboard))
-                }
             }
         }
         return
@@ -1146,27 +1177,21 @@ private fun HostPicker(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = error ?: stringResource(R.string.terminal_choose_host_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (error != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
         items(hosts, key = { it.id }) { host ->
             HostPickerCard(
                 host = host,
-                onClick = { onAddSession(host) },
+                onClick = { onSelectHost(host) },
             )
-        }
-        item {
-            TextButton(
-                onClick = onBackToDashboard,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.terminal_back_to_dashboard))
-            }
         }
     }
 }

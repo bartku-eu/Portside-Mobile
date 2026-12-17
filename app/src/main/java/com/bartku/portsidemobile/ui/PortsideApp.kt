@@ -3,6 +3,8 @@ package com.bartku.portsidemobile.ui
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -35,8 +35,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -118,13 +120,26 @@ fun PortsideApp(
                     container = container,
                     onAddHost = { navController.navigate("host/edit") },
                     onEditHost = { host -> navController.navigate("host/edit?hostId=${host.id}") },
-                    onOpenTerminal = { host -> navController.navigate("sessions?hostId=${host.id}") },
+                    onOpenTerminal = { host -> navController.navigate("terminal?hostId=${host.id}") },
                     onOpenFiles = { host -> navController.navigate("files?hostId=${host.id}") },
                     onOpenDrawer = openDrawer,
                 )
             }
+            composable("sessions") {
+                TerminalRoute(
+                    container = container,
+                    hostId = 0L,
+                    selectionOnly = true,
+                    fontSizeSp = settings.terminalFontSizeSp,
+                    onFontSizeChange = settingsViewModel::setTerminalFontSize,
+                    onOpenDrawer = openDrawer,
+                    onAddHost = { navController.navigate("host/edit") },
+                    onPickHost = { host -> navController.navigate("terminal?hostId=${host.id}") },
+                    onOpenSelectedSession = { navController.navigate("terminal?hostId=0") },
+                )
+            }
             composable(
-                route = "sessions?hostId={hostId}",
+                route = "terminal?hostId={hostId}",
                 arguments = listOf(
                     navArgument("hostId") {
                         type = NavType.LongType
@@ -135,10 +150,11 @@ fun PortsideApp(
                 TerminalRoute(
                     container = container,
                     hostId = entry.arguments?.getLong("hostId") ?: 0L,
+                    selectionOnly = false,
                     fontSizeSp = settings.terminalFontSizeSp,
                     onFontSizeChange = settingsViewModel::setTerminalFontSize,
                     onOpenDrawer = openDrawer,
-                    onBackToDashboard = { navController.navigateTopLevel("dashboard") },
+                    onAddHost = { navController.navigate("host/edit") },
                 )
             }
             composable(
@@ -154,7 +170,7 @@ fun PortsideApp(
                     container = container,
                     hostId = entry.arguments?.getLong("hostId") ?: 0L,
                     onOpenDrawer = openDrawer,
-                    onBackToDashboard = { navController.navigateTopLevel("dashboard") },
+                    onAddHost = { navController.navigate("host/edit") },
                 )
             }
             composable("settings") {
@@ -255,9 +271,10 @@ fun PortsideDrawerContent(
             primaryDestinations.forEach { destination ->
                 DrawerDestinationItem(
                     destination = destination,
-                    selected = currentRoute == destination.route,
+                    selected = isDrawerDestinationSelected(currentRoute, destination.route),
                     onSelect = onSelect,
                 )
+                Spacer(Modifier.height(2.dp))
             }
 
             Spacer(Modifier.weight(1f))
@@ -266,7 +283,7 @@ fun PortsideDrawerContent(
                 Spacer(Modifier.height(8.dp))
                 DrawerDestinationItem(
                     destination = destination,
-                    selected = currentRoute == destination.route,
+                    selected = isDrawerDestinationSelected(currentRoute, destination.route),
                     onSelect = onSelect,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -275,37 +292,48 @@ fun PortsideDrawerContent(
     }
 }
 
+private fun isDrawerDestinationSelected(currentRoute: String?, destinationRoute: String): Boolean =
+    currentRoute == destinationRoute || (destinationRoute == "sessions" && currentRoute == "terminal")
+
 @Composable
 private fun DrawerDestinationItem(
     destination: TopLevelDestination,
     selected: Boolean,
     onSelect: (String) -> Unit,
 ) {
-    NavigationDrawerItem(
-        label = {
-            Text(
-                text = stringResource(destination.labelRes),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        },
-        selected = selected,
-        onClick = { onSelect(destination.route) },
-        icon = {
-            Icon(
-                imageVector = destination.icon,
-                contentDescription = null,
-            )
-        },
-        modifier = Modifier.padding(horizontal = 12.dp),
-        colors = NavigationDrawerItemDefaults.colors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-    )
-    Spacer(Modifier.height(2.dp))
+    val containerColor = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        Color.Transparent
+    }
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .background(containerColor)
+            .clickable(role = Role.Button) { onSelect(destination.route) }
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = destination.icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = stringResource(destination.labelRes),
+            style = MaterialTheme.typography.bodyLarge,
+            color = contentColor,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
 }
 
 internal fun NavHostController.navigateTopLevel(route: String) {

@@ -243,8 +243,7 @@
     <string name="files_actions">Akcje pliku</string>
     <string name="files_parent">Katalog nadrzędny</string>
     <string name="files_empty">Pusty katalog</string>
-    <string name="files_choose_host">Wybierz host do SFTP</string>
-    <string name="files_choose_host_body">Wybierz zapisany serwer, aby przeglądać jego pliki.</string>
+    <string name="files_choose_host">Wybierz host SFTP</string>
 
     <string name="terminal_connecting">Łączenie z %1$s…</string>
     <string name="terminal_disconnected">Rozłączono sesję</string>
@@ -252,12 +251,10 @@
     <string name="terminal_error_detail">Nie udało się połączyć: %1$s</string>
     <string name="terminal_reconnect">Połącz ponownie</string>
     <string name="terminal_close">Zamknij sesję</string>
-    <string name="terminal_choose_host">Wybierz host do połączenia</string>
-    <string name="terminal_choose_host_body">Wybierz zapisany serwer, aby otworzyć sesję SSH.</string>
+    <string name="terminal_choose_host">Wybierz host SSH</string>
     <string name="terminal_connect">Połącz</string>
     <string name="terminal_no_hosts">Brak hostów</string>
-    <string name="terminal_no_hosts_body">Dodaj host na Dashboardzie, aby rozpocząć sesję.</string>
-    <string name="terminal_back_to_dashboard">Przejdź do Dashboardu</string>
+    <string name="terminal_no_hosts_body">Użyj przycisku +, aby dodać host.</string>
     <string name="terminal_paste">Wklej</string>
     <string name="terminal_snippets">Snippety</string>
     <string name="terminal_snippets_empty">Brak snippetów. Dodaj pierwszy poniżej.</string>
@@ -288,7 +285,6 @@
     <string name="terminal_font_size_title">Rozmiar czcionki terminala</string>
     <string name="terminal_sessions_title">Aktywne sesje</string>
     <string name="terminal_new_session">Nowa sesja</string>
-    <string name="terminal_choose_host_sheet">Wybierz host dla nowej sesji</string>
     <string name="terminal_session_connected">Połączono</string>
     <string name="terminal_session_connecting">Łączenie…</string>
     <string name="terminal_session_error">Błąd połączenia</string>

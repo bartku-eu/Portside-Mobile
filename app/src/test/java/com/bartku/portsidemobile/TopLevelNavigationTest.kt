@@ -30,15 +30,16 @@ class TopLevelNavigationTest {
             controller = rememberNavController()
             NavHost(controller, startDestination = "dashboard") {
                 composable("dashboard") { Text("Dashboard screen") }
+                composable("sessions") { Text("Sessions picker") }
                 composable(
-                    route = "sessions?hostId={hostId}",
+                    route = "terminal?hostId={hostId}",
                     arguments = listOf(
                         navArgument("hostId") {
                             type = NavType.LongType
                             defaultValue = 0L
                         },
                     ),
-                ) { Text("Sessions screen") }
+                ) { Text("Terminal screen") }
                 composable("settings") { Text("Settings screen") }
             }
         }
@@ -48,15 +49,29 @@ class TopLevelNavigationTest {
     @Test
     fun dashboardDrawerSelectionLeavesTerminalOpenedFromHost() {
         val navController = setGraph()
-        composeRule.runOnIdle { navController.navigate("sessions?hostId=1") }
+        composeRule.runOnIdle { navController.navigate("terminal?hostId=1") }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Sessions screen").assertExists()
+        composeRule.onNodeWithText("Terminal screen").assertExists()
 
         composeRule.runOnIdle { navController.navigateTopLevel("dashboard") }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Dashboard screen").assertExists()
-        composeRule.onNodeWithText("Sessions screen").assertDoesNotExist()
+        composeRule.onNodeWithText("Terminal screen").assertDoesNotExist()
+    }
+
+    @Test
+    fun selectingSessionsInDrawerReturnsToPickerFromTerminal() {
+        val navController = setGraph()
+        composeRule.runOnIdle { navController.navigate("terminal?hostId=1") }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Terminal screen").assertExists()
+
+        composeRule.runOnIdle { navController.navigateTopLevel("sessions") }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Sessions picker").assertExists()
+        composeRule.onNodeWithText("Terminal screen").assertDoesNotExist()
     }
 
     @Test
@@ -65,7 +80,7 @@ class TopLevelNavigationTest {
 
         composeRule.runOnIdle { navController.navigateTopLevel("sessions") }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Sessions screen").assertExists()
+        composeRule.onNodeWithText("Sessions picker").assertExists()
 
         composeRule.runOnIdle { navController.navigateTopLevel("settings") }
         composeRule.waitForIdle()

@@ -2,8 +2,10 @@ package com.bartku.portsidemobile
 
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.bartku.portsidemobile.data.model.AuthType
@@ -19,6 +21,8 @@ import com.bartku.portsidemobile.ui.hosts.HostFormActions
 import com.bartku.portsidemobile.ui.hosts.HostFormError
 import com.bartku.portsidemobile.ui.hosts.HostFormScreen
 import com.bartku.portsidemobile.ui.hosts.HostFormUiState
+import com.bartku.portsidemobile.ui.files.FilesScreen
+import com.bartku.portsidemobile.ui.files.FilesUiState
 import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
@@ -258,6 +262,27 @@ class ScreenScreenshotTest {
                 onProbeTimeoutChange = {},
                 onRefreshIntervalChange = {},
                 buildDisplay = "Build 261217001 · Pre-Alpha",
+            )
+        }
+    }
+
+    @Test
+    fun filesPickerDark() {
+        capture("files_picker_dark") {
+            val hosts = populatedState().hosts.map { it.host }
+            FilesScreen(
+                hosts = hosts,
+                state = FilesUiState(),
+                snackbarHostState = remember { SnackbarHostState() },
+                onOpenDrawer = {},
+                onAddHost = {},
+                onSelectHost = {},
+                onBack = {},
+                onRefresh = {},
+                onOpenDirectory = {},
+                onMenu = {},
+                onUpload = {},
+                onNewFolder = {},
             )
         }
     }

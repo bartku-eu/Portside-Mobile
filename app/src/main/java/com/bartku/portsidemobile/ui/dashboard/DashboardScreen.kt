@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -579,6 +580,7 @@ private fun HostCard(
                     host = card.host,
                     onEdit = onEdit,
                     onDeleteRequest = onDeleteRequest,
+                    modifier = Modifier.offset(x = 12.dp, y = (-11).dp),
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -656,9 +658,10 @@ private fun HostMenu(
     host: Host,
     onEdit: () -> Unit,
     onDeleteRequest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier = modifier) {
         IconButton(onClick = { expanded = true }) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
@@ -716,38 +719,26 @@ private fun HostActions(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedButton(
+                HostActionButton(
                     onClick = onTerminal,
-                    enabled = true,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                ) {
-                    Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.dashboard_terminal), maxLines = 1)
-                }
-                OutlinedButton(
+                    icon = Icons.Rounded.Terminal,
+                    label = stringResource(R.string.dashboard_terminal),
+                    modifier = Modifier.weight(0.9f),
+                )
+                HostActionButton(
                     onClick = onFiles,
-                    enabled = true,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                ) {
-                    Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.dashboard_files), maxLines = 1)
-                }
+                    icon = Icons.Rounded.Folder,
+                    label = stringResource(R.string.dashboard_files),
+                    modifier = Modifier.weight(1.1f),
+                )
                 Box {
-                    OutlinedButton(
+                    HostActionButton(
                         onClick = { powerMenuExpanded = true },
-                        contentPadding = PaddingValues(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PowerSettingsNew,
-                            contentDescription = stringResource(R.string.power_actions),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                        icon = Icons.Rounded.PowerSettingsNew,
+                        contentDescription = stringResource(R.string.power_actions),
+                    )
                     DropdownMenu(
                         expanded = powerMenuExpanded,
                         onDismissRequest = { powerMenuExpanded = false },
@@ -785,8 +776,10 @@ private fun HostActions(
             Button(
                 onClick = {},
                 enabled = false,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(
                     disabledContainerColor = statusColors.wakingContainer,
                     disabledContentColor = statusColors.waking,
@@ -798,15 +791,20 @@ private fun HostActions(
                     color = statusColors.waking,
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.dashboard_waking))
+                Text(
+                    text = stringResource(R.string.dashboard_waking),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         }
         HostState.OFFLINE -> {
             if (host.wolEnabled) {
                 Button(
                     onClick = onWake,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = statusColors.waking,
                         contentColor = MaterialTheme.colorScheme.onTertiary,
@@ -814,7 +812,10 @@ private fun HostActions(
                 ) {
                     Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.dashboard_wake))
+                    Text(
+                        text = stringResource(R.string.dashboard_wake),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             } else {
                 Text(
@@ -826,6 +827,37 @@ private fun HostActions(
         }
         HostState.CHECKING -> {
             // The status badge communicates that the first probe is still running.
+        }
+    }
+}
+
+@Composable
+private fun HostActionButton(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String? = null,
+    contentDescription: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.height(44.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(18.dp),
+        )
+        if (label != null) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
