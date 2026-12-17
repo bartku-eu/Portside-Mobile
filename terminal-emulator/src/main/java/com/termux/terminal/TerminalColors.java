@@ -29,6 +29,11 @@ public final class TerminalColors {
         System.arraycopy(COLOR_SCHEME.mDefaultColors, 0, mCurrentColors, 0, TextStyle.NUM_INDEXED_COLORS);
     }
 
+    /** Apply a complete palette (16 ANSI colors + cube + foreground/background/cursor). */
+    public void applyPalette(int[] palette) {
+        System.arraycopy(palette, 0, mCurrentColors, 0, TextStyle.NUM_INDEXED_COLORS);
+    }
+
     /**
      * Parse color according to http://manpages.ubuntu.com/manpages/intrepid/man3/XQueryColor.3.html
      * <p/>

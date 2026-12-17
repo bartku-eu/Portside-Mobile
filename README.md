@@ -27,7 +27,7 @@ Zaimplementowany zakres:
 - szybkie dodawanie kolejnej sesji z nagłówka terminala, zamykanie pojedynczych sesji i „Rozłącz wszystkie”;
 - zmiana rozmiaru czcionki terminala z poziomu nagłówka oraz w Ustawieniach (10–24 sp), niezależny pinch-to-zoom;
 - kompaktowy, zwijany dwurzędowy pasek Extra Keys (uchwyt reaguje na stuknięcie oraz przeciągnięcie w dół/w górę) ze sticky `CTRL`/`ALT`, paletą `Ctrl+O`/`Ctrl+X` i pozostałych kombinacji oraz bezpiecznym wklejaniem wielowierszowym (bracketed paste, podgląd gdy niedostępny);
-- paleta terminala zgodna z aplikacją: granatowe tło `#0F172A`, jasny tekst, cyanowy kursor i zaznaczenie oraz kolory ANSI dopasowane do palety Portside;
+- paleta terminala automatycznie dopasowana do motywu: ciemna (tło `#0F172A`, jasny tekst, cyanowy kursor) i jasna (tło `#F8FAFC`, ciemny tekst `#0F172A`, kursor `#0369A1`), z kolorami ANSI i zaznaczeniem dopasowanymi do kontrastu;
 - Ustawienia z rozwijanymi wierszami wyboru (jedna linia z aktualną wartością, po kliknięciu lista opcji z radio buttonami);
 - usługa pierwszoplanowa z cichym powiadomieniem i akcją „Rozłącz wszystkie”, blokadą uśpienia CPU tylko przy aktywnych sesjach i keep-alive co 20 s;
 - **WoL Relay** przez inny host SSH z konfigurowalnym poleceniem i placeholderem `{mac}`;

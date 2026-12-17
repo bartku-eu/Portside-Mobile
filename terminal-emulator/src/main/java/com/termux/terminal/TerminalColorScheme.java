@@ -59,6 +59,37 @@ public final class TerminalColorScheme {
         // COLOR_INDEX_DEFAULT_FOREGROUND, COLOR_INDEX_DEFAULT_BACKGROUND and COLOR_INDEX_DEFAULT_CURSOR:
         0xffe2e8f0, 0xff0f172a, 0xff38bdf8};
 
+    private static final int[] PORTSIDE_LIGHT_COLORSCHEME = buildLightColorScheme();
+
+    private static int[] buildLightColorScheme() {
+        int[] colors = DEFAULT_COLORSCHEME.clone();
+        colors[0] = 0xff334155; // black
+        colors[1] = 0xffb91c1c; // dim red
+        colors[2] = 0xff166534; // dim green
+        colors[3] = 0xff92400e; // dim yellow
+        colors[4] = 0xff075985; // dim blue
+        colors[5] = 0xff6d28d9; // dim magenta
+        colors[6] = 0xff155e75; // dim cyan
+        colors[7] = 0xff475569; // dim white
+        colors[8] = 0xff64748b; // bright black
+        colors[9] = 0xffdc2626; // bright red
+        colors[10] = 0xff16a34a; // bright green
+        colors[11] = 0xffd97706; // bright yellow
+        colors[12] = 0xff0369a1; // bright blue
+        colors[13] = 0xff7c3aed; // bright magenta
+        colors[14] = 0xff0e7490; // bright cyan
+        colors[15] = 0xff1e293b; // bright white
+        colors[TextStyle.COLOR_INDEX_FOREGROUND] = 0xff0f172a;
+        colors[TextStyle.COLOR_INDEX_BACKGROUND] = 0xfff8fafc;
+        colors[TextStyle.COLOR_INDEX_CURSOR] = 0xff0369a1;
+        return colors;
+    }
+
+    /** Returns the Portside palette for the requested terminal theme. */
+    public static int[] getPortsideColors(boolean light) {
+        return light ? PORTSIDE_LIGHT_COLORSCHEME : DEFAULT_COLORSCHEME;
+    }
+
     public final int[] mDefaultColors = new int[TextStyle.NUM_INDEXED_COLORS];
 
     public TerminalColorScheme() {

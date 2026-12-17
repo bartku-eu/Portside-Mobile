@@ -11,6 +11,7 @@ import android.os.Build;
 
 import com.termux.terminal.TerminalBitmap;
 import com.termux.terminal.TerminalBuffer;
+import com.termux.terminal.TerminalColors;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TerminalRow;
 import com.termux.terminal.TextStyle;
@@ -376,7 +377,10 @@ public final class TerminalRenderer {
             final int clampedSelStart = Math.max(startColumn, selx1);
             final int clampedSelEnd = Math.min(endColumn - 1, selx2);
             if (clampedSelStart <= clampedSelEnd) {
-                mReusableBitmapOverlayPaint.setColor((palette[TextStyle.COLOR_INDEX_CURSOR] & 0x00FFFFFF) | 0x55000000);
+                int selectionAlpha = TerminalColors.getPerceivedBrightnessOfColor(
+                    palette[TextStyle.COLOR_INDEX_BACKGROUND]) > 130 ? 0x33 : 0x55;
+                mReusableBitmapOverlayPaint.setColor(
+                    (palette[TextStyle.COLOR_INDEX_CURSOR] & 0x00FFFFFF) | (selectionAlpha << 24));
                 canvas.drawRect(
                     clampedSelStart * mFontWidth,
                     top,

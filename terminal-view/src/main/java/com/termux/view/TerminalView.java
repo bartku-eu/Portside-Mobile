@@ -38,8 +38,11 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import com.termux.terminal.KeyHandler;
+import com.termux.terminal.TerminalColorScheme;
+import com.termux.terminal.TerminalColors;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TerminalSession;
+import com.termux.terminal.TextStyle;
 import com.termux.view.textselection.TextSelectionCursorController;
 
 /** View displaying and interacting with a {@link TerminalSession}. */
@@ -50,6 +53,23 @@ public final class TerminalView extends View {
 
     /** The currently displayed terminal session, whose emulator is {@link #mEmulator}. */
     public TerminalSession mTermSession;
+
+    /** Whether the Portside light terminal palette is active. */
+    private boolean mLightTerminalTheme = false;
+    private int mDefaultBackgroundColor =
+        TerminalColors.COLOR_SCHEME.mDefaultColors[TextStyle.COLOR_INDEX_BACKGROUND];
+
+    /** Applies the Portside dark or light terminal palette to the view and current emulator. */
+    public void applyTerminalTheme(boolean light) {
+        mLightTerminalTheme = light;
+        int[] palette = TerminalColorScheme.getPortsideColors(light);
+        mDefaultBackgroundColor = palette[TextStyle.COLOR_INDEX_BACKGROUND];
+        setBackgroundColor(mDefaultBackgroundColor);
+        if (mEmulator != null) {
+            mEmulator.mColors.applyPalette(palette);
+        }
+        invalidate();
+    }
     /** Our terminal emulator whose session is {@link #mTermSession}. */
     public TerminalEmulator mEmulator;
 
@@ -994,6 +1014,9 @@ public final class TerminalView extends View {
         if (mEmulator == null || (newColumns != mEmulator.mColumns || newRows != mEmulator.mRows)) {
             mTermSession.updateSize(newColumns, newRows, (int) mRenderer.getFontWidth(), mRenderer.getFontLineSpacing());
             mEmulator = mTermSession.getEmulator();
+            if (mEmulator != null) {
+                mEmulator.mColors.applyPalette(TerminalColorScheme.getPortsideColors(mLightTerminalTheme));
+            }
             mClient.onEmulatorSet();
 
             // Update mTerminalCursorBlinkerRunnable inner class mEmulator on session change
@@ -1021,7 +1044,7 @@ public final class TerminalView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         if (mEmulator == null) {
-            canvas.drawColor(com.termux.terminal.TerminalColors.COLOR_SCHEME.mDefaultColors[com.termux.terminal.TextStyle.COLOR_INDEX_BACKGROUND]);
+            canvas.drawColor(mDefaultBackgroundColor);
         } else {
             // render the terminal view and highlight any selected text
             int[] sel = mDefaultSelectors;

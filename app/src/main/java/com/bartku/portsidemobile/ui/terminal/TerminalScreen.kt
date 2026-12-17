@@ -85,6 +85,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -112,7 +113,6 @@ import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.terminal.TerminalUiState
 import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
-import com.bartku.portsidemobile.ui.theme.PortsidePalette
 import com.termux.terminal.KeyHandler
 import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalView
@@ -238,6 +238,7 @@ fun TerminalScreen(
     val pasteEmpty = stringResource(R.string.terminal_paste_empty)
     val hasSessions = uiState.sessions.isNotEmpty()
     val hasActiveSession = uiState.activeSessionId != null
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val showPicker = selectionOnly || !hasActiveSession
     val handleHostSelected: (Host) -> Unit = if (selectionOnly) onPickHost else onAddSession
     val openAddAction: () -> Unit = if (showPicker) onAddHost else { { addSessionSheetOpen = true } }
@@ -308,6 +309,7 @@ fun TerminalScreen(
                     screenRevision = screenRevision,
                     modifiers = modifiers,
                     fontSizeSp = fontSizeSp,
+                    darkTheme = darkTheme,
                     onViewReady = { terminalView = it },
                 )
                 ExtraKeysBar(
@@ -663,6 +665,7 @@ private fun TerminalViewport(
     screenRevision: Int,
     modifiers: StickyModifiers,
     fontSizeSp: Int,
+    darkTheme: Boolean,
     onViewReady: (TerminalView?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -677,7 +680,7 @@ private fun TerminalViewport(
         )
     }
 
-    val terminalBackground = PortsidePalette.Navy
+    val terminalBackground = MaterialTheme.colorScheme.background
     Box(modifier = modifier.background(terminalBackground)) {
         AndroidView(
             modifier = Modifier
@@ -685,7 +688,7 @@ private fun TerminalViewport(
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             factory = { context ->
                 TerminalView(context, null).apply {
-                    setBackgroundColor(terminalBackground.toArgb())
+                    applyTerminalTheme(!darkTheme)
                     setTextSize(fontPx)
                     setTerminalViewClient(client)
                     isFocusable = true
@@ -698,6 +701,7 @@ private fun TerminalViewport(
                 if (client.baseFontSize != fontPx) {
                     client.applyBaseFontSize(terminalView, fontPx)
                 }
+                terminalView.applyTerminalTheme(!darkTheme)
                 val target = session
                 if (target != null) {
                     if (terminalView.currentSession !== target) {
