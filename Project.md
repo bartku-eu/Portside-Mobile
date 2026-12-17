@@ -334,7 +334,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Alpha
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 2: `261217023` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build etapu 2: `261217024` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)

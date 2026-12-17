@@ -59,6 +59,10 @@ object SshConnector {
         rows: Int,
         keepAliveSeconds: Int = 20,
     ): SshConnection {
+        SshCrypto.initialize()
+        check(SshCrypto.isReady()) {
+            "SSH cryptography provider unavailable: ${SshCrypto.lastError ?: "unknown error"}"
+        }
         val candidates = listOfNotNull(options.address, options.fallbackAddress?.takeIf { it.isNotBlank() })
             .map { it.trim() }
             .filter { it.isNotEmpty() }

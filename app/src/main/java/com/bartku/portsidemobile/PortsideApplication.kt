@@ -10,12 +10,18 @@ import com.bartku.portsidemobile.data.secrets.SecretStore
 import com.bartku.portsidemobile.data.settings.DataStoreSettingsRepository
 import com.bartku.portsidemobile.data.settings.SettingsRepository
 import com.bartku.portsidemobile.ssh.NetworkProbe
+import com.bartku.portsidemobile.ssh.SshCrypto
 import com.bartku.portsidemobile.ssh.TcpHostProbe
 import com.bartku.portsidemobile.ssh.WakeOnLanGateway
 import com.bartku.portsidemobile.ssh.WakeOnLanSender
 import com.bartku.portsidemobile.terminal.TerminalSessionManager
 
 class PortsideApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        SshCrypto.initialize()
+    }
+
     val container: AppContainer by lazy { AppContainer(this) }
 }
 
