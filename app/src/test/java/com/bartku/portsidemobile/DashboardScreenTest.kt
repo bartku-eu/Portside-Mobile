@@ -1,6 +1,7 @@
 package com.bartku.portsidemobile
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -142,6 +143,7 @@ class DashboardScreenTest {
             ),
         )
         var selectedSession: String? = null
+        var closedSession: String? = null
         var newSessionHost: Host? = null
         var openedFilesHost: Host? = null
         composeRule.setContent {
@@ -156,6 +158,7 @@ class DashboardScreenTest {
                     terminalSessions = sessions,
                     onOpenTerminalSession = { selectedSession = it },
                     onNewTerminalSession = { newSessionHost = it },
+                    onCloseTerminalSession = { closedSession = it },
                     onFilesHost = { openedFilesHost = it },
                 )
             }
@@ -173,6 +176,14 @@ class DashboardScreenTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Otwórz nową sesję").performClick()
         assertEquals(1L, newSessionHost?.id)
+
+        selectedSession = null
+        composeRule.onNodeWithText("Terminal").performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithContentDescription("Zamknij sesję")[1].performClick()
+        composeRule.waitForIdle()
+        assertEquals("session-2", closedSession)
+        assertEquals(null, selectedSession)
 
         composeRule.onNodeWithText("Pliki (SFTP)").performClick()
         composeRule.waitForIdle()

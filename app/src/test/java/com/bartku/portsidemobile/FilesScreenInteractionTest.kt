@@ -144,6 +144,7 @@ class FilesScreenInteractionTest {
         setContent(state = FilesUiState(), onAddHost = { addHost++ })
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Wybierz host SFTP").assertExists()
+        composeRule.onNodeWithText("HOMELAB & LAN").assertExists()
         composeRule.onNodeWithContentDescription("Dodaj host").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Wyślij plik").assertDoesNotExist()

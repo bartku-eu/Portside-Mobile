@@ -196,10 +196,10 @@ class TerminalScreenInteractionTest {
         setContent(state = multiSessionState, selectionOnly = true)
 
         composeRule.onNodeWithText("Wybierz host SSH").assertExists()
+        composeRule.onNodeWithText("HOMELAB & LAN").assertExists()
         composeRule.onNodeWithText("Przejdź do Dashboardu").assertDoesNotExist()
         composeRule.onNodeWithText("Wybierz zapisany serwer, aby otworzyć sesję SSH.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Aktywne sesje: 2").assertExists()
-        composeRule.onNodeWithText("2").assertExists()
     }
 
     @Test

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Folder
@@ -170,6 +171,9 @@ fun DashboardRoute(
                 onOpenActiveTerminal()
             }
         },
+        onCloseTerminalSession = { sessionId ->
+            container.terminalSessionManager.closeSession(sessionId)
+        },
         onPowerAction = viewModel::executePowerAction,
         onOpenDrawer = onOpenDrawer,
     )
@@ -216,6 +220,7 @@ fun DashboardScreen(
     terminalSessions: List<TerminalSessionUi> = emptyList(),
     onOpenTerminalSession: (String) -> Unit = {},
     onNewTerminalSession: (Host) -> Unit = {},
+    onCloseTerminalSession: (String) -> Unit = {},
     onPowerAction: (Host, PowerAction) -> Unit = { _, _ -> },
     onOpenDrawer: () -> Unit = {},
 ) {
@@ -325,6 +330,7 @@ fun DashboardScreen(
                         terminalSessions = terminalSessions,
                         onOpenTerminalSession = onOpenTerminalSession,
                         onNewTerminalSession = onNewTerminalSession,
+                        onCloseTerminalSession = onCloseTerminalSession,
                         onPowerRequest = { host, action -> pendingPower = host to action },
                     )
                 }
@@ -510,6 +516,7 @@ private fun HostList(
     terminalSessions: List<TerminalSessionUi>,
     onOpenTerminalSession: (String) -> Unit,
     onNewTerminalSession: (Host) -> Unit,
+    onCloseTerminalSession: (String) -> Unit,
     onPowerRequest: (Host, PowerAction) -> Unit,
 ) {
     val grouped = remember(uiState.hosts) {
@@ -547,6 +554,7 @@ private fun HostList(
                         terminalSessions = terminalSessions.filter { it.hostId == card.host.id },
                         onOpenTerminalSession = onOpenTerminalSession,
                         onNewTerminalSession = { onNewTerminalSession(card.host) },
+                        onCloseTerminalSession = onCloseTerminalSession,
                         onPowerRequest = { action -> onPowerRequest(card.host, action) },
                     )
                 }
@@ -602,6 +610,7 @@ private fun HostCard(
     terminalSessions: List<TerminalSessionUi>,
     onOpenTerminalSession: (String) -> Unit,
     onNewTerminalSession: () -> Unit,
+    onCloseTerminalSession: (String) -> Unit,
     onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
@@ -675,6 +684,7 @@ private fun HostCard(
                 terminalSessions = terminalSessions,
                 onOpenTerminalSession = onOpenTerminalSession,
                 onNewTerminalSession = onNewTerminalSession,
+                onCloseTerminalSession = onCloseTerminalSession,
                 onPowerRequest = onPowerRequest,
             )
         }
@@ -798,11 +808,17 @@ private fun HostActions(
     terminalSessions: List<TerminalSessionUi>,
     onOpenTerminalSession: (String) -> Unit,
     onNewTerminalSession: () -> Unit,
+    onCloseTerminalSession: (String) -> Unit,
     onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
     var powerMenuExpanded by remember { mutableStateOf(false) }
     var terminalMenuExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(terminalSessions.isEmpty()) {
+        if (terminalSessions.isEmpty()) {
+            terminalMenuExpanded = false
+        }
+    }
     when (status.state) {
         HostState.ONLINE -> {
             Row(
@@ -879,6 +895,17 @@ private fun HostActions(
                                             .clip(CircleShape)
                                             .background(terminalSessionStatusColor(session.status, statusColors)),
                                     )
+                                },
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = { onCloseTerminalSession(session.id) },
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.terminal_close),
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
                                 },
                                 onClick = {
                                     terminalMenuExpanded = false

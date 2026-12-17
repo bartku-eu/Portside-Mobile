@@ -17,9 +17,9 @@ Zaimplementowany zakres:
 - Material 3 z motywami ciemnym, jasnym i systemowym, polską i angielską lokalizacją oraz ikoną z dostarczonych zasobów marki;
 - nawigacja główna przez szufladę (hamburger) zamiast dolnego paska, z Ustawieniami na dole szuflady, pełnoszerokim podświetleniem aktywnej pozycji i łagodnymi przejściami fade;
 - spójne, wyrównane przyciski akcji na kartach hostów oraz menu `⋮` w linii statusu;
-- ujednolicone ekrany wyboru hosta SSH/SFTP (ten sam top bar bez separatora, przycisk `+` w nagłówku, bez zbędnych opisów i skrótu do Dashboardu); `Sesje` w szufladzie zawsze wraca do wyboru hosta, `Połącz` zawsze tworzy nową sesję, a ikona warstw z licznikiem aktywnych sesji (badge) otwiera listę otwartych sesji;
+- ujednolicone ekrany wyboru hosta SSH/SFTP (ten sam top bar bez separatora, przycisk `+` w nagłówku, bez zbędnych opisów i skrótu do Dashboardu, hosty pogrupowane w kategorie `HOMELAB & LAN` / `TAILSCALE` z licznikami); `Sesje` w szufladzie zawsze wraca do wyboru hosta, `Połącz` zawsze tworzy nową sesję, a ikona warstw z licznikiem aktywnych sesji (badge) otwiera listę otwartych sesji;
 - Room v3 (migracje 1→2 i 2→3) dla hostów, snippetów i zaufanych kluczy hostów (Known Hosts), DataStore dla ustawień, Android Keystore (AES-256-GCM) dla haseł i kluczy prywatnych;
-- Dashboard z grupami, wyszukiwaniem, klikalnymi kafelkami filtrów `Online` / `Offline` / `Wszystkie`, odświeżaniem gestem i przyciskiem FAB do dodawania hosta; przycisk `Terminal` pokazuje licznik otwartych sesji hosta i rozwija menu z listą sesji oraz opcją `Otwórz nową sesję` (SFTP bez zmian);
+- Dashboard z grupami, wyszukiwaniem, klikalnymi kafelkami filtrów `Online` / `Offline` / `Wszystkie`, odświeżaniem gestem i przyciskiem FAB do dodawania hosta; przycisk `Terminal` pokazuje licznik otwartych sesji hosta i rozwija menu z listą sesji z przyciskiem `X` do szybkiego zamykania, opcją `Otwórz nową sesję` (SFTP bez zmian);
 - dodawanie, edycja i usuwanie hostów z walidacją oraz szyfrowanym przechowywaniem poświadczeń;
 - sprawdzanie dostępności TCP z adresem zapasowym i konfigurowalnym timeoutem;
 - bezpośredni Wake-on-LAN z odpytywaniem statusu co 2 sekundy przez maksymalnie 60 sekund;

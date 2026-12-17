@@ -112,6 +112,8 @@ import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.terminal.TerminalUiState
+import com.bartku.portsidemobile.ui.components.HostGroupHeader
+import com.bartku.portsidemobile.ui.components.groupHostsForPicker
 import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
 import com.termux.terminal.KeyHandler
 import com.termux.terminal.TerminalSession
@@ -948,15 +950,25 @@ private fun AddSessionSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
+                val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 420.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(hosts, key = { it.id }) { host ->
-                        HostPickerCard(
-                            host = host,
-                            onClick = { onSelectHost(host) },
-                        )
+                    groupedHosts.forEach { (groupName, groupHosts) ->
+                        item(key = "sheet-group-$groupName") {
+                            HostGroupHeader(
+                                name = groupName,
+                                count = groupHosts.size,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                        items(groupHosts, key = { it.id }) { host ->
+                            HostPickerCard(
+                                host = host,
+                                onClick = { onSelectHost(host) },
+                            )
+                        }
                     }
                 }
             }
@@ -1318,6 +1330,7 @@ private fun HostPicker(
         return
     }
 
+    val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
@@ -1341,11 +1354,20 @@ private fun HostPicker(
                 }
             }
         }
-        items(hosts, key = { it.id }) { host ->
-            HostPickerCard(
-                host = host,
-                onClick = { onSelectHost(host) },
-            )
+        groupedHosts.forEach { (groupName, groupHosts) ->
+            item(key = "group-$groupName") {
+                HostGroupHeader(
+                    name = groupName,
+                    count = groupHosts.size,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            items(groupHosts, key = { it.id }) { host ->
+                HostPickerCard(
+                    host = host,
+                    onClick = { onSelectHost(host) },
+                )
+            }
         }
     }
 }

@@ -97,6 +97,8 @@ import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
+import com.bartku.portsidemobile.ui.components.HostGroupHeader
+import com.bartku.portsidemobile.ui.components.groupHostsForPicker
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -840,6 +842,7 @@ private fun HostListForFiles(
         }
         return
     }
+    val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
@@ -854,27 +857,36 @@ private fun HostListForFiles(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
-        items(hosts, key = { it.id }) { host ->
-            Surface(
-                onClick = { onSelectHost(host) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(host.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            text = "${host.address}:${host.port}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+        groupedHosts.forEach { (groupName, groupHosts) ->
+            item(key = "files-group-$groupName") {
+                HostGroupHeader(
+                    name = groupName,
+                    count = groupHosts.size,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            items(groupHosts, key = { it.id }) { host ->
+                Surface(
+                    onClick = { onSelectHost(host) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(host.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = "${host.address}:${host.port}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(stringResource(R.string.terminal_connect), color = MaterialTheme.colorScheme.primary)
                     }
-                    Text(stringResource(R.string.terminal_connect), color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
