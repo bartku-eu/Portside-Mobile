@@ -311,13 +311,26 @@ class FilesScreenInteractionTest {
     }
 
     @Test
-    fun activeFilesHeaderShowsUnifiedActions() {
+    fun activeFilesHeaderShowsUnifiedActionsAndHostName() {
         setContent()
 
+        composeRule.onNodeWithText("Pliki").assertExists()
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
         composeRule.onNodeWithContentDescription("Katalog nadrzędny").assertExists()
         composeRule.onNodeWithContentDescription("Odśwież status").assertExists()
         composeRule.onNodeWithContentDescription("Ulubione").assertExists()
         composeRule.onNodeWithContentDescription("Otwórz terminal tego hosta").assertExists()
+    }
+
+    @Test
+    fun filesPickerHeaderHidesActiveHostSubtitle() {
+        setContent(
+            state = folderState.copy(hostName = "Ukryty host"),
+            pickerVisible = true,
+        )
+
+        composeRule.onNodeWithText("Pliki").assertExists()
+        composeRule.onNodeWithText("Ukryty host").assertDoesNotExist()
     }
 
     @Test

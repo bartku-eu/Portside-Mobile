@@ -153,10 +153,12 @@ class TerminalScreenInteractionTest {
     }
 
     @Test
-    fun headerShowsActiveSessionNameAndLabel() {
+    fun headerShowsActiveSessionNameAndHostInTwoLines() {
         setContent()
 
-        composeRule.onNodeWithText("Sesja 1 · Debian Mini PC").assertExists()
+        composeRule.onNodeWithText("Sesja 1").assertExists()
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+        composeRule.onNodeWithText("Sesja 1 · Debian Mini PC").assertDoesNotExist()
     }
 
     @Test

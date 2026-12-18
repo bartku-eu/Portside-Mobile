@@ -282,22 +282,28 @@ fun TerminalScreen(
         }
     }
 
+    val activeHostName = uiState.activeHostName
+    val activeDisplayName = uiState.activeSessionDisplayName
+    val headerTitle: String
+    val headerSubtitle: String?
+    if (showPicker) {
+        headerTitle = stringResource(R.string.nav_sessions)
+        headerSubtitle = null
+    } else if (activeDisplayName != null && activeHostName != null) {
+        headerTitle = activeDisplayName
+        headerSubtitle = activeHostName
+    } else {
+        headerTitle = activeDisplayName ?: activeHostName ?: stringResource(R.string.nav_sessions)
+        headerSubtitle = null
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column {
                 TerminalTopBar(
-                    title = if (showPicker) {
-                        stringResource(R.string.nav_sessions)
-                    } else {
-                        val hostName = uiState.activeHostName
-                        val displayName = uiState.activeSessionDisplayName
-                        if (hostName != null && displayName != null) {
-                            stringResource(R.string.terminal_header_title, displayName, hostName)
-                        } else {
-                            hostName ?: stringResource(R.string.nav_sessions)
-                        }
-                    },
+                    title = headerTitle,
+                    subtitle = headerSubtitle,
                     hasSessions = hasSessions,
                     activeSessionCount = uiState.activeConnectionCount,
                     pickerMode = showPicker,
@@ -476,6 +482,7 @@ fun TerminalScreen(
 @Composable
 private fun TerminalTopBar(
     title: String,
+    subtitle: String? = null,
     hasSessions: Boolean,
     activeSessionCount: Int,
     pickerMode: Boolean,
@@ -529,7 +536,7 @@ private fun TerminalTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(48.dp)
+                .height(56.dp)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -539,15 +546,28 @@ private fun TerminalTopBar(
                     contentDescription = stringResource(R.string.navigation_open_menu),
                 )
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Column(
                 modifier = Modifier.weight(1f),
-            )
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (hasSessions) {
                 IconButton(onClick = onOpenFontSize) {
                     Icon(
