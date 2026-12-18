@@ -18,6 +18,8 @@
 
     <string name="action_refresh">Refresh status</string>
     <string name="action_add_host">Add host</string>
+    <string name="group_collapse">Collapse group</string>
+    <string name="group_expand">Expand group</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>

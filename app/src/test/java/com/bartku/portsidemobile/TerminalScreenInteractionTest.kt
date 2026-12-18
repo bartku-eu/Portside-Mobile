@@ -128,6 +128,21 @@ class TerminalScreenInteractionTest {
     }
 
     @Test
+    fun pickerGroupHeaderCollapsesAndExpandsHosts() {
+        setContent(state = TerminalUiState())
+
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+        composeRule.onNodeWithText("HOMELAB & LAN").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Debian Mini PC").assertDoesNotExist()
+        composeRule.onNodeWithText("HOMELAB & LAN").assertExists()
+
+        composeRule.onNodeWithText("HOMELAB & LAN").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+    }
+
+    @Test
     fun headerShowsActiveSessionNameAndLabel() {
         setContent()
 

@@ -172,6 +172,41 @@ class DashboardScreenTest {
     }
 
     @Test
+    fun dashboardGroupHeaderCollapsesAndExpandsHosts() {
+        val host = Host(
+            id = 1L,
+            name = "Debian Mini PC",
+            groupName = "HOMELAB & LAN",
+            address = "192.168.1.20",
+            port = 22,
+            username = "bartku",
+            authType = AuthType.PASSWORD,
+        )
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        hosts = listOf(HostCardUi(host, HostStatus(HostState.ONLINE))),
+                        totalHostCount = 1,
+                        onlineCount = 1,
+                    ),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+        composeRule.onNodeWithText("HOMELAB & LAN").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Debian Mini PC").assertDoesNotExist()
+        composeRule.onNodeWithText("HOMELAB & LAN").assertExists()
+
+        composeRule.onNodeWithText("HOMELAB & LAN").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+    }
+
+    @Test
     fun summaryTilesInvokeFilterChanges() {
         var selectedFilter: DashboardFilter? = null
         composeRule.setContent {

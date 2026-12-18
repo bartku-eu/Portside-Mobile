@@ -104,6 +104,8 @@ import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.ui.components.EmptyStateLogo
+import com.bartku.portsidemobile.ui.components.HostGroupHeader
+import com.bartku.portsidemobile.ui.components.rememberCollapsedGroups
 import com.bartku.portsidemobile.ui.files.FilesSessionSummary
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.PowerAction
@@ -596,6 +598,7 @@ private fun HostList(
                     .thenBy { it.first.lowercase() },
             )
     }
+    val collapsedGroups = rememberCollapsedGroups()
 
     PullToRefreshBox(
         isRefreshing = uiState.isManualRefreshing,
@@ -608,27 +611,37 @@ private fun HostList(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             grouped.forEach { (groupName, cards) ->
+                val expanded = groupName !in collapsedGroups
                 item(key = "header-$groupName") {
-                    GroupHeader(name = groupName, count = cards.size)
-                }
-                items(items = cards, key = { it.host.id }) { card ->
-                    HostCard(
-                        card = card,
-                        onEdit = { onEditHost(card.host) },
-                        onDeleteRequest = { onDeleteRequest(card.host) },
-                        onWake = { onWakeHost(card.host) },
-                        onTerminal = { onTerminalHost(card.host) },
-                        onFiles = { onFilesHost(card.host) },
-                        terminalSessions = terminalSessions.filter { it.hostId == card.host.id },
-                        onOpenTerminalSession = onOpenTerminalSession,
-                        onNewTerminalSession = { onNewTerminalSession(card.host) },
-                        onCloseTerminalSession = onCloseTerminalSession,
-                        filesSessions = filesSessions.filter { it.hostId == card.host.id },
-                        onOpenFilesSession = onOpenFilesSession,
-                        onNewFilesSession = { onNewFilesSession(card.host) },
-                        onCloseFilesSession = onCloseFilesSession,
-                        onPowerRequest = { action -> onPowerRequest(card.host, action) },
+                    HostGroupHeader(
+                        name = groupName,
+                        expanded = expanded,
+                        onToggle = {
+                            if (expanded) collapsedGroups.add(groupName)
+                            else collapsedGroups.remove(groupName)
+                        },
                     )
+                }
+                if (expanded) {
+                    items(items = cards, key = { it.host.id }) { card ->
+                        HostCard(
+                            card = card,
+                            onEdit = { onEditHost(card.host) },
+                            onDeleteRequest = { onDeleteRequest(card.host) },
+                            onWake = { onWakeHost(card.host) },
+                            onTerminal = { onTerminalHost(card.host) },
+                            onFiles = { onFilesHost(card.host) },
+                            terminalSessions = terminalSessions.filter { it.hostId == card.host.id },
+                            onOpenTerminalSession = onOpenTerminalSession,
+                            onNewTerminalSession = { onNewTerminalSession(card.host) },
+                            onCloseTerminalSession = onCloseTerminalSession,
+                            filesSessions = filesSessions.filter { it.hostId == card.host.id },
+                            onOpenFilesSession = onOpenFilesSession,
+                            onNewFilesSession = { onNewFilesSession(card.host) },
+                            onCloseFilesSession = onCloseFilesSession,
+                            onPowerRequest = { action -> onPowerRequest(card.host, action) },
+                        )
+                    }
                 }
             }
         }
@@ -639,36 +652,6 @@ private fun groupOrder(name: String): Int = when {
     name.equals(HostValidator.DEFAULT_GROUP, ignoreCase = true) -> 0
     name.equals(HostValidator.TAILSCALE_GROUP, ignoreCase = true) -> 1
     else -> 2
-}
-
-@Composable
-private fun GroupHeader(name: String, count: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = name.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.2.sp,
-            modifier = Modifier.weight(1f),
-        )
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-        ) {
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
-    }
 }
 
 @Composable

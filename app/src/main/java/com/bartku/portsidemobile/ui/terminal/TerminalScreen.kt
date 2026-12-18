@@ -118,6 +118,7 @@ import com.bartku.portsidemobile.ui.components.HostGroupHeader
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.components.HostStatusDot
 import com.bartku.portsidemobile.ui.components.groupHostsForPicker
+import com.bartku.portsidemobile.ui.components.rememberCollapsedGroups
 import com.bartku.portsidemobile.ui.components.rememberHostPickerStatuses
 import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
 import com.termux.terminal.KeyHandler
@@ -949,6 +950,7 @@ private fun AddSessionSheet(
     onAddHost: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val collapsedGroups = rememberCollapsedGroups()
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -994,19 +996,26 @@ private fun AddSessionSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     groupedHosts.forEach { (groupName, groupHosts) ->
+                        val expanded = groupName !in collapsedGroups
                         item(key = "sheet-group-$groupName") {
                             HostGroupHeader(
                                 name = groupName,
-                                count = groupHosts.size,
+                                expanded = expanded,
+                                onToggle = {
+                                    if (expanded) collapsedGroups.add(groupName)
+                                    else collapsedGroups.remove(groupName)
+                                },
                                 modifier = Modifier.padding(horizontal = 4.dp),
                             )
                         }
-                        items(groupHosts, key = { it.id }) { host ->
-                            HostPickerCard(
-                                host = host,
-                                status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
-                                onClick = { onSelectHost(host) },
-                            )
+                        if (expanded) {
+                            items(groupHosts, key = { it.id }) { host ->
+                                HostPickerCard(
+                                    host = host,
+                                    status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
+                                    onClick = { onSelectHost(host) },
+                                )
+                            }
                         }
                     }
                 }
@@ -1337,6 +1346,7 @@ private fun HostPicker(
     hostStatuses: Map<Long, HostPickerStatus>,
     onSelectHost: (Host) -> Unit,
 ) {
+    val collapsedGroups = rememberCollapsedGroups()
     if (hosts.isEmpty()) {
         Box(
             modifier = Modifier
@@ -1395,19 +1405,26 @@ private fun HostPicker(
             }
         }
         groupedHosts.forEach { (groupName, groupHosts) ->
+            val expanded = groupName !in collapsedGroups
             item(key = "group-$groupName") {
                 HostGroupHeader(
                     name = groupName,
-                    count = groupHosts.size,
+                    expanded = expanded,
+                    onToggle = {
+                        if (expanded) collapsedGroups.add(groupName)
+                        else collapsedGroups.remove(groupName)
+                    },
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
-            items(groupHosts, key = { it.id }) { host ->
-                HostPickerCard(
-                    host = host,
-                    status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
-                    onClick = { onSelectHost(host) },
-                )
+            if (expanded) {
+                items(groupHosts, key = { it.id }) { host ->
+                    HostPickerCard(
+                        host = host,
+                        status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
+                        onClick = { onSelectHost(host) },
+                    )
+                }
             }
         }
     }

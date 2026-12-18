@@ -119,6 +119,7 @@ import com.bartku.portsidemobile.ui.components.HostGroupHeader
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.components.HostStatusDot
 import com.bartku.portsidemobile.ui.components.groupHostsForPicker
+import com.bartku.portsidemobile.ui.components.rememberCollapsedGroups
 import com.bartku.portsidemobile.ui.components.rememberHostPickerStatuses
 import java.time.Instant
 import java.time.ZoneId
@@ -1325,6 +1326,7 @@ private fun HostListForFiles(
     hostStatuses: Map<Long, HostPickerStatus>,
     onSelectHost: (Host) -> Unit,
 ) {
+    val collapsedGroups = rememberCollapsedGroups()
     if (hosts.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1359,34 +1361,41 @@ private fun HostListForFiles(
             )
         }
         groupedHosts.forEach { (groupName, groupHosts) ->
+            val expanded = groupName !in collapsedGroups
             item(key = "files-group-$groupName") {
                 HostGroupHeader(
                     name = groupName,
-                    count = groupHosts.size,
+                    expanded = expanded,
+                    onToggle = {
+                        if (expanded) collapsedGroups.add(groupName)
+                        else collapsedGroups.remove(groupName)
+                    },
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
-            items(groupHosts, key = { it.id }) { host ->
-                Surface(
-                    onClick = { onSelectHost(host) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(host.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                text = "${host.address}:${host.port}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+            if (expanded) {
+                items(groupHosts, key = { it.id }) { host ->
+                    Surface(
+                        onClick = { onSelectHost(host) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(host.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    text = "${host.address}:${host.port}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            HostStatusDot(status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING)
                         }
-                        HostStatusDot(status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING)
                     }
                 }
             }

@@ -292,6 +292,25 @@ class FilesScreenInteractionTest {
     }
 
     @Test
+    fun pickerGroupHeaderCollapsesAndExpandsHosts() {
+        setContent(
+            state = FilesUiState(),
+            hostStatuses = mapOf(1L to HostPickerStatus.ONLINE),
+        )
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+        composeRule.onNodeWithText("HOMELAB & LAN").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Debian Mini PC").assertDoesNotExist()
+        composeRule.onNodeWithText("HOMELAB & LAN").assertExists()
+
+        composeRule.onNodeWithText("HOMELAB & LAN").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Debian Mini PC").assertExists()
+    }
+
+    @Test
     fun terminalShortcutInvokesCallback() {
         var opened = 0
         setContent(onOpenTerminal = { opened++ })
