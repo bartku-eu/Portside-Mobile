@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -133,6 +134,7 @@ fun TerminalRoute(
     onOpenDrawer: () -> Unit,
     onAddHost: () -> Unit = {},
     onOpenSelectedSession: () -> Unit = {},
+    onOpenFiles: (Long) -> Unit = {},
 ) {
     val viewModel: TerminalViewModel = viewModel(
         factory = TerminalViewModel.factory(
@@ -193,6 +195,7 @@ fun TerminalRoute(
                 onOpenSelectedSession()
             }
         },
+        onOpenFiles = onOpenFiles,
         onAddSession = { host -> viewModel.addSession(host) },
         onSelectSession = { sessionId ->
             viewModel.selectSession(sessionId)
@@ -236,6 +239,7 @@ fun TerminalScreen(
     hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
     onAddHost: () -> Unit = {},
     onPickHost: (Host) -> Unit = {},
+    onOpenFiles: (Long) -> Unit = {},
 ) {
     val context = LocalContext.current
     val modifiers = remember { StickyModifiers() }
@@ -250,6 +254,7 @@ fun TerminalScreen(
     val pasteEmpty = stringResource(R.string.terminal_paste_empty)
     val hasSessions = uiState.sessions.isNotEmpty()
     val hasActiveSession = uiState.activeSessionId != null
+    val activeHostId = uiState.activeSession?.hostId
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val showPicker = selectionOnly || !hasActiveSession
     val handleHostSelected: (Host) -> Unit = if (selectionOnly) onPickHost else onAddSession
@@ -298,6 +303,7 @@ fun TerminalScreen(
                     onOpenFontSize = { fontSizeSheetOpen = true },
                     onOpenSessions = { sessionsSheetOpen = true },
                     onAdd = openAddAction,
+                    onOpenFiles = activeHostId?.let { hostId -> { onOpenFiles(hostId) } },
                 )
                 if (hasActiveSession && !showPicker) {
                     ConnectionBanner(uiState = uiState, onReconnect = onReconnect)
@@ -460,6 +466,7 @@ private fun TerminalTopBar(
     onOpenFontSize: () -> Unit,
     onOpenSessions: () -> Unit,
     onAdd: () -> Unit,
+    onOpenFiles: (() -> Unit)? = null,
 ) {
     if (pickerMode) {
         TopAppBar(
@@ -531,6 +538,14 @@ private fun TerminalTopBar(
                 modifier = Modifier.weight(1f),
             )
             if (hasSessions) {
+                if (onOpenFiles != null) {
+                    IconButton(onClick = onOpenFiles) {
+                        Icon(
+                            imageVector = Icons.Rounded.Folder,
+                            contentDescription = stringResource(R.string.terminal_open_files),
+                        )
+                    }
+                }
                 IconButton(onClick = onOpenFontSize) {
                     Icon(
                         imageVector = Icons.Rounded.FormatSize,

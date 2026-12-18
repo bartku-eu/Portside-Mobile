@@ -87,6 +87,7 @@ class TerminalScreenInteractionTest {
         onRenameSession: (String, String?) -> Unit = { _, _ -> },
         onFontSizeChange: (Int) -> Unit = {},
         onAddHost: () -> Unit = {},
+        onOpenFiles: (Long) -> Unit = {},
     ) {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
@@ -108,6 +109,7 @@ class TerminalScreenInteractionTest {
                     selectionOnly = selectionOnly,
                     onAddHost = onAddHost,
                     onPickHost = onPickHost,
+                    onOpenFiles = onOpenFiles,
                 )
             }
         }
@@ -130,6 +132,17 @@ class TerminalScreenInteractionTest {
         setContent()
 
         composeRule.onNodeWithText("Sesja 1 · Debian Mini PC").assertExists()
+    }
+
+    @Test
+    fun folderShortcutOpensFilesForActiveHost() {
+        var openedHostId: Long? = null
+        setContent(onOpenFiles = { openedHostId = it })
+
+        composeRule.onNodeWithContentDescription("Otwórz pliki tego hosta").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(1L, openedHostId)
     }
 
     @Test

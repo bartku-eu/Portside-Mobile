@@ -3,17 +3,22 @@ package com.bartku.portsidemobile
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.Favorite
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
+import com.bartku.portsidemobile.ui.files.FilesBackAction
 import com.bartku.portsidemobile.ui.files.FilesScreen
+import com.bartku.portsidemobile.ui.files.FilesSessionSummary
 import com.bartku.portsidemobile.ui.files.FilesUiState
+import com.bartku.portsidemobile.ui.files.decideFilesBack
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,9 +48,11 @@ class FilesScreenInteractionTest {
     )
 
     private val folderState = FilesUiState(
+        sessionId = "session-1",
         hostId = 1L,
         hostName = "Debian Mini PC",
         path = "/home/bartku/projects/portside",
+        homePath = "/home/bartku",
         entries = listOf(
             RemoteFileEntry(
                 name = "app-debug.apk",
@@ -62,12 +69,21 @@ class FilesScreenInteractionTest {
         hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
         favorites: List<Favorite> = emptyList(),
         favoritesVisible: Boolean = false,
+        pickerVisible: Boolean = false,
+        sessions: List<FilesSessionSummary> = emptyList(),
         onFavoritesVisibleChange: (Boolean) -> Unit = {},
         onAddFavorite: (RemoteFileEntry) -> Unit = {},
         onRemoveFavorite: (String) -> Unit = {},
         onOpenFavorite: (Favorite) -> Unit = {},
         onAddHost: () -> Unit = {},
+        onSelectHost: (Host) -> Unit = {},
         onBack: () -> Unit = {},
+        onHome: () -> Unit = {},
+        onOpenTerminal: () -> Unit = {},
+        onSelectSession: (String) -> Unit = {},
+        onCloseSession: (String) -> Unit = {},
+        onCloseAllSessions: () -> Unit = {},
+        onNewSession: () -> Unit = {},
         onUpload: () -> Unit = {},
         onNewFolder: () -> Unit = {},
         onNewFile: () -> Unit = {},
@@ -82,14 +98,22 @@ class FilesScreenInteractionTest {
                     hostStatuses = hostStatuses,
                     favorites = favorites,
                     favoritesVisible = favoritesVisible,
+                    pickerVisible = pickerVisible,
+                    sessions = sessions,
                     onFavoritesVisibleChange = onFavoritesVisibleChange,
                     onAddFavorite = onAddFavorite,
                     onRemoveFavorite = onRemoveFavorite,
                     onOpenFavorite = onOpenFavorite,
                     onOpenDrawer = {},
                     onAddHost = onAddHost,
-                    onSelectHost = {},
+                    onSelectHost = onSelectHost,
                     onBack = onBack,
+                    onHome = onHome,
+                    onOpenTerminal = onOpenTerminal,
+                    onSelectSession = onSelectSession,
+                    onCloseSession = onCloseSession,
+                    onCloseAllSessions = onCloseAllSessions,
+                    onNewSession = onNewSession,
                     onRefresh = {},
                     onOpenDirectory = {},
                     onEdit = {},
@@ -140,6 +164,163 @@ class FilesScreenInteractionTest {
         composeRule.onNodeWithContentDescription("Katalog nadrzędny").performClick()
         composeRule.waitForIdle()
         assertEquals(1, backCalls)
+    }
+
+    @Test
+    fun parentIconLongPressOpensHome() {
+        var backCalls = 0
+        var homeCalls = 0
+        setContent(onBack = { backCalls++ }, onHome = { homeCalls++ })
+
+        composeRule.onNodeWithContentDescription("Katalog nadrzędny").performTouchInput { longClick() }
+        composeRule.waitForIdle()
+        assertEquals(0, backCalls)
+        assertEquals(1, homeCalls)
+    }
+
+    @Test
+    fun decideFilesBackUsesHomeAndPickerRules() {
+        assertEquals(
+            FilesBackAction.CloseFavorites,
+            decideFilesBack(folderState, favoritesVisible = true, pickerVisible = false),
+        )
+        assertEquals(
+            null,
+            decideFilesBack(folderState, favoritesVisible = false, pickerVisible = true),
+        )
+        assertEquals(
+            FilesBackAction.GoUp,
+            decideFilesBack(folderState, favoritesVisible = false, pickerVisible = false),
+        )
+        assertEquals(
+            FilesBackAction.ShowPicker,
+            decideFilesBack(
+                folderState.copy(path = "/home/bartku"),
+                favoritesVisible = false,
+                pickerVisible = false,
+            ),
+        )
+        assertEquals(
+            FilesBackAction.ShowPicker,
+            decideFilesBack(
+                folderState.copy(path = "/"),
+                favoritesVisible = false,
+                pickerVisible = false,
+            ),
+        )
+        assertEquals(
+            FilesBackAction.ShowPicker,
+            decideFilesBack(
+                folderState.copy(isLoading = true, path = ""),
+                favoritesVisible = false,
+                pickerVisible = false,
+            ),
+        )
+        assertEquals(
+            null,
+            decideFilesBack(
+                folderState.copy(sessionId = null, hostName = null),
+                favoritesVisible = false,
+                pickerVisible = false,
+            ),
+        )
+    }
+
+    @Test
+    fun sessionsSheetListsSwitchesClosesAndAddsSessions() {
+        val first = FilesSessionSummary(
+            id = "session-1",
+            hostId = 1L,
+            hostName = "Debian Mini PC",
+            address = "192.168.1.20",
+            path = "/home/bartku/projects/portside",
+        )
+        val second = FilesSessionSummary(
+            id = "session-2",
+            hostId = 2L,
+            hostName = "Raspberry Pi",
+            address = "192.168.1.30",
+            path = "/home/pi",
+        )
+        var selected: String? = null
+        var closed: String? = null
+        var newSession = 0
+        setContent(
+            sessions = listOf(first, second),
+            onSelectSession = { selected = it },
+            onCloseSession = { closed = it },
+            onNewSession = { newSession++ },
+        )
+
+        composeRule.onNodeWithContentDescription("Sesje SFTP: 2").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Sesje SFTP").assertExists()
+        composeRule.onNodeWithText("Raspberry Pi").assertExists()
+        composeRule.onNodeWithText("/home/pi").assertExists()
+
+        composeRule.onNodeWithText("Raspberry Pi").performClick()
+        composeRule.waitForIdle()
+        assertEquals("session-2", selected)
+
+        composeRule.onNodeWithContentDescription("Sesje SFTP: 2").performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithContentDescription("Zamknij sesję")[0].performClick()
+        composeRule.waitForIdle()
+        assertEquals("session-1", closed)
+
+        composeRule.onNodeWithText("Nowa sesja").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, newSession)
+    }
+
+    @Test
+    fun terminalShortcutInvokesCallback() {
+        var opened = 0
+        setContent(onOpenTerminal = { opened++ })
+
+        composeRule.onNodeWithContentDescription("Otwórz terminal tego hosta").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun pickerShowsSessionsBadgeAndSelectingCreatesSession() {
+        var selectedHost: Host? = null
+        val session = FilesSessionSummary(
+            id = "session-1",
+            hostId = 1L,
+            hostName = "Debian Mini PC",
+            address = "192.168.1.20",
+            path = "/home/bartku",
+        )
+        setContent(
+            state = FilesUiState(),
+            hostStatuses = mapOf(1L to HostPickerStatus.ONLINE),
+            sessions = listOf(session),
+            onSelectHost = { selectedHost = it },
+        )
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Sesje SFTP: 1").assertExists()
+        composeRule.onNodeWithText("Debian Mini PC").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1L, selectedHost?.id)
+    }
+
+    @Test
+    fun pickerVisibleHidesActiveFolderAndKeepsSessionsBadge() {
+        val session = FilesSessionSummary(
+            id = "session-1",
+            hostId = 1L,
+            hostName = "Debian Mini PC",
+            address = "192.168.1.20",
+            path = "/home/bartku/projects/portside",
+        )
+        setContent(pickerVisible = true, sessions = listOf(session))
+
+        composeRule.onNodeWithText("Wybierz host SFTP").assertExists()
+        composeRule.onNodeWithContentDescription("Sesje SFTP: 1").assertExists()
+        composeRule.onNodeWithContentDescription("Otwórz terminal tego hosta").assertDoesNotExist()
     }
 
     @Test

@@ -254,6 +254,19 @@
     <string name="files_edit">Edytuj</string>
     <string name="files_actions">Akcje pliku</string>
     <string name="files_parent">Katalog nadrzędny</string>
+    <string name="files_home">Katalog domowy</string>
+    <string name="files_home_action">Wróć do katalogu domowego</string>
+    <string name="files_open_terminal">Otwórz terminal tego hosta</string>
+    <string name="files_sessions">Sesje SFTP</string>
+    <string name="files_sessions_title">Sesje SFTP</string>
+    <string name="files_sessions_count">Sesje SFTP: %1$d</string>
+    <string name="files_sessions_close_all">Zamknij wszystkie</string>
+    <string name="files_sessions_empty">Brak otwartych sesji SFTP</string>
+    <string name="files_close_session">Zamknij sesję</string>
+    <string name="files_new_session">Nowa sesja</string>
+    <string name="files_session_loading">Łączenie…</string>
+    <string name="files_session_active">Aktywna sesja SFTP</string>
+    <string name="files_drawer_long_press">Przytrzymaj, aby wybrać serwer</string>
     <string name="files_empty">Pusty katalog</string>
     <string name="files_choose_host">Wybierz host SFTP</string>
     <string name="files_favorites">Ulubione</string>
@@ -308,6 +321,7 @@
     <string name="terminal_session_name">Nazwa sesji</string>
     <string name="terminal_session_name_reset_hint">Pozostaw puste, aby przywrócić nazwę domyślną.</string>
     <string name="terminal_add_session">Nowa sesja</string>
+    <string name="terminal_open_files">Otwórz pliki tego hosta</string>
     <string name="terminal_font_size">Rozmiar czcionki</string>
     <string name="terminal_font_size_title">Rozmiar czcionki terminala</string>
     <string name="terminal_sessions_title">Aktywne sesje</string>

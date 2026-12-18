@@ -29,6 +29,7 @@ import com.bartku.portsidemobile.ssh.WakeOnLanSender
 import com.bartku.portsidemobile.terminal.GeneratedKeyManager
 import com.bartku.portsidemobile.terminal.HostActionService
 import com.bartku.portsidemobile.terminal.TerminalSessionManager
+import com.bartku.portsidemobile.ui.files.FilesSessionManager
 
 class PortsideApplication : Application() {
     override fun onCreate() {
@@ -67,5 +68,12 @@ class AppContainer(context: Context) {
         hostRepository = hostRepository,
         secretStore = secretStore,
         hostKeyVerifier = hostKeyVerifier,
+    )
+    val filesSessionManager: FilesSessionManager = FilesSessionManager(
+        context = context,
+        hostRepository = hostRepository,
+        secretStore = secretStore,
+        hostKeyVerifier = hostKeyVerifier,
+        favoriteRepository = favoriteRepository,
     )
 }

@@ -90,6 +90,8 @@ class TerminalSessionManager(
     fun openHostById(hostId: Long, reuseExisting: Boolean = true) {
         if (hostId <= 0L) return
         if (reuseExisting) {
+            val active = activeId?.let { holders[it] }
+            if (active != null && active.host.id == hostId) return
             val existing = holders.values.firstOrNull { it.host.id == hostId }
             if (existing != null) {
                 selectSession(existing.id)

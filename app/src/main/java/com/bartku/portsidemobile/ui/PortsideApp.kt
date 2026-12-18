@@ -3,8 +3,10 @@ package com.bartku.portsidemobile.ui
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Folder
@@ -35,12 +38,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -56,10 +63,12 @@ import com.bartku.portsidemobile.ui.components.HostKeyDialog
 import com.bartku.portsidemobile.ui.components.PortsideLogo
 import com.bartku.portsidemobile.ui.dashboard.DashboardRoute
 import com.bartku.portsidemobile.ui.files.FilesRoute
+import com.bartku.portsidemobile.ui.files.FilesViewModel
 import com.bartku.portsidemobile.ui.hosts.HostFormRoute
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
 import com.bartku.portsidemobile.ui.settings.SettingsViewModel
 import com.bartku.portsidemobile.ui.terminal.TerminalRoute
+import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
 import kotlinx.coroutines.launch
 
 private data class TopLevelDestination(
@@ -86,6 +95,15 @@ fun PortsideApp(
     val currentRoute = backStackEntry?.destination?.route
     val currentBaseRoute = currentRoute?.substringBefore('?')
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val filesViewModel: FilesViewModel = viewModel(
+        factory = FilesViewModel.factory(
+            hostRepository = container.hostRepository,
+            favoriteRepository = container.favoriteRepository,
+            manager = container.filesSessionManager,
+        ),
+    )
+    val filesState by filesViewModel.uiState.collectAsStateWithLifecycle()
+    val filesActive = filesState.sessionId != null
     val generatedPublicKey by settingsViewModel.generatedPublicKey.collectAsStateWithLifecycle()
     val knownHosts by settingsViewModel.knownHosts.collectAsStateWithLifecycle()
     val pendingHostKey by container.hostKeyPromptCoordinator.pending.collectAsStateWithLifecycle()
@@ -99,9 +117,16 @@ fun PortsideApp(
         drawerContent = {
             PortsideDrawerContent(
                 currentRoute = currentBaseRoute,
+                filesActive = filesActive,
                 onSelect = { route ->
                     scope.launch { drawerState.close() }
+                    if (route == "files") filesViewModel.dismissPicker()
                     navController.navigateTopLevel(route)
+                },
+                onLongSelectFiles = {
+                    scope.launch { drawerState.close() }
+                    filesViewModel.requestPicker()
+                    navController.navigateTopLevel("files")
                 },
             )
         },
@@ -136,6 +161,7 @@ fun PortsideApp(
                     onOpenDrawer = openDrawer,
                     onAddHost = { navController.navigate("host/edit") },
                     onOpenSelectedSession = { navController.navigate("terminal?hostId=0") },
+                    onOpenFiles = { hostId -> navController.navigate("files?hostId=$hostId") },
                 )
             }
             composable(
@@ -155,6 +181,7 @@ fun PortsideApp(
                     onFontSizeChange = settingsViewModel::setTerminalFontSize,
                     onOpenDrawer = openDrawer,
                     onAddHost = { navController.navigate("host/edit") },
+                    onOpenFiles = { hostId -> navController.navigate("files?hostId=$hostId") },
                 )
             }
             composable(
@@ -169,8 +196,10 @@ fun PortsideApp(
                 FilesRoute(
                     container = container,
                     hostId = entry.arguments?.getLong("hostId") ?: 0L,
+                    viewModel = filesViewModel,
                     onOpenDrawer = openDrawer,
                     onAddHost = { navController.navigate("host/edit") },
+                    onOpenTerminal = { hostId -> navController.navigate("terminal?hostId=$hostId") },
                 )
             }
             composable("settings") {
@@ -224,6 +253,8 @@ fun PortsideApp(
 fun PortsideDrawerContent(
     currentRoute: String?,
     onSelect: (String) -> Unit,
+    filesActive: Boolean = false,
+    onLongSelectFiles: (() -> Unit)? = null,
 ) {
     ModalDrawerSheet(
         modifier = Modifier
@@ -273,6 +304,8 @@ fun PortsideDrawerContent(
                     destination = destination,
                     selected = isDrawerDestinationSelected(currentRoute, destination.route),
                     onSelect = onSelect,
+                    showActiveDot = destination.route == "files" && filesActive,
+                    onLongSelect = if (destination.route == "files") onLongSelectFiles else null,
                 )
                 Spacer(Modifier.height(2.dp))
             }
@@ -295,11 +328,14 @@ fun PortsideDrawerContent(
 private fun isDrawerDestinationSelected(currentRoute: String?, destinationRoute: String): Boolean =
     currentRoute == destinationRoute || (destinationRoute == "sessions" && currentRoute == "terminal")
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DrawerDestinationItem(
     destination: TopLevelDestination,
     selected: Boolean,
     onSelect: (String) -> Unit,
+    showActiveDot: Boolean = false,
+    onLongSelect: (() -> Unit)? = null,
 ) {
     val containerColor = if (selected) {
         MaterialTheme.colorScheme.primaryContainer
@@ -311,21 +347,43 @@ private fun DrawerDestinationItem(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val longPressLabel = stringResource(R.string.files_drawer_long_press)
+    val activeDescription = stringResource(R.string.files_session_active)
+    val statusColors = LocalPortsideStatusColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
             .background(containerColor)
-            .clickable(role = Role.Button) { onSelect(destination.route) }
+            .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = if (onLongSelect != null) longPressLabel else null,
+                onLongClick = onLongSelect,
+                onClick = { onSelect(destination.route) },
+            )
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = destination.icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(24.dp),
-        )
+        Box(modifier = Modifier.size(24.dp)) {
+            Icon(
+                imageVector = destination.icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(24.dp),
+            )
+            if (showActiveDot) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(statusColors.online)
+                        .semantics { contentDescription = activeDescription },
+                )
+            }
+        }
         Spacer(Modifier.width(16.dp))
         Text(
             text = stringResource(destination.labelRes),

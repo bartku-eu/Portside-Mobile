@@ -33,6 +33,7 @@ import com.bartku.portsidemobile.ui.hosts.HostFormUiState
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.ui.files.FilesScreen
+import com.bartku.portsidemobile.ui.files.FilesSessionSummary
 import com.bartku.portsidemobile.ui.files.FilesUiState
 import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
@@ -131,6 +132,25 @@ class ScreenScreenshotTest {
                     PortsideDrawerContent(
                         currentRoute = "dashboard",
                         onSelect = {},
+                    )
+                },
+            ) {
+                DashboardScreen(uiState = populatedState())
+            }
+        }
+    }
+
+    @Test
+    fun dashboardWithDrawerAndActiveFilesDark() {
+        capture("drawer_files_active_dark") {
+            val drawerState = rememberDrawerState(initialValue = DrawerValue.Open)
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    PortsideDrawerContent(
+                        currentRoute = "dashboard",
+                        onSelect = {},
+                        filesActive = true,
                     )
                 },
             ) {
@@ -367,11 +387,29 @@ class ScreenScreenshotTest {
         ),
     )
 
+    private fun sampleSessions(): List<FilesSessionSummary> = listOf(
+        FilesSessionSummary(
+            id = "session-1",
+            hostId = 1L,
+            hostName = "Debian Mini PC",
+            address = "192.168.1.20",
+            path = "/home/bartku/projects/portside",
+        ),
+        FilesSessionSummary(
+            id = "session-2",
+            hostId = 2L,
+            hostName = "Homeport RPi 4",
+            address = "192.168.1.40",
+            path = "/home/pi/docker",
+        ),
+    )
+
     @Composable
     private fun FilesTestContent(
         state: FilesUiState = FilesUiState(),
         favorites: List<Favorite> = emptyList(),
         favoritesVisible: Boolean = false,
+        sessions: List<FilesSessionSummary> = emptyList(),
     ) {
         val hosts = populatedState().hosts.map { it.host }
         FilesScreen(
@@ -387,6 +425,7 @@ class ScreenScreenshotTest {
             ),
             favorites = favorites,
             favoritesVisible = favoritesVisible,
+            sessions = sessions,
             onOpenDrawer = {},
             onAddHost = {},
             onSelectHost = {},
@@ -433,7 +472,11 @@ class ScreenScreenshotTest {
     @Test
     fun filesFolderDark() {
         capture("files_folder_dark") {
-            FilesTestContent(state = folderState(), favorites = sampleFavorites())
+            FilesTestContent(
+                state = folderState(),
+                favorites = sampleFavorites(),
+                sessions = sampleSessions(),
+            )
         }
     }
 
@@ -444,15 +487,37 @@ class ScreenScreenshotTest {
                 state = folderState(),
                 favorites = sampleFavorites(),
                 favoritesVisible = true,
+                sessions = sampleSessions(),
             )
         }
+    }
+
+    @Test
+    fun filesSessionsDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                FilesTestContent(
+                    state = folderState(),
+                    favorites = sampleFavorites(),
+                    sessions = sampleSessions(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Sesje SFTP: 2").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/files_sessions_dark.png")
     }
 
     @Test
     fun filesFolderExpandedDark() {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
-                FilesTestContent(state = folderState(), favorites = sampleFavorites())
+                FilesTestContent(
+                    state = folderState(),
+                    favorites = sampleFavorites(),
+                    sessions = sampleSessions(),
+                )
             }
         }
         composeRule.waitForIdle()
@@ -465,7 +530,11 @@ class ScreenScreenshotTest {
     fun filesFolderExpandedLight() {
         composeRule.setContent {
             PortsideTheme(darkTheme = false) {
-                FilesTestContent(state = folderState(), favorites = sampleFavorites())
+                FilesTestContent(
+                    state = folderState(),
+                    favorites = sampleFavorites(),
+                    sessions = sampleSessions(),
+                )
             }
         }
         composeRule.waitForIdle()

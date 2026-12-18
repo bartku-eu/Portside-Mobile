@@ -254,6 +254,19 @@
     <string name="files_edit">Edit</string>
     <string name="files_actions">File actions</string>
     <string name="files_parent">Parent folder</string>
+    <string name="files_home">Home folder</string>
+    <string name="files_home_action">Go to home folder</string>
+    <string name="files_open_terminal">Open terminal for this host</string>
+    <string name="files_sessions">SFTP sessions</string>
+    <string name="files_sessions_title">SFTP sessions</string>
+    <string name="files_sessions_count">SFTP sessions: %1$d</string>
+    <string name="files_sessions_close_all">Close all</string>
+    <string name="files_sessions_empty">No open SFTP sessions</string>
+    <string name="files_close_session">Close session</string>
+    <string name="files_new_session">New session</string>
+    <string name="files_session_loading">Connecting…</string>
+    <string name="files_session_active">Active SFTP session</string>
+    <string name="files_drawer_long_press">Hold to choose a server</string>
     <string name="files_empty">Empty directory</string>
     <string name="files_choose_host">Choose an SFTP host</string>
     <string name="files_favorites">Favorites</string>
@@ -308,6 +321,7 @@
     <string name="terminal_session_name">Session name</string>
     <string name="terminal_session_name_reset_hint">Leave empty to restore the default name.</string>
     <string name="terminal_add_session">New session</string>
+    <string name="terminal_open_files">Open files for this host</string>
     <string name="terminal_font_size">Font size</string>
     <string name="terminal_font_size_title">Terminal font size</string>
     <string name="terminal_sessions_title">Active sessions</string>

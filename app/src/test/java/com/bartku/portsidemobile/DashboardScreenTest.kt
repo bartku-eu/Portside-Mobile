@@ -1,10 +1,12 @@
 package com.bartku.portsidemobile
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ui.PortsideDrawerContent
@@ -65,6 +67,44 @@ class DashboardScreenTest {
         composeRule.onNodeWithText("Ustawienia").performClick()
 
         assertEquals("settings", selected)
+    }
+
+    @Test
+    fun drawerFilesShowsActiveSftpDotAndLongPressRequestsPicker() {
+        var selected: String? = null
+        var longPresses = 0
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                PortsideDrawerContent(
+                    currentRoute = "dashboard",
+                    filesActive = true,
+                    onSelect = { selected = it },
+                    onLongSelectFiles = { longPresses++ },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Aktywna sesja SFTP").assertExists()
+        composeRule.onNodeWithText("Pliki").performTouchInput { longClick() }
+        composeRule.waitForIdle()
+
+        assertEquals(1, longPresses)
+        assertEquals(null, selected)
+    }
+
+    @Test
+    fun drawerFilesHidesDotWithoutActiveSession() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                PortsideDrawerContent(
+                    currentRoute = "dashboard",
+                    filesActive = false,
+                    onSelect = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Aktywna sesja SFTP").assertDoesNotExist()
     }
 
     @Test

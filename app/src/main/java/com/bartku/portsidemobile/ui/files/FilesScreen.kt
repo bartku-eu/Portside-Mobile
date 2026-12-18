@@ -15,8 +15,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,12 +36,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -52,6 +58,9 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,7 +68,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -79,6 +90,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -87,6 +99,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -96,7 +109,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
@@ -114,30 +126,44 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
 
+internal enum class FilesBackAction {
+    GoUp,
+    ShowPicker,
+    CloseFavorites,
+}
+
+internal fun decideFilesBack(
+    state: FilesUiState,
+    favoritesVisible: Boolean,
+    pickerVisible: Boolean,
+): FilesBackAction? = when {
+    favoritesVisible -> FilesBackAction.CloseFavorites
+    pickerVisible || state.sessionId == null -> null
+    state.isLoading || state.path.isEmpty() || state.path == "/" || state.path == state.homePath ->
+        FilesBackAction.ShowPicker
+    else -> FilesBackAction.GoUp
+}
+
 @Composable
 fun FilesRoute(
     container: AppContainer,
     hostId: Long,
+    viewModel: FilesViewModel,
     onOpenDrawer: () -> Unit,
     onAddHost: () -> Unit = {},
+    onOpenTerminal: (Long) -> Unit = {},
 ) {
-    val viewModel: FilesViewModel = viewModel(
-        factory = FilesViewModel.factory(
-            container.hostRepository,
-            container.secretStore,
-            container.hostKeyVerifier,
-            container.favoriteRepository,
-        ),
-    )
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val sessions by viewModel.sessions.collectAsStateWithLifecycle()
+    val pickerRequested by viewModel.showPicker.collectAsStateWithLifecycle()
+    val hostPicker = pickerRequested || state.sessionId == null
     val hostStatuses = rememberHostPickerStatuses(
         hosts = hosts,
         networkProbe = container.networkProbe,
         settingsRepository = container.settingsRepository,
     )
-    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(hostId) {
@@ -160,27 +186,34 @@ fun FilesRoute(
     var pendingDownload by remember { mutableStateOf<RemoteFileEntry?>(null) }
     var favoritesVisible by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(state.hostName) {
+    LaunchedEffect(state.sessionId) {
         favoritesVisible = false
+    }
+    LaunchedEffect(hostPicker) {
+        if (hostPicker) favoritesVisible = false
     }
 
     val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             val name = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "upload.bin" } ?: "upload.bin"
-            viewModel.upload(context, uri, name)
+            viewModel.upload(uri, name)
         }
     }
     val downloadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
         val entry = pendingDownload
         pendingDownload = null
-        if (uri != null && entry != null) viewModel.download(context, entry, uri)
+        if (uri != null && entry != null) viewModel.download(entry, uri)
     }
 
-    BackHandler(enabled = state.hostName != null) {
-        viewModel.closeHost()
-    }
     BackHandler(enabled = favoritesVisible) {
         favoritesVisible = false
+    }
+    BackHandler(enabled = !favoritesVisible && !hostPicker && state.sessionId != null) {
+        when (decideFilesBack(state, favoritesVisible = false, pickerVisible = false)) {
+            FilesBackAction.GoUp -> viewModel.goUp()
+            FilesBackAction.ShowPicker -> viewModel.requestPicker()
+            FilesBackAction.CloseFavorites, null -> Unit
+        }
     }
 
     FilesScreen(
@@ -190,6 +223,8 @@ fun FilesRoute(
         hostStatuses = hostStatuses,
         favorites = favorites,
         favoritesVisible = favoritesVisible,
+        pickerVisible = hostPicker,
+        sessions = sessions,
         onFavoritesVisibleChange = { favoritesVisible = it },
         onAddFavorite = viewModel::addFavorite,
         onRemoveFavorite = viewModel::removeFavorite,
@@ -212,8 +247,14 @@ fun FilesRoute(
         },
         onOpenDrawer = onOpenDrawer,
         onAddHost = onAddHost,
-        onSelectHost = { viewModel.openHost(it.id) },
-        onBack = { viewModel.goUp() },
+        onSelectHost = { viewModel.openHostFromPicker(it.id) },
+        onBack = viewModel::goUp,
+        onHome = viewModel::goHome,
+        onOpenTerminal = { state.hostId?.let(onOpenTerminal) },
+        onSelectSession = viewModel::selectSession,
+        onCloseSession = viewModel::closeSession,
+        onCloseAllSessions = viewModel::closeAllSessions,
+        onNewSession = viewModel::requestPicker,
         onRefresh = viewModel::refresh,
         onOpenDirectory = viewModel::openDirectory,
         onEdit = { entry ->
@@ -340,6 +381,8 @@ internal fun FilesScreen(
     hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
     favorites: List<Favorite> = emptyList(),
     favoritesVisible: Boolean = false,
+    pickerVisible: Boolean = false,
+    sessions: List<FilesSessionSummary> = emptyList(),
     onFavoritesVisibleChange: (Boolean) -> Unit = {},
     onAddFavorite: (RemoteFileEntry) -> Unit = {},
     onRemoveFavorite: (String) -> Unit = {},
@@ -348,6 +391,12 @@ internal fun FilesScreen(
     onAddHost: () -> Unit,
     onSelectHost: (Host) -> Unit,
     onBack: () -> Unit,
+    onHome: () -> Unit = {},
+    onOpenTerminal: () -> Unit = {},
+    onSelectSession: (String) -> Unit = {},
+    onCloseSession: (String) -> Unit = {},
+    onCloseAllSessions: () -> Unit = {},
+    onNewSession: () -> Unit = {},
     onRefresh: () -> Unit,
     onOpenDirectory: (RemoteFileEntry) -> Unit,
     onEdit: (RemoteFileEntry) -> Unit,
@@ -359,12 +408,14 @@ internal fun FilesScreen(
     onNewFile: () -> Unit,
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
+    var sessionsSheetOpen by remember { mutableStateOf(false) }
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val showFolderActions = state.hostName != null && !state.isLoading && !favoritesVisible
+    val hostPicker = pickerVisible || state.hostName == null
+    val showFolderActions = !hostPicker && !state.isLoading && !favoritesVisible
     val scrimInteraction = remember { MutableInteractionSource() }
     val favoritePaths = remember(favorites) { favorites.map { it.path }.toSet() }
 
-    LaunchedEffect(state.path, state.hostName) {
+    LaunchedEffect(state.path, state.sessionId, hostPicker) {
         fabExpanded = false
     }
     LaunchedEffect(state.isLoading) {
@@ -372,6 +423,9 @@ internal fun FilesScreen(
     }
     LaunchedEffect(favoritesVisible) {
         if (favoritesVisible) fabExpanded = false
+    }
+    LaunchedEffect(hostPicker) {
+        if (hostPicker) fabExpanded = false
     }
     BackHandler(enabled = fabExpanded) {
         fabExpanded = false
@@ -406,24 +460,21 @@ internal fun FilesScreen(
                             Column {
                                 Text(
                                     text = stringResource(
-                                        if (favoritesVisible) R.string.files_favorites else R.string.nav_files,
+                                        if (favoritesVisible && !hostPicker) {
+                                            R.string.files_favorites
+                                        } else {
+                                            R.string.nav_files
+                                        },
                                     ),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                if (favoritesVisible && state.hostName != null) {
+                                if (!hostPicker && favoritesVisible) {
                                     Text(
                                         text = state.hostName,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                } else if (state.hostName != null) {
-                                    Text(
-                                        text = state.path,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontFamily = FontFamily.Monospace,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -432,7 +483,13 @@ internal fun FilesScreen(
                             }
                         },
                         actions = {
-                            if (state.hostName == null) {
+                            if (hostPicker) {
+                                if (sessions.isNotEmpty()) {
+                                    FilesSessionsBadgeButton(
+                                        count = sessions.size,
+                                        onClick = { sessionsSheetOpen = true },
+                                    )
+                                }
                                 IconButton(onClick = onAddHost) {
                                     Icon(
                                         imageVector = Icons.Rounded.Add,
@@ -448,21 +505,30 @@ internal fun FilesScreen(
                                     )
                                 }
                             } else {
-                                IconButton(onClick = onBack, enabled = state.path != "/") {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ArrowUpward,
-                                        contentDescription = stringResource(R.string.files_parent),
-                                    )
-                                }
+                                FilesUpButton(
+                                    canGoUp = state.path != "/" && state.path.isNotEmpty(),
+                                    onBack = onBack,
+                                    onHome = onHome,
+                                )
                                 IconButton(onClick = { onFavoritesVisibleChange(true) }) {
                                     Icon(
                                         imageVector = Icons.Rounded.StarBorder,
                                         contentDescription = stringResource(R.string.files_favorites),
                                     )
                                 }
+                                IconButton(onClick = onOpenTerminal) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Terminal,
+                                        contentDescription = stringResource(R.string.files_open_terminal),
+                                    )
+                                }
                                 IconButton(onClick = onRefresh) {
                                     Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
                                 }
+                                FilesSessionsBadgeButton(
+                                    count = sessions.size,
+                                    onClick = { sessionsSheetOpen = true },
+                                )
                             }
                         },
                     )
@@ -474,10 +540,24 @@ internal fun FilesScreen(
                         .fillMaxSize()
                         .padding(padding),
                 ) {
-                    if (state.busy) {
+                    if (!hostPicker && !favoritesVisible && state.path.isNotEmpty()) {
+                        Text(
+                            text = state.path,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 6.dp),
+                        )
+                    }
+                    if (state.busy && !hostPicker) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
-                    if (state.hostName == null) {
+                    if (hostPicker) {
                         HostListForFiles(
                             hosts = hosts,
                             hostStatuses = hostStatuses,
@@ -538,7 +618,7 @@ internal fun FilesScreen(
             }
         }
 
-        if (fabExpanded && !favoritesVisible) {
+        if (fabExpanded && !favoritesVisible && !hostPicker) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -574,6 +654,254 @@ internal fun FilesScreen(
                     onNewFile()
                 },
             )
+        }
+    }
+
+    if (sessionsSheetOpen) {
+        FilesSessionsSheet(
+            sessions = sessions,
+            activeSessionId = state.sessionId,
+            onSelect = { sessionId ->
+                sessionsSheetOpen = false
+                onSelectSession(sessionId)
+            },
+            onClose = onCloseSession,
+            onCloseAll = {
+                sessionsSheetOpen = false
+                onCloseAllSessions()
+            },
+            onNewSession = {
+                sessionsSheetOpen = false
+                onNewSession()
+            },
+            onDismiss = { sessionsSheetOpen = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FilesUpButton(
+    canGoUp: Boolean,
+    onBack: () -> Unit,
+    onHome: () -> Unit,
+) {
+    val contentColor = LocalContentColor.current
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.files_parent),
+                onLongClickLabel = stringResource(R.string.files_home_action),
+                onClick = { if (canGoUp) onBack() },
+                onLongClick = onHome,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.ArrowUpward,
+            contentDescription = stringResource(R.string.files_parent),
+            tint = if (canGoUp) contentColor else contentColor.copy(alpha = 0.38f),
+        )
+    }
+}
+
+@Composable
+private fun FilesSessionsBadgeButton(
+    count: Int,
+    onClick: () -> Unit,
+) {
+    val description = if (count > 0) {
+        stringResource(R.string.files_sessions_count, count)
+    } else {
+        stringResource(R.string.files_sessions)
+    }
+    IconButton(onClick = onClick) {
+        BadgedBox(
+            badge = {
+                if (count > 0) {
+                    Badge {
+                        Text(text = if (count > 99) "99+" else count.toString())
+                    }
+                }
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Layers,
+                contentDescription = description,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FilesSessionsSheet(
+    sessions: List<FilesSessionSummary>,
+    activeSessionId: String?,
+    onSelect: (String) -> Unit,
+    onClose: (String) -> Unit,
+    onCloseAll: () -> Unit,
+    onNewSession: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.files_sessions_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = sessions.size.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (sessions.isNotEmpty()) {
+                TextButton(
+                    onClick = onCloseAll,
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(
+                        text = stringResource(R.string.files_sessions_close_all),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            if (sessions.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.files_sessions_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 380.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(sessions, key = { it.id }) { session ->
+                        FilesSessionRow(
+                            session = session,
+                            selected = session.id == activeSessionId,
+                            onSelect = { onSelect(session.id) },
+                            onClose = { onClose(session.id) },
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = onNewSession,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(vertical = 12.dp),
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.files_new_session))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilesSessionRow(
+    session: FilesSessionSummary,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Surface(
+        onClick = onSelect,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.surfaceVariant
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (session.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Folder,
+                    contentDescription = null,
+                    tint = if (session.hasError) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = session.hostName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = when {
+                        session.isLoading -> stringResource(R.string.files_session_loading)
+                        session.path.isNotEmpty() -> session.path
+                        else -> session.address
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = if (session.path.isNotEmpty() && !session.isLoading) {
+                            FontFamily.Monospace
+                        } else {
+                            FontFamily.Default
+                        },
+                    ),
+                    color = if (session.hasError) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.files_close_session),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }
