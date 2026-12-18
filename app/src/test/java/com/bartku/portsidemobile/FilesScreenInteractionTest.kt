@@ -317,7 +317,7 @@ class FilesScreenInteractionTest {
         composeRule.onNodeWithText("Pliki").assertExists()
         composeRule.onNodeWithText("Debian Mini PC").assertExists()
         composeRule.onNodeWithContentDescription("Katalog nadrzędny").assertExists()
-        composeRule.onNodeWithContentDescription("Odśwież status").assertExists()
+        composeRule.onNodeWithContentDescription("Odśwież status").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Ulubione").assertExists()
         composeRule.onNodeWithContentDescription("Otwórz terminal tego hosta").assertExists()
     }

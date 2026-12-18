@@ -32,6 +32,7 @@ data class FilesUiState(
     val entries: List<RemoteFileEntry> = emptyList(),
     val isLoading: Boolean = false,
     val busy: Boolean = false,
+    val refreshing: Boolean = false,
     val error: String? = null,
     val message: String? = null,
 )

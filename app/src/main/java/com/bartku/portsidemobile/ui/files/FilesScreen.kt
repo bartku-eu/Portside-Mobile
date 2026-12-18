@@ -56,7 +56,6 @@ import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NoteAdd
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -81,6 +80,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -161,7 +161,7 @@ fun FilesRoute(
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val pickerRequested by viewModel.showPicker.collectAsStateWithLifecycle()
     val hostPicker = pickerRequested || state.sessionId == null
-    val hostStatuses = rememberHostPickerStatuses(
+    val hostPickerStatuses = rememberHostPickerStatuses(
         hosts = hosts,
         networkProbe = container.networkProbe,
         settingsRepository = container.settingsRepository,
@@ -222,7 +222,9 @@ fun FilesRoute(
         hosts = hosts,
         state = state,
         snackbarHostState = snackbar,
-        hostStatuses = hostStatuses,
+        hostStatuses = hostPickerStatuses.statuses,
+        hostsRefreshing = hostPickerStatuses.isRefreshing,
+        onRefreshHosts = hostPickerStatuses.refresh,
         favorites = favorites,
         favoritesVisible = favoritesVisible,
         pickerVisible = hostPicker,
@@ -382,6 +384,8 @@ internal fun FilesScreen(
     state: FilesUiState,
     snackbarHostState: SnackbarHostState,
     hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
+    hostsRefreshing: Boolean = false,
+    onRefreshHosts: () -> Unit = {},
     favorites: List<Favorite> = emptyList(),
     favoritesVisible: Boolean = false,
     pickerVisible: Boolean = false,
@@ -509,9 +513,6 @@ internal fun FilesScreen(
                                     onBack = onBack,
                                     onHome = onHome,
                                 )
-                                IconButton(onClick = onRefresh) {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
-                                }
                                 IconButton(onClick = { onFavoritesVisibleChange(true) }) {
                                     Icon(
                                         imageVector = Icons.Rounded.StarBorder,
@@ -575,6 +576,8 @@ internal fun FilesScreen(
                         HostListForFiles(
                             hosts = hosts,
                             hostStatuses = hostStatuses,
+                            hostsRefreshing = hostsRefreshing,
+                            onRefreshHosts = onRefreshHosts,
                             onSelectHost = onSelectHost,
                         )
                     } else if (state.isLoading) {
@@ -588,43 +591,49 @@ internal fun FilesScreen(
                             onRemoveFavorite = onRemoveFavorite,
                         )
                     } else {
-                        LazyColumn(
+                        PullToRefreshBox(
+                            isRefreshing = state.refreshing,
+                            onRefresh = onRefresh,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (state.entries.isEmpty()) {
-                                item {
-                                    Text(
-                                        text = stringResource(R.string.files_empty),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(16.dp),
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (state.entries.isEmpty()) {
+                                    item {
+                                        Text(
+                                            text = stringResource(R.string.files_empty),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(16.dp),
+                                        )
+                                    }
+                                }
+                                items(state.entries, key = { it.path }) { entry ->
+                                    val isFavorite = entry.path in favoritePaths
+                                    FileRow(
+                                        entry = entry,
+                                        isFavorite = isFavorite,
+                                        onClick = {
+                                            if (entry.isDirectory) {
+                                                onOpenDirectory(entry)
+                                            }
+                                        },
+                                        onEdit = { onEdit(entry) },
+                                        onDownload = { onDownload(entry) },
+                                        onToggleFavorite = {
+                                            if (isFavorite) {
+                                                onRemoveFavorite(entry.path)
+                                            } else {
+                                                onAddFavorite(entry)
+                                            }
+                                        },
+                                        onRename = { onRename(entry) },
+                                        onDelete = { onDelete(entry) },
                                     )
                                 }
-                            }
-                            items(state.entries, key = { it.path }) { entry ->
-                                val isFavorite = entry.path in favoritePaths
-                                FileRow(
-                                    entry = entry,
-                                    isFavorite = isFavorite,
-                                    onClick = {
-                                        if (entry.isDirectory) {
-                                            onOpenDirectory(entry)
-                                        }
-                                    },
-                                    onEdit = { onEdit(entry) },
-                                    onDownload = { onDownload(entry) },
-                                    onToggleFavorite = {
-                                        if (isFavorite) {
-                                            onRemoveFavorite(entry.path)
-                                        } else {
-                                            onAddFavorite(entry)
-                                        }
-                                    },
-                                    onRename = { onRename(entry) },
-                                    onDelete = { onDelete(entry) },
-                                )
                             }
                         }
                     }
@@ -1320,10 +1329,13 @@ private fun TextInputDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HostListForFiles(
     hosts: List<Host>,
     hostStatuses: Map<Long, HostPickerStatus>,
+    hostsRefreshing: Boolean = false,
+    onRefreshHosts: () -> Unit = {},
     onSelectHost: (Host) -> Unit,
 ) {
     val collapsedGroups = rememberCollapsedGroups()
@@ -1346,55 +1358,61 @@ private fun HostListForFiles(
         return
     }
     val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
-    LazyColumn(
+    PullToRefreshBox(
+        isRefreshing = hostsRefreshing,
+        onRefresh = onRefreshHosts,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            Text(
-                text = stringResource(R.string.files_choose_host),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-        groupedHosts.forEach { (groupName, groupHosts) ->
-            val expanded = groupName !in collapsedGroups
-            item(key = "files-group-$groupName") {
-                HostGroupHeader(
-                    name = groupName,
-                    expanded = expanded,
-                    onToggle = {
-                        if (expanded) collapsedGroups.add(groupName)
-                        else collapsedGroups.remove(groupName)
-                    },
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Text(
+                    text = stringResource(R.string.files_choose_host),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
-            if (expanded) {
-                items(groupHosts, key = { it.id }) { host ->
-                    Surface(
-                        onClick = { onSelectHost(host) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(host.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    text = "${host.address}:${host.port}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+            groupedHosts.forEach { (groupName, groupHosts) ->
+                val expanded = groupName !in collapsedGroups
+                item(key = "files-group-$groupName") {
+                    HostGroupHeader(
+                        name = groupName,
+                        expanded = expanded,
+                        onToggle = {
+                            if (expanded) collapsedGroups.add(groupName)
+                            else collapsedGroups.remove(groupName)
+                        },
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+                if (expanded) {
+                    items(groupHosts, key = { it.id }) { host ->
+                        Surface(
+                            onClick = { onSelectHost(host) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(host.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        text = "${host.address}:${host.port}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                HostStatusDot(status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING)
                             }
-                            HostStatusDot(status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING)
                         }
                     }
                 }

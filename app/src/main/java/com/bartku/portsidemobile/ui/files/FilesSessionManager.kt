@@ -280,15 +280,19 @@ class FilesSessionManager(
         val holder = activeHolder() ?: return
         val path = holder.state.path
         holder.scope.launch {
-            updateHolder(holder) { it.copy(busy = true, error = null) }
+            updateHolder(holder) { it.copy(busy = true, refreshing = true, error = null) }
             try {
                 val operations = holder.operations ?: reconnectOperations(holder)
                     ?: error("Brak połączenia SFTP.")
                 val entries = listPath(holder, operations, path)
-                updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                updateHolder(holder) { it.copy(entries = entries, busy = false, refreshing = false) }
             } catch (error: Exception) {
                 updateHolder(holder) {
-                    it.copy(busy = false, error = error.message ?: "Błąd listowania katalogu.")
+                    it.copy(
+                        busy = false,
+                        refreshing = false,
+                        error = error.message ?: "Błąd listowania katalogu.",
+                    )
                 }
             }
         }

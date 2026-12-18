@@ -207,6 +207,23 @@ class DashboardScreenTest {
     }
 
     @Test
+    fun topBarHasNoRefreshButton() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        totalHostCount = 1,
+                        onlineCount = 1,
+                    ),
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Odśwież status").assertDoesNotExist()
+    }
+
+    @Test
     fun summaryTilesInvokeFilterChanges() {
         var selectedFilter: DashboardFilter? = null
         composeRule.setContent {

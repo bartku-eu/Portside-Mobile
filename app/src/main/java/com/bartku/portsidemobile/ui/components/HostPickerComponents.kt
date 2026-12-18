@@ -158,21 +158,32 @@ fun HostStatusDot(
     )
 }
 
+data class HostPickerStatusesState(
+    val statuses: Map<Long, HostPickerStatus>,
+    val isRefreshing: Boolean,
+    val refresh: () -> Unit,
+)
+
 @Composable
 fun rememberHostPickerStatuses(
     hosts: List<Host>,
     networkProbe: NetworkProbe,
     settingsRepository: SettingsRepository,
-): Map<Long, HostPickerStatus> {
+): HostPickerStatusesState {
     var statuses by remember { mutableStateOf<Map<Long, HostPickerStatus>>(emptyMap()) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var refreshRequest by remember { mutableStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(hosts, networkProbe, settingsRepository) {
+    LaunchedEffect(hosts, networkProbe, settingsRepository, refreshRequest) {
         if (hosts.isEmpty()) {
             statuses = emptyMap()
+            isRefreshing = false
             return@LaunchedEffect
         }
         val settings = settingsRepository.settings.first()
-        statuses = hosts.associate { it.id to HostPickerStatus.CHECKING }
+        if (refreshRequest == 0) {
+            statuses = hosts.associate { it.id to HostPickerStatus.CHECKING }
+        }
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 val results = coroutineScope {
@@ -188,9 +199,21 @@ fun rememberHostPickerStatuses(
                 statuses = results.associate { (hostId, result) ->
                     hostId to if (result.online) HostPickerStatus.ONLINE else HostPickerStatus.OFFLINE
                 }
+                isRefreshing = false
                 delay(settings.refreshIntervalSeconds.coerceAtLeast(5) * 1_000L)
             }
         }
     }
-    return statuses
+    return remember(statuses, isRefreshing, hosts) {
+        HostPickerStatusesState(
+            statuses = statuses,
+            isRefreshing = isRefreshing,
+            refresh = {
+                if (hosts.isNotEmpty()) {
+                    isRefreshing = true
+                    refreshRequest++
+                }
+            },
+        )
+    }
 }

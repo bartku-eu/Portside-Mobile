@@ -74,6 +74,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -146,7 +147,7 @@ fun TerminalRoute(
         ),
     )
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
-    val hostStatuses = rememberHostPickerStatuses(
+    val hostPickerStatuses = rememberHostPickerStatuses(
         hosts = hosts,
         networkProbe = container.networkProbe,
         settingsRepository = container.settingsRepository,
@@ -190,7 +191,9 @@ fun TerminalRoute(
         snackbarHostState = snackbarHostState,
         onOpenDrawer = onOpenDrawer,
         selectionOnly = selectionOnly,
-        hostStatuses = hostStatuses,
+        hostStatuses = hostPickerStatuses.statuses,
+        hostsRefreshing = hostPickerStatuses.isRefreshing,
+        onRefreshHosts = hostPickerStatuses.refresh,
         onAddHost = onAddHost,
         onPickHost = { host ->
             if (viewModel.addSession(host)) {
@@ -239,6 +242,8 @@ fun TerminalScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     selectionOnly: Boolean = false,
     hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
+    hostsRefreshing: Boolean = false,
+    onRefreshHosts: () -> Unit = {},
     onAddHost: () -> Unit = {},
     onPickHost: (Host) -> Unit = {},
     onOpenFiles: (Long) -> Unit = {},
@@ -366,6 +371,8 @@ fun TerminalScreen(
                     hosts = hosts,
                     error = uiState.error,
                     hostStatuses = hostStatuses,
+                    hostsRefreshing = hostsRefreshing,
+                    onRefreshHosts = onRefreshHosts,
                     onSelectHost = handleHostSelected,
                 )
             }
@@ -1353,11 +1360,14 @@ private fun PasteReviewDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HostPicker(
     hosts: List<Host>,
     error: String?,
     hostStatuses: Map<Long, HostPickerStatus>,
+    hostsRefreshing: Boolean = false,
+    onRefreshHosts: () -> Unit = {},
     onSelectHost: (Host) -> Unit,
 ) {
     val collapsedGroups = rememberCollapsedGroups()
@@ -1395,49 +1405,55 @@ private fun HostPicker(
     }
 
     val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
-    LazyColumn(
+    PullToRefreshBox(
+        isRefreshing = hostsRefreshing,
+        onRefresh = onRefreshHosts,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            Column(Modifier.padding(horizontal = 4.dp)) {
-                Text(
-                    text = stringResource(R.string.terminal_choose_host),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (error != null) {
-                    Spacer(Modifier.height(4.dp))
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Column(Modifier.padding(horizontal = 4.dp)) {
                     Text(
-                        text = error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
+                        text = stringResource(R.string.terminal_choose_host),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
+                    if (error != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
-        }
-        groupedHosts.forEach { (groupName, groupHosts) ->
-            val expanded = groupName !in collapsedGroups
-            item(key = "group-$groupName") {
-                HostGroupHeader(
-                    name = groupName,
-                    expanded = expanded,
-                    onToggle = {
-                        if (expanded) collapsedGroups.add(groupName)
-                        else collapsedGroups.remove(groupName)
-                    },
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-            if (expanded) {
-                items(groupHosts, key = { it.id }) { host ->
-                    HostPickerCard(
-                        host = host,
-                        status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
-                        onClick = { onSelectHost(host) },
+            groupedHosts.forEach { (groupName, groupHosts) ->
+                val expanded = groupName !in collapsedGroups
+                item(key = "group-$groupName") {
+                    HostGroupHeader(
+                        name = groupName,
+                        expanded = expanded,
+                        onToggle = {
+                            if (expanded) collapsedGroups.add(groupName)
+                            else collapsedGroups.remove(groupName)
+                        },
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
+                }
+                if (expanded) {
+                    items(groupHosts, key = { it.id }) { host ->
+                        HostPickerCard(
+                            host = host,
+                            status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
+                            onClick = { onSelectHost(host) },
+                        )
+                    }
                 }
             }
         }
