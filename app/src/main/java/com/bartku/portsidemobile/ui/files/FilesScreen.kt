@@ -6,8 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -80,12 +80,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -641,6 +643,19 @@ private fun FilesFabMenu(
         animationSpec = tween(durationMillis = 200),
         label = "fabIconRotation",
     )
+    val menuLabel = stringResource(R.string.files_menu_title)
+    val labelStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelWidth = with(density) {
+        textMeasurer.measure(text = menuLabel, style = labelStyle).size.width.toDp()
+    }
+    val targetWidth = if (expanded) labelWidth + 72.dp else 56.dp
+    val fabWidth by animateDpAsState(
+        targetValue = targetWidth,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "fabWidth",
+    )
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
@@ -672,8 +687,8 @@ private fun FilesFabMenu(
         Surface(
             onClick = onToggle,
             modifier = Modifier
+                .width(fabWidth)
                 .height(56.dp)
-                .animateContentSize()
                 .semantics { role = Role.Button },
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.primary,
@@ -682,7 +697,7 @@ private fun FilesFabMenu(
         ) {
             Row(
                 modifier = Modifier
-                    .height(56.dp)
+                    .fillMaxSize()
                     .padding(horizontal = if (expanded) 20.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -700,9 +715,10 @@ private fun FilesFabMenu(
                     Row {
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.files_menu_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            text = menuLabel,
+                            style = labelStyle,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }

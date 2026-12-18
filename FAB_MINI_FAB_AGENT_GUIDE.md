@@ -25,7 +25,7 @@ Dokument referencyjny dla agentów implementujących efekt rozwijanego Floating 
 | Padding poziomy zwinięty / rozwinięty | `16.dp` / `20.dp` |
 | Rozmiar ikony | `24.dp` |
 | Obrót ikony | `0° → 45°`, `200 ms` |
-| Animacja szerokości | `Modifier.animateContentSize()` |
+| Animacja szerokości | `animateDpAsState` + `TextMeasurer` (bez `animateContentSize()` — patrz pułapka cienia) |
 
 ### MiniFAB
 
@@ -83,14 +83,16 @@ Poprawnie:
 - każdy MiniFAB jest zawsze w kompozycji i ma własne `AnimatedVisibility(visible = expanded)`,
 - odstępy `12.dp` są **wewnątrz** animowanego elementu (`Row(modifier = Modifier.padding(bottom = 12.dp))`), a nie przez `Arrangement.spacedBy` na zewnętrznej kolumnie — inaczej po zwinięciu zostaje pusta przestrzeń.
 
+Dodatkowa pułapka: **`Modifier.animateContentSize()` na `Surface` z `shadowElevation`** potrafi wyrenderować kanciasty/prostokątny cień pod przyciskiem (szczególnie widoczny w jasnym motywie). Zamiast tego animuj szerokość jawnie przez `animateDpAsState` i mierz tekst przez `TextMeasurer` — cień jest wtedy rysowany poprawnie po zaokrąglonym kształcie.
+
 ## 4. Gotowy kod do przeniesienia
 
 ```kotlin
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -110,6 +112,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -127,7 +132,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 data class FabMiniAction(
@@ -152,6 +156,18 @@ fun ExpandableFabMenu(
         animationSpec = tween(durationMillis = 200),
         label = "fabIconRotation",
     )
+    val labelStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelWidth = with(density) {
+        textMeasurer.measure(text = menuLabel, style = labelStyle).size.width.toDp()
+    }
+    val targetWidth = if (expanded) labelWidth + 72.dp else 56.dp
+    val fabWidth by animateDpAsState(
+        targetValue = targetWidth,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "fabWidth",
+    )
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
@@ -169,8 +185,8 @@ fun ExpandableFabMenu(
         Surface(
             onClick = onToggle,
             modifier = Modifier
+                .width(fabWidth)
                 .height(56.dp)
-                .animateContentSize()
                 .semantics { role = Role.Button },
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.primary,
@@ -179,7 +195,7 @@ fun ExpandableFabMenu(
         ) {
             Row(
                 modifier = Modifier
-                    .height(56.dp)
+                    .fillMaxSize()
                     .padding(horizontal = if (expanded) 20.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -196,8 +212,9 @@ fun ExpandableFabMenu(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = menuLabel,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            style = labelStyle,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }
@@ -350,6 +367,7 @@ Dodatkowo w prawdziwym ekranie:
 - [ ] Czy `padding(bottom = 12.dp)` jest wewnątrz animowanego elementu?
 - [ ] Czy opóźnienia są kaskadowe: dolny `0 ms`, kolejne `+60 ms`?
 - [ ] Czy główny FAB obraca ikonę o `45°` w `200 ms`?
+- [ ] Czy szerokość głównego FAB jest animowana przez `animateDpAsState`, a nie `animateContentSize()` (unikamy kanciastego cienia)?
 - [ ] Czy scrim ma `alpha ≈ 0.28` i zamyka menu po kliknięciu?
 - [ ] Czy blur jest tylko na API 31+?
 - [ ] Czy `BackHandler` zamyka menu zamiast nawigować wstecz?

@@ -425,6 +425,19 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun filesFolderExpandedLight() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = false) {
+                FilesTestContent(state = folderState())
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Dodaj").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/files_folder_expanded_light.png")
+    }
+
+    @Test
     fun filesActionMenuDark() {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
