@@ -38,6 +38,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -72,6 +74,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +92,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,6 +100,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.data.repository.Favorite
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import com.bartku.portsidemobile.ui.components.HostGroupHeader
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
@@ -121,10 +126,12 @@ fun FilesRoute(
             container.hostRepository,
             container.secretStore,
             container.hostKeyVerifier,
+            container.favoriteRepository,
         ),
     )
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val hostStatuses = rememberHostPickerStatuses(
         hosts = hosts,
         networkProbe = container.networkProbe,
@@ -151,6 +158,11 @@ fun FilesRoute(
     var editingEntry by remember { mutableStateOf<RemoteFileEntry?>(null) }
     var editingText by remember { mutableStateOf("") }
     var pendingDownload by remember { mutableStateOf<RemoteFileEntry?>(null) }
+    var favoritesVisible by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.hostName) {
+        favoritesVisible = false
+    }
 
     val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -167,12 +179,37 @@ fun FilesRoute(
     BackHandler(enabled = state.hostName != null) {
         viewModel.closeHost()
     }
+    BackHandler(enabled = favoritesVisible) {
+        favoritesVisible = false
+    }
 
     FilesScreen(
         hosts = hosts,
         state = state,
         snackbarHostState = snackbar,
         hostStatuses = hostStatuses,
+        favorites = favorites,
+        favoritesVisible = favoritesVisible,
+        onFavoritesVisibleChange = { favoritesVisible = it },
+        onAddFavorite = viewModel::addFavorite,
+        onRemoveFavorite = viewModel::removeFavorite,
+        onOpenFavorite = { favorite ->
+            if (favorite.isDirectory) {
+                viewModel.openFavoriteDirectory(favorite.path) {
+                    favoritesVisible = false
+                }
+            } else {
+                viewModel.openFavoriteFile(favorite.path) { entry ->
+                    if (entry != null) {
+                        favoritesVisible = false
+                        viewModel.readText(entry) { text ->
+                            editingEntry = entry
+                            editingText = text
+                        }
+                    }
+                }
+            }
+        },
         onOpenDrawer = onOpenDrawer,
         onAddHost = onAddHost,
         onSelectHost = { viewModel.openHost(it.id) },
@@ -301,6 +338,12 @@ internal fun FilesScreen(
     state: FilesUiState,
     snackbarHostState: SnackbarHostState,
     hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
+    favorites: List<Favorite> = emptyList(),
+    favoritesVisible: Boolean = false,
+    onFavoritesVisibleChange: (Boolean) -> Unit = {},
+    onAddFavorite: (RemoteFileEntry) -> Unit = {},
+    onRemoveFavorite: (String) -> Unit = {},
+    onOpenFavorite: (Favorite) -> Unit = {},
     onOpenDrawer: () -> Unit,
     onAddHost: () -> Unit,
     onSelectHost: (Host) -> Unit,
@@ -317,14 +360,18 @@ internal fun FilesScreen(
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val showFolderActions = state.hostName != null && !state.isLoading
+    val showFolderActions = state.hostName != null && !state.isLoading && !favoritesVisible
     val scrimInteraction = remember { MutableInteractionSource() }
+    val favoritePaths = remember(favorites) { favorites.map { it.path }.toSet() }
 
     LaunchedEffect(state.path, state.hostName) {
         fabExpanded = false
     }
     LaunchedEffect(state.isLoading) {
         if (state.isLoading) fabExpanded = false
+    }
+    LaunchedEffect(favoritesVisible) {
+        if (favoritesVisible) fabExpanded = false
     }
     BackHandler(enabled = fabExpanded) {
         fabExpanded = false
@@ -358,11 +405,21 @@ internal fun FilesScreen(
                         title = {
                             Column {
                                 Text(
-                                    text = stringResource(R.string.nav_files),
+                                    text = stringResource(
+                                        if (favoritesVisible) R.string.files_favorites else R.string.nav_files,
+                                    ),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.SemiBold,
                                 )
-                                if (state.hostName != null) {
+                                if (favoritesVisible && state.hostName != null) {
+                                    Text(
+                                        text = state.hostName,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                } else if (state.hostName != null) {
                                     Text(
                                         text = state.path,
                                         style = MaterialTheme.typography.labelSmall,
@@ -382,11 +439,25 @@ internal fun FilesScreen(
                                         contentDescription = stringResource(R.string.action_add_host),
                                     )
                                 }
+                            } else if (favoritesVisible) {
+                                IconButton(onClick = { onFavoritesVisibleChange(false) }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Star,
+                                        contentDescription = stringResource(R.string.files_favorites_close),
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                    )
+                                }
                             } else {
                                 IconButton(onClick = onBack, enabled = state.path != "/") {
                                     Icon(
                                         imageVector = Icons.Rounded.ArrowUpward,
                                         contentDescription = stringResource(R.string.files_parent),
+                                    )
+                                }
+                                IconButton(onClick = { onFavoritesVisibleChange(true) }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.StarBorder,
+                                        contentDescription = stringResource(R.string.files_favorites),
                                     )
                                 }
                                 IconButton(onClick = onRefresh) {
@@ -416,6 +487,12 @@ internal fun FilesScreen(
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                         }
+                    } else if (favoritesVisible) {
+                        FavoritesList(
+                            favorites = favorites,
+                            onOpenFavorite = onOpenFavorite,
+                            onRemoveFavorite = onRemoveFavorite,
+                        )
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
@@ -433,8 +510,10 @@ internal fun FilesScreen(
                                 }
                             }
                             items(state.entries, key = { it.path }) { entry ->
+                                val isFavorite = entry.path in favoritePaths
                                 FileRow(
                                     entry = entry,
+                                    isFavorite = isFavorite,
                                     onClick = {
                                         if (entry.isDirectory) {
                                             onOpenDirectory(entry)
@@ -442,6 +521,13 @@ internal fun FilesScreen(
                                     },
                                     onEdit = { onEdit(entry) },
                                     onDownload = { onDownload(entry) },
+                                    onToggleFavorite = {
+                                        if (isFavorite) {
+                                            onRemoveFavorite(entry.path)
+                                        } else {
+                                            onAddFavorite(entry)
+                                        }
+                                    },
                                     onRename = { onRename(entry) },
                                     onDelete = { onDelete(entry) },
                                 )
@@ -452,7 +538,7 @@ internal fun FilesScreen(
             }
         }
 
-        if (fabExpanded) {
+        if (fabExpanded && !favoritesVisible) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -495,9 +581,11 @@ internal fun FilesScreen(
 @Composable
 private fun FileRow(
     entry: RemoteFileEntry,
+    isFavorite: Boolean,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDownload: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -555,6 +643,15 @@ private fun FileRow(
                     maxLines = 1,
                 )
             }
+            if (isFavorite) {
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Rounded.Star,
+                    contentDescription = stringResource(R.string.files_favorite_indicator),
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.files_actions))
@@ -562,6 +659,7 @@ private fun FileRow(
                 FileActionMenu(
                     expanded = menuExpanded,
                     entry = entry,
+                    isFavorite = isFavorite,
                     onDismiss = { menuExpanded = false },
                     onEdit = {
                         menuExpanded = false
@@ -570,6 +668,10 @@ private fun FileRow(
                     onDownload = {
                         menuExpanded = false
                         onDownload()
+                    },
+                    onToggleFavorite = {
+                        menuExpanded = false
+                        onToggleFavorite()
                     },
                     onRename = {
                         menuExpanded = false
@@ -589,9 +691,11 @@ private fun FileRow(
 private fun FileActionMenu(
     expanded: Boolean,
     entry: RemoteFileEntry,
+    isFavorite: Boolean,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onDownload: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -616,6 +720,22 @@ private fun FileActionMenu(
                 onClick = onDownload,
             )
         }
+        DropdownMenuItem(
+            text = {
+                Text(
+                    stringResource(
+                        if (isFavorite) R.string.files_remove_favorite else R.string.files_add_favorite,
+                    ),
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = null,
+                )
+            },
+            onClick = onToggleFavorite,
+        )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.files_rename)) },
             leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
@@ -897,6 +1017,102 @@ private fun HostListForFiles(
                             )
                         }
                         HostStatusDot(status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoritesList(
+    favorites: List<Favorite>,
+    onOpenFavorite: (Favorite) -> Unit,
+    onRemoveFavorite: (String) -> Unit,
+) {
+    if (favorites.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Rounded.StarBorder,
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.files_favorites_empty_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.files_favorites_empty_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(favorites, key = { it.path }) { favorite ->
+            Surface(
+                onClick = { onOpenFavorite(favorite) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 12.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = if (favorite.isDirectory) Icons.Rounded.Folder else Icons.Rounded.InsertDriveFile,
+                        contentDescription = null,
+                        tint = if (favorite.isDirectory) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = favorite.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = favorite.path,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    IconButton(onClick = { onRemoveFavorite(favorite.path) }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = stringResource(R.string.files_remove_favorite),
+                            tint = MaterialTheme.colorScheme.tertiary,
+                        )
                     }
                 }
             }

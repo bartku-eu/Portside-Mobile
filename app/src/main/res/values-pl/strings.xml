@@ -256,6 +256,14 @@
     <string name="files_parent">Katalog nadrzędny</string>
     <string name="files_empty">Pusty katalog</string>
     <string name="files_choose_host">Wybierz host SFTP</string>
+    <string name="files_favorites">Ulubione</string>
+    <string name="files_favorite">Ulubione</string>
+    <string name="files_favorite_indicator">W ulubionych</string>
+    <string name="files_add_favorite">Dodaj do ulubionych</string>
+    <string name="files_remove_favorite">Usuń z ulubionych</string>
+    <string name="files_favorites_empty_title">Brak ulubionych</string>
+    <string name="files_favorites_empty_body">Dodaj pliki lub foldery do ulubionych, używając menu ⋮.</string>
+    <string name="files_favorites_close">Wróć do plików</string>
 
     <string name="terminal_connecting">Łączenie z %1$s…</string>
     <string name="terminal_disconnected">Rozłączono sesję</string>

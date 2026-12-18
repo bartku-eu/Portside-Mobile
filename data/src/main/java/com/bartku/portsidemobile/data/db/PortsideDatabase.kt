@@ -8,14 +8,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [HostEntity::class, SnippetEntity::class, KnownHostEntity::class],
-    version = 3,
+    entities = [HostEntity::class, SnippetEntity::class, KnownHostEntity::class, FavoriteEntity::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class PortsideDatabase : RoomDatabase() {
     abstract fun hostDao(): HostDao
     abstract fun snippetDao(): SnippetDao
     abstract fun knownHostDao(): KnownHostDao
+    abstract fun favoriteDao(): FavoriteDao
 
     companion object {
         private const val DATABASE_NAME = "portside.db"
@@ -54,13 +55,33 @@ abstract class PortsideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS favorites (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "hostId INTEGER NOT NULL, " +
+                        "path TEXT NOT NULL, " +
+                        "name TEXT NOT NULL, " +
+                        "isDirectory INTEGER NOT NULL, " +
+                        "addedAt INTEGER NOT NULL, " +
+                        "FOREIGN KEY(hostId) REFERENCES hosts(id) ON DELETE CASCADE" +
+                        ")",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_favorites_hostId_path " +
+                        "ON favorites (hostId, path)",
+                )
+            }
+        }
+
         fun create(context: Context): PortsideDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 PortsideDatabase::class.java,
                 DATABASE_NAME,
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

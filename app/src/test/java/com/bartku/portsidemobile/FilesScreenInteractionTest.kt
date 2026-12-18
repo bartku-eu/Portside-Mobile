@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.data.repository.Favorite
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.files.FilesScreen
@@ -59,6 +60,12 @@ class FilesScreenInteractionTest {
     private fun setContent(
         state: FilesUiState = folderState,
         hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
+        favorites: List<Favorite> = emptyList(),
+        favoritesVisible: Boolean = false,
+        onFavoritesVisibleChange: (Boolean) -> Unit = {},
+        onAddFavorite: (RemoteFileEntry) -> Unit = {},
+        onRemoveFavorite: (String) -> Unit = {},
+        onOpenFavorite: (Favorite) -> Unit = {},
         onAddHost: () -> Unit = {},
         onBack: () -> Unit = {},
         onUpload: () -> Unit = {},
@@ -73,6 +80,12 @@ class FilesScreenInteractionTest {
                     state = state,
                     snackbarHostState = remember { SnackbarHostState() },
                     hostStatuses = hostStatuses,
+                    favorites = favorites,
+                    favoritesVisible = favoritesVisible,
+                    onFavoritesVisibleChange = onFavoritesVisibleChange,
+                    onAddFavorite = onAddFavorite,
+                    onRemoveFavorite = onRemoveFavorite,
+                    onOpenFavorite = onOpenFavorite,
                     onOpenDrawer = {},
                     onAddHost = onAddHost,
                     onSelectHost = {},
@@ -139,6 +152,99 @@ class FilesScreenInteractionTest {
         composeRule.onNodeWithText("Pobierz").performClick()
         composeRule.waitForIdle()
         assertEquals(1, downloads)
+    }
+
+    @Test
+    fun fileMenuAddsFavorite() {
+        var added: RemoteFileEntry? = null
+        setContent(onAddFavorite = { added = it })
+
+        composeRule.onAllNodesWithContentDescription("Akcje pliku")[0].performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Dodaj do ulubionych").performClick()
+        composeRule.waitForIdle()
+        assertEquals("/home/bartku/projects/portside/app-debug.apk", added?.path)
+    }
+
+    @Test
+    fun favoriteFileShowsStarAndRemoveOption() {
+        var removed: String? = null
+        setContent(
+            favorites = listOf(
+                Favorite(
+                    id = 1L,
+                    hostId = 1L,
+                    path = "/home/bartku/projects/portside/app-debug.apk",
+                    name = "app-debug.apk",
+                    isDirectory = false,
+                    addedAt = 1L,
+                ),
+            ),
+            onRemoveFavorite = { removed = it },
+        )
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("W ulubionych").assertExists()
+        composeRule.onAllNodesWithContentDescription("Akcje pliku")[0].performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Usuń z ulubionych").performClick()
+        composeRule.waitForIdle()
+        assertEquals("/home/bartku/projects/portside/app-debug.apk", removed)
+    }
+
+    @Test
+    fun topBarStarRequestsFavorites() {
+        var openRequested = 0
+        setContent(onFavoritesVisibleChange = { if (it) openRequested++ })
+
+        composeRule.onNodeWithContentDescription("Ulubione").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, openRequested)
+    }
+
+    @Test
+    fun favoritesListOpensAndRemovesFavorites() {
+        val folderFavorite = Favorite(
+            id = 1L,
+            hostId = 1L,
+            path = "/home/bartku/projects",
+            name = "projects",
+            isDirectory = true,
+            addedAt = 1L,
+        )
+        val fileFavorite = Favorite(
+            id = 2L,
+            hostId = 1L,
+            path = "/home/bartku/projects/portside/app-debug.apk",
+            name = "app-debug.apk",
+            isDirectory = false,
+            addedAt = 2L,
+        )
+        var openedFavorite: Favorite? = null
+        var removedPath: String? = null
+        setContent(
+            favorites = listOf(folderFavorite, fileFavorite),
+            favoritesVisible = true,
+            onOpenFavorite = { openedFavorite = it },
+            onRemoveFavorite = { removedPath = it },
+        )
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Ulubione").assertExists()
+        composeRule.onNodeWithText("projects").assertExists()
+        composeRule.onNodeWithText("app-debug.apk").performClick()
+        composeRule.waitForIdle()
+        assertEquals(fileFavorite.path, openedFavorite?.path)
+        composeRule.onAllNodesWithContentDescription("Usuń z ulubionych")[0].performClick()
+        composeRule.waitForIdle()
+        assertEquals(folderFavorite.path, removedPath)
+    }
+
+    @Test
+    fun emptyFavoritesViewShowsHint() {
+        setContent(favoritesVisible = true)
+
+        composeRule.onNodeWithText("Brak ulubionych").assertExists()
+        composeRule.onNodeWithText("Dodaj pliki lub foldery do ulubionych, używając menu ⋮.").assertExists()
     }
 
     @Test

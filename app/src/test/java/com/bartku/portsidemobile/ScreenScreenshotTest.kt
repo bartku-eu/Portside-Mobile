@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.data.repository.Favorite
 import com.bartku.portsidemobile.data.settings.AppSettings
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import java.time.ZoneId
@@ -347,8 +348,31 @@ class ScreenScreenshotTest {
         )
     }
 
+    private fun sampleFavorites(): List<Favorite> = listOf(
+        Favorite(
+            id = 1L,
+            hostId = 1L,
+            path = "/home/bartku/projects/portside/app-debug.apk",
+            name = "app-debug.apk",
+            isDirectory = false,
+            addedAt = 1L,
+        ),
+        Favorite(
+            id = 2L,
+            hostId = 1L,
+            path = "/home/bartku/projects/portside/docker-compose",
+            name = "docker-compose",
+            isDirectory = true,
+            addedAt = 2L,
+        ),
+    )
+
     @Composable
-    private fun FilesTestContent(state: FilesUiState = FilesUiState()) {
+    private fun FilesTestContent(
+        state: FilesUiState = FilesUiState(),
+        favorites: List<Favorite> = emptyList(),
+        favoritesVisible: Boolean = false,
+    ) {
         val hosts = populatedState().hosts.map { it.host }
         FilesScreen(
             hosts = hosts,
@@ -361,6 +385,8 @@ class ScreenScreenshotTest {
                 4L to HostPickerStatus.ONLINE,
                 5L to HostPickerStatus.OFFLINE,
             ),
+            favorites = favorites,
+            favoritesVisible = favoritesVisible,
             onOpenDrawer = {},
             onAddHost = {},
             onSelectHost = {},
@@ -407,7 +433,18 @@ class ScreenScreenshotTest {
     @Test
     fun filesFolderDark() {
         capture("files_folder_dark") {
-            FilesTestContent(state = folderState())
+            FilesTestContent(state = folderState(), favorites = sampleFavorites())
+        }
+    }
+
+    @Test
+    fun filesFavoritesDark() {
+        capture("files_favorites_dark") {
+            FilesTestContent(
+                state = folderState(),
+                favorites = sampleFavorites(),
+                favoritesVisible = true,
+            )
         }
     }
 
@@ -415,7 +452,7 @@ class ScreenScreenshotTest {
     fun filesFolderExpandedDark() {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
-                FilesTestContent(state = folderState())
+                FilesTestContent(state = folderState(), favorites = sampleFavorites())
             }
         }
         composeRule.waitForIdle()
@@ -428,7 +465,7 @@ class ScreenScreenshotTest {
     fun filesFolderExpandedLight() {
         composeRule.setContent {
             PortsideTheme(darkTheme = false) {
-                FilesTestContent(state = folderState())
+                FilesTestContent(state = folderState(), favorites = sampleFavorites())
             }
         }
         composeRule.waitForIdle()

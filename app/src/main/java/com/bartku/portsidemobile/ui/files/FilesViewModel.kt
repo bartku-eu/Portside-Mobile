@@ -9,6 +9,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.data.repository.Favorite
+import com.bartku.portsidemobile.data.repository.FavoriteRepository
 import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.secrets.SecretStore
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
@@ -18,10 +20,15 @@ import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
 import com.bartku.portsidemobile.ssh.SshSessionOptions
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -44,6 +51,7 @@ class FilesViewModel(
     private val hostRepository: HostRepository,
     private val secretStore: SecretStore,
     private val hostKeyVerifier: SshHostKeyVerifier,
+    private val favoriteRepository: FavoriteRepository,
 ) : ViewModel() {
     val hosts: StateFlow<List<Host>> = hostRepository.observeHosts().stateIn(
         scope = viewModelScope,
@@ -53,6 +61,19 @@ class FilesViewModel(
 
     private val _uiState = MutableStateFlow(FilesUiState())
     val uiState: StateFlow<FilesUiState> = _uiState.asStateFlow()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val favorites: StateFlow<List<Favorite>> = _uiState
+        .map { it.hostId }
+        .distinctUntilChanged()
+        .flatMapLatest { hostId ->
+            if (hostId == null) flowOf(emptyList()) else favoriteRepository.observeFavorites(hostId)
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
 
     private var currentHost: Host? = null
     private var session: SftpSession? = null
@@ -120,6 +141,69 @@ class FilesViewModel(
                 _uiState.update { it.copy(entries = entries, busy = false) }
             } catch (error: Exception) {
                 _uiState.update { it.copy(busy = false, error = error.message ?: "Błąd listowania katalogu.") }
+            }
+        }
+    }
+
+    fun addFavorite(entry: RemoteFileEntry) {
+        val hostId = _uiState.value.hostId ?: return
+        viewModelScope.launch {
+            favoriteRepository.addFavorite(
+                hostId = hostId,
+                path = entry.path,
+                name = entry.name,
+                isDirectory = entry.isDirectory,
+            )
+        }
+    }
+
+    fun removeFavorite(path: String) {
+        val hostId = _uiState.value.hostId ?: return
+        viewModelScope.launch {
+            favoriteRepository.removeFavorite(hostId, path)
+        }
+    }
+
+    fun openFavoriteDirectory(path: String, onOpened: () -> Unit = {}) {
+        val activeSession = session ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(busy = true, error = null) }
+            try {
+                val entries = withContext(Dispatchers.IO) { activeSession.list(path) }
+                _uiState.update { it.copy(path = path, entries = entries, busy = false, error = null) }
+                onOpened()
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(busy = false, error = error.message ?: "Nie znaleziono wybranej ścieżki.")
+                }
+            }
+        }
+    }
+
+    fun openFavoriteFile(path: String, onResolved: (RemoteFileEntry?) -> Unit) {
+        val activeSession = session ?: return
+        val parent = path.substringBeforeLast('/', missingDelimiterValue = "/").ifEmpty { "/" }
+        viewModelScope.launch {
+            _uiState.update { it.copy(busy = true, error = null) }
+            try {
+                val entries = withContext(Dispatchers.IO) { activeSession.list(parent) }
+                val entry = entries.firstOrNull { it.path == path }
+                if (entry == null) {
+                    _uiState.update {
+                        it.copy(busy = false, error = "Nie znaleziono wybranej ścieżki.")
+                    }
+                    onResolved(null)
+                    return@launch
+                }
+                _uiState.update {
+                    it.copy(path = parent, entries = entries, busy = false, error = null)
+                }
+                onResolved(entry)
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(busy = false, error = error.message ?: "Nie znaleziono wybranej ścieżki.")
+                }
+                onResolved(null)
             }
         }
     }
@@ -292,6 +376,9 @@ class FilesViewModel(
                     activeSession.rename(entry.path, newPath)
                     activeSession.list(directory)
                 }
+                _uiState.value.hostId?.let { hostId ->
+                    favoriteRepository.renameFavorite(hostId, entry.path, newPath, clean)
+                }
                 _uiState.update { it.copy(entries = entries, busy = false) }
             } catch (error: Exception) {
                 _uiState.update { it.copy(busy = false, error = error.message ?: "Nie udało się zmienić nazwy.") }
@@ -308,6 +395,9 @@ class FilesViewModel(
                 val entries = withContext(Dispatchers.IO) {
                     activeSession.delete(entry.path, entry.isDirectory)
                     activeSession.list(directory)
+                }
+                _uiState.value.hostId?.let { hostId ->
+                    favoriteRepository.removeFavoriteTree(hostId, entry.path)
                 }
                 _uiState.update { it.copy(entries = entries, busy = false) }
             } catch (error: Exception) {
@@ -398,8 +488,11 @@ class FilesViewModel(
             hostRepository: HostRepository,
             secretStore: SecretStore,
             hostKeyVerifier: SshHostKeyVerifier,
+            favoriteRepository: FavoriteRepository,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { FilesViewModel(hostRepository, secretStore, hostKeyVerifier) }
+            initializer {
+                FilesViewModel(hostRepository, secretStore, hostKeyVerifier, favoriteRepository)
+            }
         }
     }
 }

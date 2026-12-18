@@ -256,6 +256,14 @@
     <string name="files_parent">Parent folder</string>
     <string name="files_empty">Empty directory</string>
     <string name="files_choose_host">Choose an SFTP host</string>
+    <string name="files_favorites">Favorites</string>
+    <string name="files_favorite">Favorite</string>
+    <string name="files_favorite_indicator">In favorites</string>
+    <string name="files_add_favorite">Add to favorites</string>
+    <string name="files_remove_favorite">Remove from favorites</string>
+    <string name="files_favorites_empty_title">No favorites yet</string>
+    <string name="files_favorites_empty_body">Add files or folders to favorites using the ⋮ menu.</string>
+    <string name="files_favorites_close">Back to files</string>
 
     <string name="terminal_connecting">Connecting to %1$s…</string>
     <string name="terminal_disconnected">Session disconnected</string>

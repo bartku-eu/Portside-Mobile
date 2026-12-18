@@ -5,7 +5,9 @@ import android.content.Context
 import com.bartku.portsidemobile.backup.BackupManager
 import com.bartku.portsidemobile.backup.PortsideBackupManager
 import com.bartku.portsidemobile.data.db.PortsideDatabase
+import com.bartku.portsidemobile.data.repository.FavoriteRepository
 import com.bartku.portsidemobile.data.repository.HostRepository
+import com.bartku.portsidemobile.data.repository.RoomFavoriteRepository
 import com.bartku.portsidemobile.data.repository.RoomHostRepository
 import com.bartku.portsidemobile.data.repository.RoomSnippetRepository
 import com.bartku.portsidemobile.data.repository.SnippetRepository
@@ -43,6 +45,7 @@ class AppContainer(context: Context) {
 
     val hostRepository: HostRepository = RoomHostRepository(database.hostDao(), secretStore)
     val snippetRepository: SnippetRepository = RoomSnippetRepository(database.snippetDao())
+    val favoriteRepository: FavoriteRepository = RoomFavoriteRepository(database.favoriteDao())
     val backupManager: BackupManager = PortsideBackupManager(hostRepository, snippetRepository, secretStore)
     val generatedKeyManager: GeneratedKeyManager = GeneratedKeyManager(context, secretStore)
     val settingsRepository: SettingsRepository = DataStoreSettingsRepository(context)
