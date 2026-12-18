@@ -30,6 +30,11 @@ internal data class ShortcutSpec(
     val rank: Int,
 )
 
+internal fun buildShortcutIntent(context: Context, uri: String): Intent =
+    Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+        .setClass(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
 internal fun buildShortcutSpecs(
     context: Context,
     terminal: TerminalUiState,
@@ -116,10 +121,7 @@ class AppShortcutsManager(
                         .setShortLabel(spec.shortLabel)
                         .setLongLabel(spec.longLabel)
                         .setIcon(IconCompat.createWithResource(appContext, spec.iconRes))
-                        .setIntent(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(spec.uri))
-                                .setPackage(appContext.packageName),
-                        )
+                        .setIntent(buildShortcutIntent(appContext, spec.uri))
                         .setRank(spec.rank)
                         .build()
                 }

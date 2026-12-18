@@ -1,6 +1,7 @@
 package com.bartku.portsidemobile
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
@@ -76,6 +77,19 @@ class AppShortcutsTest {
         assertTrue(specs[0].longLabel.contains("Debian"))
         assertTrue(specs[1].longLabel.contains("Testy"))
         assertTrue(specs[1].longLabel.contains("Homeport"))
+    }
+
+    @Test
+    fun dynamicShortcutIntentTargetsMainActivityExplicitly() {
+        val intent = buildShortcutIntent(context, ShortcutDestination.URI_ACTIVE_SSH)
+
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertEquals(context.packageName, intent.component?.packageName)
+        assertEquals(ShortcutDestination.URI_ACTIVE_SSH, intent.dataString)
+        assertEquals(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+            intent.flags and (Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        )
     }
 
     @Test
