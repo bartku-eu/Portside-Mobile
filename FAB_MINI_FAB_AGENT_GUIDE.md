@@ -85,6 +85,8 @@ Poprawnie:
 
 Dodatkowa pułapka: **`Modifier.animateContentSize()` na `Surface` z `shadowElevation`** potrafi wyrenderować kanciasty/prostokątny cień pod przyciskiem (szczególnie widoczny w jasnym motywie). Zamiast tego animuj szerokość jawnie przez `animateDpAsState` i mierz tekst przez `TextMeasurer` — cień jest wtedy rysowany poprawnie po zaokrąglonym kształcie.
 
+Kolejna pułapka: przy animowaniu szerokości `Row` nie może używać `Arrangement.Center` ani `AnimatedVisibility` z domyślnym rozszerzaniem etykiety. Gdy przycisk jest jeszcze wąski, etykieta rozszerza się szybciej niż `Surface`, zawartość nadmiarowo wychodzi poza przycisk i jest przycinana po prawej. Ikona ma być zakotwiczona po lewej (`Arrangement.Start`, stały padding `16.dp`), a etykieta ma być umieszczona w slocie o animowanej szerokości `0 → labelWidth + 8.dp` z `clipToBounds()`. Wtedy w każdej klatce tekst jest przycinany tylko do własnego rosnącego slotu i nic nie „ucieka”.
+
 ## 4. Gotowy kod do przeniesienia
 
 ```kotlin
@@ -127,11 +129,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 data class FabMiniAction(
@@ -162,12 +166,12 @@ fun ExpandableFabMenu(
     val labelWidth = with(density) {
         textMeasurer.measure(text = menuLabel, style = labelStyle).size.width.toDp()
     }
-    val targetWidth = if (expanded) labelWidth + 72.dp else 56.dp
-    val fabWidth by animateDpAsState(
-        targetValue = targetWidth,
+    val labelSlot by animateDpAsState(
+        targetValue = if (expanded) labelWidth + 8.dp else 0.dp,
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "fabWidth",
+        label = "fabLabelSlot",
     )
+    val fabWidth = 56.dp + labelSlot
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
@@ -196,9 +200,9 @@ fun ExpandableFabMenu(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = if (expanded) 20.dp else 16.dp),
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.Start,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
@@ -207,16 +211,19 @@ fun ExpandableFabMenu(
                         .size(24.dp)
                         .graphicsLayer { rotationZ = rotation },
                 )
-                AnimatedVisibility(visible = expanded) {
-                    Row {
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = menuLabel,
-                            style = labelStyle,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .width(labelSlot)
+                        .clipToBounds(),
+                ) {
+                    Text(
+                        text = menuLabel,
+                        style = labelStyle,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             }
         }
@@ -368,6 +375,7 @@ Dodatkowo w prawdziwym ekranie:
 - [ ] Czy opóźnienia są kaskadowe: dolny `0 ms`, kolejne `+60 ms`?
 - [ ] Czy główny FAB obraca ikonę o `45°` w `200 ms`?
 - [ ] Czy szerokość głównego FAB jest animowana przez `animateDpAsState`, a nie `animateContentSize()` (unikamy kanciastego cienia)?
+- [ ] Czy ikona jest zakotwiczona po lewej (`Arrangement.Start`), a etykieta rośnie w `clipToBounds()` zamiast `Arrangement.Center` + domyślnego `AnimatedVisibility` (unikamy zanikania prawej części)?
 - [ ] Czy scrim ma `alpha ≈ 0.28` i zamyka menu po kliknięciu?
 - [ ] Czy blur jest tylko na API 31+?
 - [ ] Czy `BackHandler` zamyka menu zamiast nawigować wstecz?

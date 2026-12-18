@@ -76,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -650,12 +651,12 @@ private fun FilesFabMenu(
     val labelWidth = with(density) {
         textMeasurer.measure(text = menuLabel, style = labelStyle).size.width.toDp()
     }
-    val targetWidth = if (expanded) labelWidth + 72.dp else 56.dp
-    val fabWidth by animateDpAsState(
-        targetValue = targetWidth,
+    val labelSlot by animateDpAsState(
+        targetValue = if (expanded) labelWidth + 8.dp else 0.dp,
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "fabWidth",
+        label = "fabLabelSlot",
     )
+    val fabWidth = 56.dp + labelSlot
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
@@ -698,9 +699,9 @@ private fun FilesFabMenu(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = if (expanded) 20.dp else 16.dp),
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.Start,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
@@ -711,16 +712,19 @@ private fun FilesFabMenu(
                         .size(24.dp)
                         .graphicsLayer { rotationZ = rotation },
                 )
-                AnimatedVisibility(visible = expanded) {
-                    Row {
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = menuLabel,
-                            style = labelStyle,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .width(labelSlot)
+                        .clipToBounds(),
+                ) {
+                    Text(
+                        text = menuLabel,
+                        style = labelStyle,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             }
         }
