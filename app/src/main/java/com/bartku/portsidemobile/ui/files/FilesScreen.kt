@@ -115,6 +115,7 @@ import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.Favorite
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
+import com.bartku.portsidemobile.ui.components.CompactTopBar
 import com.bartku.portsidemobile.ui.components.HostGroupHeader
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.components.HostStatusDot
@@ -455,83 +456,56 @@ internal fun FilesScreen(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            titleContentColor = MaterialTheme.colorScheme.onBackground,
-                        ),
-                        navigationIcon = {
-                            IconButton(onClick = onOpenDrawer) {
-                                Icon(Icons.Rounded.Menu, contentDescription = stringResource(R.string.navigation_open_menu))
-                            }
-                        },
-                        title = {
-                            Column {
-                                Text(
-                                    text = stringResource(
-                                        if (favoritesVisible && !hostPicker) {
-                                            R.string.files_favorites
-                                        } else {
-                                            R.string.nav_files
-                                        },
-                                    ),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (!hostPicker) {
-                                    Text(
-                                        text = state.hostName,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        },
-                        actions = {
-                            if (hostPicker) {
-                                if (sessions.isNotEmpty()) {
-                                    FilesSessionsBadgeButton(
-                                        count = sessions.size,
-                                        onClick = { sessionsSheetOpen = true },
-                                    )
-                                }
-                            } else if (favoritesVisible) {
-                                IconButton(onClick = { onFavoritesVisibleChange(false) }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Star,
-                                        contentDescription = stringResource(R.string.files_favorites_close),
-                                        tint = MaterialTheme.colorScheme.tertiary,
-                                    )
-                                }
+                    CompactTopBar(
+                        title = stringResource(
+                            if (favoritesVisible && !hostPicker) {
+                                R.string.files_favorites
                             } else {
-                                FilesUpButton(
-                                    canGoUp = state.path != "/" && state.path.isNotEmpty(),
-                                    onBack = onBack,
-                                    onHome = onHome,
-                                )
-                                IconButton(onClick = { onFavoritesVisibleChange(true) }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.StarBorder,
-                                        contentDescription = stringResource(R.string.files_favorites),
-                                    )
-                                }
-                                IconButton(onClick = onOpenTerminal) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Terminal,
-                                        contentDescription = stringResource(R.string.files_open_terminal),
-                                    )
-                                }
+                                R.string.nav_files
+                            },
+                        ),
+                        subtitle = if (!hostPicker) state.hostName else null,
+                        onOpenDrawer = onOpenDrawer,
+                    ) {
+                        if (hostPicker) {
+                            if (sessions.isNotEmpty()) {
                                 FilesSessionsBadgeButton(
                                     count = sessions.size,
                                     onClick = { sessionsSheetOpen = true },
                                 )
                             }
-                        },
-                    )
+                        } else if (favoritesVisible) {
+                            IconButton(onClick = { onFavoritesVisibleChange(false) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = stringResource(R.string.files_favorites_close),
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                )
+                            }
+                        } else {
+                            FilesUpButton(
+                                canGoUp = state.path != "/" && state.path.isNotEmpty(),
+                                onBack = onBack,
+                                onHome = onHome,
+                            )
+                            IconButton(onClick = { onFavoritesVisibleChange(true) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.StarBorder,
+                                    contentDescription = stringResource(R.string.files_favorites),
+                                )
+                            }
+                            IconButton(onClick = onOpenTerminal) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Terminal,
+                                    contentDescription = stringResource(R.string.files_open_terminal),
+                                )
+                            }
+                            FilesSessionsBadgeButton(
+                                count = sessions.size,
+                                onClick = { sessionsSheetOpen = true },
+                            )
+                        }
+                    }
                 },
                 floatingActionButton = {
                     if (hostPicker) {

@@ -115,6 +115,7 @@ import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.terminal.TerminalUiState
+import com.bartku.portsidemobile.ui.components.CompactTopBar
 import com.bartku.portsidemobile.ui.components.HostGroupHeader
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.components.HostStatusDot
@@ -485,7 +486,6 @@ fun TerminalScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TerminalTopBar(
     title: String,
@@ -499,83 +499,13 @@ private fun TerminalTopBar(
     onAdd: () -> Unit,
     onOpenFiles: (() -> Unit)? = null,
 ) {
-    if (pickerMode) {
-        TopAppBar(
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background,
-                titleContentColor = MaterialTheme.colorScheme.onBackground,
-            ),
-            navigationIcon = {
-                IconButton(onClick = onOpenDrawer) {
-                    Icon(
-                        imageVector = Icons.Rounded.Menu,
-                        contentDescription = stringResource(R.string.navigation_open_menu),
-                    )
-                }
-            },
-            title = {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            actions = {
-                if (hasSessions) {
-                    SessionsBadgeButton(
-                        activeSessionCount = activeSessionCount,
-                        onClick = onOpenSessions,
-                    )
-                }
-            },
-        )
-        return
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background),
+    CompactTopBar(
+        title = title,
+        subtitle = subtitle,
+        onOpenDrawer = onOpenDrawer,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .height(56.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onOpenDrawer) {
-                Icon(
-                    imageVector = Icons.Rounded.Menu,
-                    contentDescription = stringResource(R.string.navigation_open_menu),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (hasSessions) {
+        if (hasSessions) {
+            if (!pickerMode) {
                 IconButton(onClick = onOpenFontSize) {
                     Icon(
                         imageVector = Icons.Rounded.FormatSize,
@@ -590,11 +520,11 @@ private fun TerminalTopBar(
                         )
                     }
                 }
-                SessionsBadgeButton(
-                    activeSessionCount = activeSessionCount,
-                    onClick = onOpenSessions,
-                )
             }
+            SessionsBadgeButton(
+                activeSessionCount = activeSessionCount,
+                onClick = onOpenSessions,
+            )
         }
     }
 }
