@@ -41,6 +41,7 @@
     <string name="dashboard_terminal">Terminal</string>
     <string name="dashboard_terminal_new_session">Open new session</string>
     <string name="dashboard_files">Files (SFTP)</string>
+    <string name="dashboard_files_new_session">Open new SFTP session</string>
     <string name="dashboard_wol_disabled_hint">Wake-on-LAN is off</string>
     <string name="dashboard_host_actions">Host actions</string>
     <string name="dashboard_empty_title">No servers yet</string>
@@ -265,6 +266,7 @@
     <string name="files_close_session">Close session</string>
     <string name="files_new_session">New session</string>
     <string name="files_session_loading">Connecting…</string>
+    <string name="files_session_connected">Connected</string>
     <string name="files_drawer_long_press">Hold to choose a server</string>
     <string name="files_empty">Empty directory</string>
     <string name="files_choose_host">Choose an SFTP host</string>

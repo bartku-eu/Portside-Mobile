@@ -41,6 +41,7 @@
     <string name="dashboard_terminal">Terminal</string>
     <string name="dashboard_terminal_new_session">Otwórz nową sesję</string>
     <string name="dashboard_files">Pliki (SFTP)</string>
+    <string name="dashboard_files_new_session">Otwórz nową sesję SFTP</string>
     <string name="dashboard_wol_disabled_hint">Budzenie WoL wyłączone</string>
     <string name="dashboard_host_actions">Akcje hosta</string>
     <string name="dashboard_empty_title">Brak dodanych serwerów</string>
@@ -265,6 +266,7 @@
     <string name="files_close_session">Zamknij sesję</string>
     <string name="files_new_session">Nowa sesja</string>
     <string name="files_session_loading">Łączenie…</string>
+    <string name="files_session_connected">Połączono</string>
     <string name="files_drawer_long_press">Przytrzymaj, aby wybrać serwer</string>
     <string name="files_empty">Pusty katalog</string>
     <string name="files_choose_host">Wybierz host SFTP</string>

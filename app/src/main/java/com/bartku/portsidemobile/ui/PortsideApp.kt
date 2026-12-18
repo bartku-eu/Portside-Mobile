@@ -100,6 +100,7 @@ fun PortsideApp(
         ),
     )
     val filesSessions by filesViewModel.sessions.collectAsStateWithLifecycle()
+    val terminalState by container.terminalSessionManager.uiState.collectAsStateWithLifecycle()
     val generatedPublicKey by settingsViewModel.generatedPublicKey.collectAsStateWithLifecycle()
     val knownHosts by settingsViewModel.knownHosts.collectAsStateWithLifecycle()
     val pendingHostKey by container.hostKeyPromptCoordinator.pending.collectAsStateWithLifecycle()
@@ -114,6 +115,7 @@ fun PortsideApp(
             PortsideDrawerContent(
                 currentRoute = currentBaseRoute,
                 filesSessionCount = filesSessions.size,
+                terminalSessionCount = terminalState.sessions.size,
                 onSelect = { route ->
                     scope.launch { drawerState.close() }
                     if (route == "files") filesViewModel.dismissPicker()
@@ -144,6 +146,10 @@ fun PortsideApp(
                     onOpenTerminal = { host -> navController.navigate("terminal?hostId=${host.id}") },
                     onOpenFiles = { host -> navController.navigate("files?hostId=${host.id}") },
                     onOpenActiveTerminal = { navController.navigate("terminal?hostId=0") },
+                    onOpenActiveFiles = {
+                        filesViewModel.dismissPicker()
+                        navController.navigate("files")
+                    },
                     onOpenDrawer = openDrawer,
                 )
             }
@@ -250,6 +256,7 @@ fun PortsideDrawerContent(
     currentRoute: String?,
     onSelect: (String) -> Unit,
     filesSessionCount: Int = 0,
+    terminalSessionCount: Int = 0,
     onLongSelectFiles: (() -> Unit)? = null,
 ) {
     ModalDrawerSheet(
@@ -296,11 +303,22 @@ fun PortsideDrawerContent(
             val primaryDestinations = topLevelDestinations.filterNot { it.route == "settings" }
             val settingsDestination = topLevelDestinations.firstOrNull { it.route == "settings" }
             primaryDestinations.forEach { destination ->
+                val badgeCount = when (destination.route) {
+                    "sessions" -> terminalSessionCount
+                    "files" -> filesSessionCount
+                    else -> 0
+                }
+                val badgeDescription = when (destination.route) {
+                    "sessions" -> stringResource(R.string.terminal_open_sessions_count, badgeCount)
+                    "files" -> stringResource(R.string.files_sessions_count, badgeCount)
+                    else -> ""
+                }
                 DrawerDestinationItem(
                     destination = destination,
                     selected = isDrawerDestinationSelected(currentRoute, destination.route),
                     onSelect = onSelect,
-                    countBadge = if (destination.route == "files") filesSessionCount else 0,
+                    countBadge = badgeCount,
+                    countDescription = badgeDescription,
                     onLongSelect = if (destination.route == "files") onLongSelectFiles else null,
                 )
                 Spacer(Modifier.height(2.dp))
@@ -331,6 +349,7 @@ private fun DrawerDestinationItem(
     selected: Boolean,
     onSelect: (String) -> Unit,
     countBadge: Int = 0,
+    countDescription: String = "",
     onLongSelect: (() -> Unit)? = null,
 ) {
     val containerColor = if (selected) {
@@ -344,7 +363,6 @@ private fun DrawerDestinationItem(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val longPressLabel = stringResource(R.string.files_drawer_long_press)
-    val badgeDescription = stringResource(R.string.files_sessions_count, countBadge)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -375,7 +393,7 @@ private fun DrawerDestinationItem(
         )
         if (countBadge > 0) {
             Badge(
-                modifier = Modifier.semantics { contentDescription = badgeDescription },
+                modifier = Modifier.semantics { contentDescription = countDescription },
             ) {
                 Text(text = if (countBadge > 99) "99+" else countBadge.toString())
             }

@@ -104,6 +104,7 @@ import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.ui.components.EmptyStateLogo
+import com.bartku.portsidemobile.ui.files.FilesSessionSummary
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.PowerAction
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
@@ -118,6 +119,7 @@ fun DashboardRoute(
     onOpenTerminal: (Host) -> Unit,
     onOpenFiles: (Host) -> Unit,
     onOpenActiveTerminal: () -> Unit,
+    onOpenActiveFiles: () -> Unit = {},
     onOpenDrawer: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
@@ -131,6 +133,7 @@ fun DashboardRoute(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val terminalState by container.terminalSessionManager.uiState.collectAsStateWithLifecycle()
+    val filesSessions by container.filesSessionManager.sessions.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -181,6 +184,18 @@ fun DashboardRoute(
         onCloseTerminalSession = { sessionId ->
             container.terminalSessionManager.closeSession(sessionId)
         },
+        filesSessions = filesSessions,
+        onOpenFilesSession = { sessionId ->
+            container.filesSessionManager.selectSession(sessionId)
+            onOpenActiveFiles()
+        },
+        onNewFilesSession = { host ->
+            container.filesSessionManager.openHost(host.id, reuseExisting = false)
+            onOpenActiveFiles()
+        },
+        onCloseFilesSession = { sessionId ->
+            container.filesSessionManager.closeSession(sessionId)
+        },
         onPowerAction = viewModel::executePowerAction,
         onOpenDrawer = onOpenDrawer,
     )
@@ -228,6 +243,10 @@ fun DashboardScreen(
     onOpenTerminalSession: (String) -> Unit = {},
     onNewTerminalSession: (Host) -> Unit = {},
     onCloseTerminalSession: (String) -> Unit = {},
+    filesSessions: List<FilesSessionSummary> = emptyList(),
+    onOpenFilesSession: (String) -> Unit = {},
+    onNewFilesSession: (Host) -> Unit = {},
+    onCloseFilesSession: (String) -> Unit = {},
     onPowerAction: (Host, PowerAction) -> Unit = { _, _ -> },
     onOpenDrawer: () -> Unit = {},
 ) {
@@ -367,6 +386,10 @@ fun DashboardScreen(
                         onOpenTerminalSession = onOpenTerminalSession,
                         onNewTerminalSession = onNewTerminalSession,
                         onCloseTerminalSession = onCloseTerminalSession,
+                        filesSessions = filesSessions,
+                        onOpenFilesSession = onOpenFilesSession,
+                        onNewFilesSession = onNewFilesSession,
+                        onCloseFilesSession = onCloseFilesSession,
                         onPowerRequest = { host, action -> pendingPower = host to action },
                     )
                 }
@@ -558,6 +581,10 @@ private fun HostList(
     onOpenTerminalSession: (String) -> Unit,
     onNewTerminalSession: (Host) -> Unit,
     onCloseTerminalSession: (String) -> Unit,
+    filesSessions: List<FilesSessionSummary>,
+    onOpenFilesSession: (String) -> Unit,
+    onNewFilesSession: (Host) -> Unit,
+    onCloseFilesSession: (String) -> Unit,
     onPowerRequest: (Host, PowerAction) -> Unit,
 ) {
     val grouped = remember(uiState.hosts) {
@@ -596,6 +623,10 @@ private fun HostList(
                         onOpenTerminalSession = onOpenTerminalSession,
                         onNewTerminalSession = { onNewTerminalSession(card.host) },
                         onCloseTerminalSession = onCloseTerminalSession,
+                        filesSessions = filesSessions.filter { it.hostId == card.host.id },
+                        onOpenFilesSession = onOpenFilesSession,
+                        onNewFilesSession = { onNewFilesSession(card.host) },
+                        onCloseFilesSession = onCloseFilesSession,
                         onPowerRequest = { action -> onPowerRequest(card.host, action) },
                     )
                 }
@@ -652,6 +683,10 @@ private fun HostCard(
     onOpenTerminalSession: (String) -> Unit,
     onNewTerminalSession: () -> Unit,
     onCloseTerminalSession: (String) -> Unit,
+    filesSessions: List<FilesSessionSummary> = emptyList(),
+    onOpenFilesSession: (String) -> Unit = {},
+    onNewFilesSession: () -> Unit = {},
+    onCloseFilesSession: (String) -> Unit = {},
     onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
@@ -726,6 +761,10 @@ private fun HostCard(
                 onOpenTerminalSession = onOpenTerminalSession,
                 onNewTerminalSession = onNewTerminalSession,
                 onCloseTerminalSession = onCloseTerminalSession,
+                filesSessions = filesSessions,
+                onOpenFilesSession = onOpenFilesSession,
+                onNewFilesSession = onNewFilesSession,
+                onCloseFilesSession = onCloseFilesSession,
                 onPowerRequest = onPowerRequest,
             )
         }
@@ -850,14 +889,24 @@ private fun HostActions(
     onOpenTerminalSession: (String) -> Unit,
     onNewTerminalSession: () -> Unit,
     onCloseTerminalSession: (String) -> Unit,
+    filesSessions: List<FilesSessionSummary> = emptyList(),
+    onOpenFilesSession: (String) -> Unit = {},
+    onNewFilesSession: () -> Unit = {},
+    onCloseFilesSession: (String) -> Unit = {},
     onPowerRequest: (PowerAction) -> Unit,
 ) {
     val statusColors = LocalPortsideStatusColors.current
     var powerMenuExpanded by remember { mutableStateOf(false) }
     var terminalMenuExpanded by remember { mutableStateOf(false) }
+    var filesMenuExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(terminalSessions.isEmpty()) {
         if (terminalSessions.isEmpty()) {
             terminalMenuExpanded = false
+        }
+    }
+    LaunchedEffect(filesSessions.isEmpty()) {
+        if (filesSessions.isEmpty()) {
+            filesMenuExpanded = false
         }
     }
     when (status.state) {
@@ -881,26 +930,12 @@ private fun HostActions(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (terminalSessions.isNotEmpty()) {
-                        Box(
+                        SessionCountBadge(
+                            count = terminalSessions.size,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .offset(x = 4.dp, y = (-4).dp)
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.error),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = if (terminalSessions.size > 99) "99+" else terminalSessions.size.toString(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    lineHeight = 10.sp,
-                                ),
-                                color = MaterialTheme.colorScheme.onError,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                            )
-                        }
+                                .offset(x = 4.dp, y = (-4).dp),
+                        )
                     }
                     DropdownMenu(
                         expanded = terminalMenuExpanded,
@@ -965,12 +1000,106 @@ private fun HostActions(
                         )
                     }
                 }
-                HostActionButton(
-                    onClick = onFiles,
-                    icon = Icons.Rounded.Folder,
-                    label = stringResource(R.string.dashboard_files),
-                    modifier = Modifier.weight(1.1f),
-                )
+                Box(modifier = Modifier.weight(1.1f)) {
+                    HostActionButton(
+                        onClick = {
+                            if (filesSessions.isEmpty()) {
+                                onFiles()
+                            } else {
+                                filesMenuExpanded = true
+                            }
+                        },
+                        icon = Icons.Rounded.Folder,
+                        label = stringResource(R.string.dashboard_files),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (filesSessions.isNotEmpty()) {
+                        SessionCountBadge(
+                            count = filesSessions.size,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 4.dp, y = (-4).dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = filesMenuExpanded,
+                        onDismissRequest = { filesMenuExpanded = false },
+                        shape = RoundedCornerShape(18.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 8.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        filesSessions.forEach { session ->
+                            val statusLabel = when {
+                                session.isLoading -> stringResource(R.string.files_session_loading)
+                                session.hasError -> stringResource(R.string.terminal_session_error)
+                                else -> stringResource(R.string.files_session_connected)
+                            }
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            text = session.path.ifBlank { session.hostName },
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = "${session.hostName} · $statusLabel",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (session.hasError) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Folder,
+                                        contentDescription = null,
+                                        tint = if (session.hasError) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = { onCloseFilesSession(session.id) },
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.files_close_session),
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    filesMenuExpanded = false
+                                    onOpenFilesSession(session.id)
+                                },
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.dashboard_files_new_session)) },
+                            leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                            onClick = {
+                                filesMenuExpanded = false
+                                onNewFilesSession()
+                            },
+                        )
+                    }
+                }
                 Box {
                     HostActionButton(
                         onClick = { powerMenuExpanded = true },
@@ -1066,6 +1195,31 @@ private fun HostActions(
         HostState.CHECKING -> {
             // The status badge communicates that the first probe is still running.
         }
+    }
+}
+
+@Composable
+private fun SessionCountBadge(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(18.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.error),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (count > 99) "99+" else count.toString(),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                lineHeight = 10.sp,
+            ),
+            color = MaterialTheme.colorScheme.onError,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
     }
 }
 

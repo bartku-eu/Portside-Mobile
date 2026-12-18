@@ -18,6 +18,7 @@ import com.bartku.portsidemobile.ui.dashboard.HostState
 import com.bartku.portsidemobile.ui.dashboard.HostStatus
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
+import com.bartku.portsidemobile.ui.files.FilesSessionSummary
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,7 +71,7 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun drawerFilesShowsSessionCountAndLongPressRequestsPicker() {
+    fun drawerShowsSessionCountsAndLongPressRequestsPicker() {
         var selected: String? = null
         var longPresses = 0
         composeRule.setContent {
@@ -78,12 +79,14 @@ class DashboardScreenTest {
                 PortsideDrawerContent(
                     currentRoute = "dashboard",
                     filesSessionCount = 2,
+                    terminalSessionCount = 1,
                     onSelect = { selected = it },
                     onLongSelectFiles = { longPresses++ },
                 )
             }
         }
 
+        composeRule.onNodeWithContentDescription("Aktywne sesje: 1").assertExists()
         composeRule.onNodeWithContentDescription("Sesje SFTP: 2").assertExists()
         composeRule.onNodeWithText("Pliki").performTouchInput { longClick() }
         composeRule.waitForIdle()
@@ -93,18 +96,20 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun drawerFilesHidesSessionCountWithoutOpenSessions() {
+    fun drawerHidesSessionCountsWithoutOpenSessions() {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
                 PortsideDrawerContent(
                     currentRoute = "dashboard",
                     filesSessionCount = 0,
+                    terminalSessionCount = 0,
                     onSelect = {},
                 )
             }
         }
 
         composeRule.onNodeWithContentDescription("Sesje SFTP", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Aktywne sesje", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -266,6 +271,80 @@ class DashboardScreenTest {
         composeRule.onNodeWithText("Pliki (SFTP)").performClick()
         composeRule.waitForIdle()
         assertEquals(1L, openedFilesHost?.id)
+    }
+
+    @Test
+    fun filesWithOpenSessionsShowsDropdownSwitchCloseAndNewSession() {
+        val host = Host(
+            id = 1L,
+            name = "Debian Mini PC",
+            groupName = "HOMELAB & LAN",
+            address = "192.168.1.20",
+            port = 22,
+            username = "bartku",
+            authType = AuthType.PASSWORD,
+        )
+        val sessions = listOf(
+            FilesSessionSummary(
+                id = "files-1",
+                hostId = 1L,
+                hostName = "Debian Mini PC",
+                address = "192.168.1.20",
+                path = "/home/bartku/projects",
+            ),
+            FilesSessionSummary(
+                id = "files-2",
+                hostId = 1L,
+                hostName = "Debian Mini PC",
+                address = "192.168.1.20",
+                path = "/etc",
+                isLoading = true,
+            ),
+        )
+        var selectedSession: String? = null
+        var closedSession: String? = null
+        var newSessionHost: Host? = null
+        var openedFilesHost: Host? = null
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        hosts = listOf(HostCardUi(host, HostStatus(HostState.ONLINE))),
+                        totalHostCount = 1,
+                        onlineCount = 1,
+                    ),
+                    filesSessions = sessions,
+                    onOpenFilesSession = { selectedSession = it },
+                    onNewFilesSession = { newSessionHost = it },
+                    onCloseFilesSession = { closedSession = it },
+                    onFilesHost = { openedFilesHost = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Pliki (SFTP)").performClick()
+        composeRule.waitForIdle()
+        assertEquals(null, openedFilesHost)
+        composeRule.onNodeWithText("/home/bartku/projects").assertExists()
+        composeRule.onNodeWithText("/etc").assertExists()
+        composeRule.onNodeWithText("Otwórz nową sesję SFTP").assertExists()
+
+        composeRule.onNodeWithText("/etc").performClick()
+        assertEquals("files-2", selectedSession)
+
+        composeRule.onNodeWithText("Pliki (SFTP)").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Otwórz nową sesję SFTP").performClick()
+        assertEquals(1L, newSessionHost?.id)
+
+        selectedSession = null
+        composeRule.onNodeWithText("Pliki (SFTP)").performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithContentDescription("Zamknij sesję")[1].performClick()
+        composeRule.waitForIdle()
+        assertEquals("files-2", closedSession)
+        assertEquals(null, selectedSession)
     }
 
     @Test

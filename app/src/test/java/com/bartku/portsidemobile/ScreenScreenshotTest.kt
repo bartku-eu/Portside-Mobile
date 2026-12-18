@@ -151,6 +151,7 @@ class ScreenScreenshotTest {
                         currentRoute = "dashboard",
                         onSelect = {},
                         filesSessionCount = 2,
+                        terminalSessionCount = 1,
                     )
                 },
             ) {
@@ -201,6 +202,42 @@ class ScreenScreenshotTest {
         composeRule.onNodeWithText("Terminal").performClick()
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage("screenshots/dashboard_sessions_menu_dark.png")
+    }
+
+    @Test
+    fun dashboardFilesMenuDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = populatedState().copy(
+                        hosts = populatedState().hosts.take(1),
+                        totalHostCount = 1,
+                        onlineCount = 1,
+                        offlineCount = 0,
+                    ),
+                    filesSessions = listOf(
+                        FilesSessionSummary(
+                            id = "files-1",
+                            hostId = 1L,
+                            hostName = "Debian Mini PC",
+                            address = "192.168.1.20",
+                            path = "/home/bartku/projects/portside",
+                        ),
+                        FilesSessionSummary(
+                            id = "files-2",
+                            hostId = 1L,
+                            hostName = "Debian Mini PC",
+                            address = "192.168.1.20",
+                            path = "/var/log",
+                        ),
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Pliki (SFTP)").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/dashboard_files_menu_dark.png")
     }
 
     @Test
