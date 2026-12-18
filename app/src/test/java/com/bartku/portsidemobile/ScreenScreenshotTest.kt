@@ -19,6 +19,7 @@ import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import com.bartku.portsidemobile.ui.PortsideDrawerContent
+import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.dashboard.DashboardScreen
 import com.bartku.portsidemobile.ui.dashboard.DashboardUiState
 import com.bartku.portsidemobile.ui.dashboard.HostCardUi
@@ -353,6 +354,13 @@ class ScreenScreenshotTest {
             hosts = hosts,
             state = state,
             snackbarHostState = remember { SnackbarHostState() },
+            hostStatuses = mapOf(
+                1L to HostPickerStatus.ONLINE,
+                2L to HostPickerStatus.OFFLINE,
+                3L to HostPickerStatus.CHECKING,
+                4L to HostPickerStatus.ONLINE,
+                5L to HostPickerStatus.OFFLINE,
+            ),
             onOpenDrawer = {},
             onAddHost = {},
             onSelectHost = {},

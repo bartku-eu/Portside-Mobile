@@ -56,12 +56,16 @@ class FilesViewModel(
 
     private var currentHost: Host? = null
     private var session: SftpSession? = null
+    @Volatile
+    private var openGeneration = 0L
 
     fun openHost(hostId: Long) {
         if (hostId <= 0L) return
         if (_uiState.value.hostId == hostId && session != null) return
+        val generation = ++openGeneration
         viewModelScope.launch {
             val host = hostRepository.getHost(hostId)
+            if (generation != openGeneration) return@launch
             if (host == null) {
                 _uiState.update { it.copy(error = "Nie znaleziono hosta.") }
                 return@launch
@@ -71,10 +75,16 @@ class FilesViewModel(
                 closeSession()
                 val options = host.toOptions() ?: error("Brak zapisanego poświadczenia hosta.")
                 val newSession = withContext(Dispatchers.IO) { SftpSession.connect(options) }
+                if (generation != openGeneration) {
+                    newSession.close()
+                    return@launch
+                }
                 session = newSession
                 currentHost = host
                 val home = withContext(Dispatchers.IO) { newSession.canonicalHome() }
+                if (generation != openGeneration) return@launch
                 val entries = withContext(Dispatchers.IO) { newSession.list(home) }
+                if (generation != openGeneration) return@launch
                 _uiState.update {
                     it.copy(
                         path = home,
@@ -84,12 +94,20 @@ class FilesViewModel(
                     )
                 }
             } catch (error: Exception) {
+                if (generation != openGeneration) return@launch
                 closeSession()
                 _uiState.update {
                     it.copy(isLoading = false, error = error.message ?: "Nie udało się otworzyć SFTP.")
                 }
             }
         }
+    }
+
+    fun closeHost() {
+        openGeneration++
+        closeSession()
+        currentHost = null
+        _uiState.value = FilesUiState()
     }
 
     fun refresh() {

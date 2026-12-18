@@ -197,6 +197,7 @@ class TerminalScreenInteractionTest {
 
         composeRule.onNodeWithText("Wybierz host SSH").assertExists()
         composeRule.onNodeWithText("HOMELAB & LAN").assertExists()
+        composeRule.onNodeWithText("Połącz").assertDoesNotExist()
         composeRule.onNodeWithText("Przejdź do Dashboardu").assertDoesNotExist()
         composeRule.onNodeWithText("Wybierz zapisany serwer, aby otworzyć sesję SSH.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Aktywne sesje: 2").assertExists()

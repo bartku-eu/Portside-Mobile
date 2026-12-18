@@ -12,8 +12,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -78,7 +76,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -98,7 +95,10 @@ import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import com.bartku.portsidemobile.ui.components.HostGroupHeader
+import com.bartku.portsidemobile.ui.components.HostPickerStatus
+import com.bartku.portsidemobile.ui.components.HostStatusDot
 import com.bartku.portsidemobile.ui.components.groupHostsForPicker
+import com.bartku.portsidemobile.ui.components.rememberHostPickerStatuses
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -122,6 +122,11 @@ fun FilesRoute(
     )
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val hostStatuses = rememberHostPickerStatuses(
+        hosts = hosts,
+        networkProbe = container.networkProbe,
+        settingsRepository = container.settingsRepository,
+    )
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
@@ -156,10 +161,15 @@ fun FilesRoute(
         if (uri != null && entry != null) viewModel.download(context, entry, uri)
     }
 
+    BackHandler(enabled = state.hostName != null) {
+        viewModel.closeHost()
+    }
+
     FilesScreen(
         hosts = hosts,
         state = state,
         snackbarHostState = snackbar,
+        hostStatuses = hostStatuses,
         onOpenDrawer = onOpenDrawer,
         onAddHost = onAddHost,
         onSelectHost = { viewModel.openHost(it.id) },
@@ -287,6 +297,7 @@ internal fun FilesScreen(
     hosts: List<Host>,
     state: FilesUiState,
     snackbarHostState: SnackbarHostState,
+    hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
     onOpenDrawer: () -> Unit,
     onAddHost: () -> Unit,
     onSelectHost: (Host) -> Unit,
@@ -393,7 +404,11 @@ internal fun FilesScreen(
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     if (state.hostName == null) {
-                        HostListForFiles(hosts = hosts, onSelectHost = onSelectHost)
+                        HostListForFiles(
+                            hosts = hosts,
+                            hostStatuses = hostStatuses,
+                            onSelectHost = onSelectHost,
+                        )
                     } else if (state.isLoading) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
@@ -629,43 +644,31 @@ private fun FilesFabMenu(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AnimatedVisibility(
+        StaggeredMiniFab(
             visible = expanded,
-            enter = fadeIn(tween(durationMillis = 20)),
-            exit = fadeOut(tween(durationMillis = 160)),
-        ) {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                StaggeredMiniFab(
-                    visible = expanded,
-                    delayMillis = 120,
-                    label = stringResource(R.string.files_new_file),
-                    icon = Icons.Rounded.NoteAdd,
-                    enabled = actionsEnabled,
-                    onClick = onNewFile,
-                )
-                StaggeredMiniFab(
-                    visible = expanded,
-                    delayMillis = 60,
-                    label = stringResource(R.string.files_new_folder),
-                    icon = Icons.Rounded.CreateNewFolder,
-                    enabled = actionsEnabled,
-                    onClick = onNewFolder,
-                )
-                StaggeredMiniFab(
-                    visible = expanded,
-                    delayMillis = 0,
-                    label = stringResource(R.string.files_upload),
-                    icon = Icons.Rounded.FileUpload,
-                    enabled = actionsEnabled,
-                    onClick = onUpload,
-                )
-            }
-        }
+            delayMillis = 120,
+            label = stringResource(R.string.files_new_file),
+            icon = Icons.Rounded.NoteAdd,
+            enabled = actionsEnabled,
+            onClick = onNewFile,
+        )
+        StaggeredMiniFab(
+            visible = expanded,
+            delayMillis = 60,
+            label = stringResource(R.string.files_new_folder),
+            icon = Icons.Rounded.CreateNewFolder,
+            enabled = actionsEnabled,
+            onClick = onNewFolder,
+        )
+        StaggeredMiniFab(
+            visible = expanded,
+            delayMillis = 0,
+            label = stringResource(R.string.files_upload),
+            icon = Icons.Rounded.FileUpload,
+            enabled = actionsEnabled,
+            onClick = onUpload,
+        )
         Surface(
             onClick = onToggle,
             modifier = Modifier
@@ -721,34 +724,21 @@ private fun StaggeredMiniFab(
         visible = visible,
         enter = slideInVertically(
             animationSpec = tween(
-                durationMillis = 300,
+                durationMillis = 320,
                 delayMillis = delayMillis,
                 easing = FastOutSlowInEasing,
             ),
-            initialOffsetY = { fullHeight -> fullHeight + 24 },
+            initialOffsetY = { fullHeight -> fullHeight + 16 },
         ) +
-            fadeIn(tween(durationMillis = 220, delayMillis = delayMillis)) +
-            scaleIn(
-                animationSpec = tween(
-                    durationMillis = 260,
-                    delayMillis = delayMillis,
-                    easing = FastOutSlowInEasing,
-                ),
-                initialScale = 0.88f,
-                transformOrigin = TransformOrigin(1f, 1f),
-            ),
+            fadeIn(tween(durationMillis = 160, delayMillis = delayMillis)),
         exit = slideOutVertically(
             animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-            targetOffsetY = { fullHeight -> fullHeight / 2 },
+            targetOffsetY = { fullHeight -> fullHeight + 8 },
         ) +
-            fadeOut(tween(durationMillis = 140)) +
-            scaleOut(
-                animationSpec = tween(durationMillis = 140),
-                targetScale = 0.9f,
-                transformOrigin = TransformOrigin(1f, 1f),
-            ),
+            fadeOut(tween(durationMillis = 120)),
     ) {
         Row(
+            modifier = Modifier.padding(bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -822,6 +812,7 @@ private fun TextInputDialog(
 @Composable
 private fun HostListForFiles(
     hosts: List<Host>,
+    hostStatuses: Map<Long, HostPickerStatus>,
     onSelectHost: (Host) -> Unit,
 ) {
     if (hosts.isEmpty()) {
@@ -885,7 +876,7 @@ private fun HostListForFiles(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text(stringResource(R.string.terminal_connect), color = MaterialTheme.colorScheme.primary)
+                        HostStatusDot(status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING)
                     }
                 }
             }

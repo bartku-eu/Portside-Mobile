@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
+import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.files.FilesScreen
 import com.bartku.portsidemobile.ui.files.FilesUiState
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
@@ -57,6 +58,7 @@ class FilesScreenInteractionTest {
 
     private fun setContent(
         state: FilesUiState = folderState,
+        hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
         onAddHost: () -> Unit = {},
         onBack: () -> Unit = {},
         onUpload: () -> Unit = {},
@@ -70,6 +72,7 @@ class FilesScreenInteractionTest {
                     hosts = hosts,
                     state = state,
                     snackbarHostState = remember { SnackbarHostState() },
+                    hostStatuses = hostStatuses,
                     onOpenDrawer = {},
                     onAddHost = onAddHost,
                     onSelectHost = {},
@@ -141,10 +144,16 @@ class FilesScreenInteractionTest {
     @Test
     fun hostPickerHidesFolderFabAndHeaderPlusAddsHost() {
         var addHost = 0
-        setContent(state = FilesUiState(), onAddHost = { addHost++ })
+        setContent(
+            state = FilesUiState(),
+            hostStatuses = mapOf(1L to HostPickerStatus.ONLINE),
+            onAddHost = { addHost++ },
+        )
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Wybierz host SFTP").assertExists()
         composeRule.onNodeWithText("HOMELAB & LAN").assertExists()
+        composeRule.onNodeWithText("Połącz").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Host jest online").assertExists()
         composeRule.onNodeWithContentDescription("Dodaj host").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Wyślij plik").assertDoesNotExist()

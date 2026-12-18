@@ -113,7 +113,10 @@ import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.terminal.TerminalUiState
 import com.bartku.portsidemobile.ui.components.HostGroupHeader
+import com.bartku.portsidemobile.ui.components.HostPickerStatus
+import com.bartku.portsidemobile.ui.components.HostStatusDot
 import com.bartku.portsidemobile.ui.components.groupHostsForPicker
+import com.bartku.portsidemobile.ui.components.rememberHostPickerStatuses
 import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
 import com.termux.terminal.KeyHandler
 import com.termux.terminal.TerminalSession
@@ -139,6 +142,11 @@ fun TerminalRoute(
         ),
     )
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
+    val hostStatuses = rememberHostPickerStatuses(
+        hosts = hosts,
+        networkProbe = container.networkProbe,
+        settingsRepository = container.settingsRepository,
+    )
     val snippets by viewModel.snippets.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val screenRevision by viewModel.screenRevision.collectAsStateWithLifecycle()
@@ -178,6 +186,7 @@ fun TerminalRoute(
         snackbarHostState = snackbarHostState,
         onOpenDrawer = onOpenDrawer,
         selectionOnly = selectionOnly,
+        hostStatuses = hostStatuses,
         onAddHost = onAddHost,
         onPickHost = { host ->
             if (viewModel.addSession(host)) {
@@ -224,6 +233,7 @@ fun TerminalScreen(
     onDeleteSnippet: (Snippet) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     selectionOnly: Boolean = false,
+    hostStatuses: Map<Long, HostPickerStatus> = emptyMap(),
     onAddHost: () -> Unit = {},
     onPickHost: (Host) -> Unit = {},
 ) {
@@ -326,6 +336,7 @@ fun TerminalScreen(
                 HostPicker(
                     hosts = hosts,
                     error = uiState.error,
+                    hostStatuses = hostStatuses,
                     onSelectHost = handleHostSelected,
                 )
             }
@@ -360,6 +371,7 @@ fun TerminalScreen(
     if (addSessionSheetOpen) {
         AddSessionSheet(
             hosts = hosts,
+            hostStatuses = hostStatuses,
             onSelectHost = { host ->
                 handleHostSelected(host)
                 addSessionSheetOpen = false
@@ -907,6 +919,7 @@ private fun statusColor(
 @Composable
 private fun AddSessionSheet(
     hosts: List<Host>,
+    hostStatuses: Map<Long, HostPickerStatus>,
     onSelectHost: (Host) -> Unit,
     onAddHost: () -> Unit,
     onDismiss: () -> Unit,
@@ -966,6 +979,7 @@ private fun AddSessionSheet(
                         items(groupHosts, key = { it.id }) { host ->
                             HostPickerCard(
                                 host = host,
+                                status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
                                 onClick = { onSelectHost(host) },
                             )
                         }
@@ -1295,6 +1309,7 @@ private fun PasteReviewDialog(
 private fun HostPicker(
     hosts: List<Host>,
     error: String?,
+    hostStatuses: Map<Long, HostPickerStatus>,
     onSelectHost: (Host) -> Unit,
 ) {
     if (hosts.isEmpty()) {
@@ -1365,6 +1380,7 @@ private fun HostPicker(
             items(groupHosts, key = { it.id }) { host ->
                 HostPickerCard(
                     host = host,
+                    status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
                     onClick = { onSelectHost(host) },
                 )
             }
@@ -1375,6 +1391,7 @@ private fun HostPicker(
 @Composable
 private fun HostPickerCard(
     host: Host,
+    status: HostPickerStatus,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -1413,11 +1430,7 @@ private fun HostPickerCard(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.terminal_connect),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            HostStatusDot(status = status)
         }
     }
 }

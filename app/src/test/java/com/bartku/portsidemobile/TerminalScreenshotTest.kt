@@ -10,6 +10,7 @@ import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.terminal.TerminalUiState
+import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.terminal.TerminalScreen
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -118,6 +119,10 @@ class TerminalScreenshotTest {
             onFontSizeChange = {},
             onShowMessage = {},
             selectionOnly = selectionOnly,
+            hostStatuses = mapOf(
+                1L to HostPickerStatus.ONLINE,
+                2L to HostPickerStatus.OFFLINE,
+            ),
         )
     }
 
