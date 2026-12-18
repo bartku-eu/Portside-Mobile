@@ -2,6 +2,7 @@ package com.bartku.portsidemobile.ui.files
 
 import android.content.Context
 import android.net.Uri
+import com.bartku.portsidemobile.R
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.FavoriteRepository
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val MAX_TEXT_FILE_BYTES = 1L * 1024L * 1024L
+private const val MAX_SESSION_NAME_LENGTH = 32
 
 interface SftpOperations : Closeable {
     fun canonicalHome(): String
@@ -58,6 +60,7 @@ data class FilesSessionSummary(
     val isLoading: Boolean = false,
     val busy: Boolean = false,
     val hasError: Boolean = false,
+    val displayName: String = hostName,
 )
 
 /**
@@ -87,10 +90,14 @@ class FilesSessionManager(
     private class SessionHolder(
         val id: String,
         val host: Host,
+        val defaultName: String,
     ) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         var operations: SftpOperations? = null
         var homePath: String? = null
+        var customName: String? = null
+        val displayName: String
+            get() = customName?.takeIf { it.isNotBlank() } ?: defaultName
         var state: FilesUiState = FilesUiState(
             sessionId = id,
             hostId = host.id,
@@ -102,6 +109,7 @@ class FilesSessionManager(
     }
 
     private val holders = LinkedHashMap<String, SessionHolder>()
+    private val sessionCounters = mutableMapOf<Long, Int>()
     private var activeId: String? = null
     private var activityCounter = 0L
 
@@ -119,8 +127,15 @@ class FilesSessionManager(
                 isLoading = state.isLoading,
                 busy = state.busy,
                 hasError = state.error != null,
+                displayName = holder.displayName,
             )
         }
+    }
+
+    private fun nextDefaultName(hostId: Long): String {
+        val next = (sessionCounters[hostId] ?: 0) + 1
+        sessionCounters[hostId] = next
+        return appContext.getString(R.string.files_session_default_name, next)
     }
 
     private fun publishSession(holder: SessionHolder) {
@@ -175,6 +190,7 @@ class FilesSessionManager(
             val holder = SessionHolder(
                 id = "${host.id}-${UUID.randomUUID()}",
                 host = host,
+                defaultName = nextDefaultName(host.id),
             ).also { it.lastUsed = ++activityCounter }
             holders[holder.id] = holder
             activeId = holder.id
@@ -226,6 +242,13 @@ class FilesSessionManager(
         activeId = sessionId
         holder.lastUsed = ++activityCounter
         publishAll()
+    }
+
+    fun renameSession(sessionId: String, newName: String?) {
+        val holder = holders[sessionId] ?: return
+        val trimmed = newName?.trim()?.take(MAX_SESSION_NAME_LENGTH)
+        holder.customName = trimmed?.takeIf { it.isNotEmpty() }
+        publishSummaries()
     }
 
     fun closeSession(sessionId: String) {

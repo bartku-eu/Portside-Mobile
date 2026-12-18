@@ -222,6 +222,7 @@ class ScreenScreenshotTest {
                             hostName = "Debian Mini PC",
                             address = "192.168.1.20",
                             path = "/home/bartku/projects/portside",
+                            displayName = "Produkcja",
                         ),
                         FilesSessionSummary(
                             id = "files-2",
@@ -229,6 +230,7 @@ class ScreenScreenshotTest {
                             hostName = "Debian Mini PC",
                             address = "192.168.1.20",
                             path = "/var/log",
+                            displayName = "Testy",
                         ),
                     ),
                 )
@@ -431,6 +433,7 @@ class ScreenScreenshotTest {
             hostName = "Debian Mini PC",
             address = "192.168.1.20",
             path = "/home/bartku/projects/portside",
+            displayName = "Produkcja",
         ),
         FilesSessionSummary(
             id = "session-2",
@@ -438,6 +441,7 @@ class ScreenScreenshotTest {
             hostName = "Homeport RPi 4",
             address = "192.168.1.40",
             path = "/home/pi/docker",
+            displayName = "Testy",
         ),
     )
 

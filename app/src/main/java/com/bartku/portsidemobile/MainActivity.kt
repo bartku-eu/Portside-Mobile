@@ -1,5 +1,6 @@
 package com.bartku.portsidemobile
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -56,6 +57,7 @@ private const val BIOMETRIC_ALLOWED =
 
 class MainActivity : AppCompatActivity() {
     private var appLocked by mutableStateOf(false)
+    private var shortcutDestination by mutableStateOf<ShortcutDestination?>(null)
     private var settingsInitialized = false
     private var latestSettings: AppSettings = AppSettings()
     private var biometricPromptInProgress = false
@@ -63,6 +65,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            handleShortcutIntent(intent)
+        }
         enableEdgeToEdge()
 
         val container = (application as PortsideApplication).container
@@ -131,10 +136,23 @@ class MainActivity : AppCompatActivity() {
                         container = container,
                         settings = settings,
                         settingsViewModel = settingsViewModel,
+                        shortcutDestination = shortcutDestination,
+                        onShortcutHandled = { shortcutDestination = null },
                     )
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShortcutIntent(intent)
+    }
+
+    private fun handleShortcutIntent(intent: Intent?) {
+        val destination = ShortcutDestination.parse(intent?.data) ?: return
+        shortcutDestination = destination
     }
 
     override fun onStop() {

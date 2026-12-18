@@ -253,6 +253,7 @@ fun FilesRoute(
         onHome = viewModel::goHome,
         onOpenTerminal = { state.hostId?.let(onOpenTerminal) },
         onSelectSession = viewModel::selectSession,
+        onRenameSession = viewModel::renameSession,
         onCloseSession = viewModel::closeSession,
         onCloseAllSessions = viewModel::closeAllSessions,
         onNewSession = viewModel::requestPicker,
@@ -395,6 +396,7 @@ internal fun FilesScreen(
     onHome: () -> Unit = {},
     onOpenTerminal: () -> Unit = {},
     onSelectSession: (String) -> Unit = {},
+    onRenameSession: (String, String?) -> Unit = { _, _ -> },
     onCloseSession: (String) -> Unit = {},
     onCloseAllSessions: () -> Unit = {},
     onNewSession: () -> Unit = {},
@@ -410,6 +412,7 @@ internal fun FilesScreen(
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     var sessionsSheetOpen by remember { mutableStateOf(false) }
+    var renameSessionId by remember { mutableStateOf<String?>(null) }
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val hostPicker = pickerVisible || state.hostName == null
     val showFolderActions = !hostPicker && !state.isLoading && !favoritesVisible
@@ -675,6 +678,10 @@ internal fun FilesScreen(
                 sessionsSheetOpen = false
                 onSelectSession(sessionId)
             },
+            onRename = { sessionId ->
+                sessionsSheetOpen = false
+                renameSessionId = sessionId
+            },
             onClose = onCloseSession,
             onCloseAll = {
                 sessionsSheetOpen = false
@@ -685,6 +692,21 @@ internal fun FilesScreen(
                 onNewSession()
             },
             onDismiss = { sessionsSheetOpen = false },
+        )
+    }
+
+    val renameSession = renameSessionId?.let { id -> sessions.firstOrNull { it.id == id } }
+    if (renameSession != null) {
+        TextInputDialog(
+            title = stringResource(R.string.files_rename_session),
+            label = stringResource(R.string.files_name),
+            initial = renameSession.displayName,
+            confirmLabel = stringResource(R.string.action_save),
+            onDismiss = { renameSessionId = null },
+            onConfirm = { name ->
+                renameSessionId = null
+                onRenameSession(renameSession.id, name)
+            },
         )
     }
 }
@@ -752,6 +774,7 @@ private fun FilesSessionsSheet(
     sessions: List<FilesSessionSummary>,
     activeSessionId: String?,
     onSelect: (String) -> Unit,
+    onRename: (String) -> Unit,
     onClose: (String) -> Unit,
     onCloseAll: () -> Unit,
     onNewSession: () -> Unit,
@@ -807,6 +830,7 @@ private fun FilesSessionsSheet(
                             session = session,
                             selected = session.id == activeSessionId,
                             onSelect = { onSelect(session.id) },
+                            onRename = { onRename(session.id) },
                             onClose = { onClose(session.id) },
                         )
                     }
@@ -831,6 +855,7 @@ private fun FilesSessionRow(
     session: FilesSessionSummary,
     selected: Boolean,
     onSelect: () -> Unit,
+    onRename: () -> Unit,
     onClose: () -> Unit,
 ) {
     Surface(
@@ -875,7 +900,7 @@ private fun FilesSessionRow(
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = session.hostName,
+                    text = session.displayName.ifBlank { session.hostName },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -903,6 +928,13 @@ private fun FilesSessionRow(
                     },
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onRename) {
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.files_rename_session),
+                    modifier = Modifier.size(18.dp),
                 )
             }
             IconButton(onClick = onClose) {

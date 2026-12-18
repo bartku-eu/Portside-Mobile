@@ -32,6 +32,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +57,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.bartku.portsidemobile.AppContainer
 import com.bartku.portsidemobile.R
+import com.bartku.portsidemobile.ShortcutDestination
 import com.bartku.portsidemobile.data.settings.AppSettings
 import com.bartku.portsidemobile.ui.components.HostKeyDialog
 import com.bartku.portsidemobile.ui.components.PortsideLogo
@@ -86,6 +88,8 @@ fun PortsideApp(
     container: AppContainer,
     settings: AppSettings,
     settingsViewModel: SettingsViewModel,
+    shortcutDestination: ShortcutDestination? = null,
+    onShortcutHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -241,6 +245,36 @@ fun PortsideApp(
                 )
             }
         }
+    }
+
+    LaunchedEffect(shortcutDestination) {
+        val destination = shortcutDestination ?: return@LaunchedEffect
+        when (destination) {
+            ShortcutDestination.SSH -> navController.navigateTopLevel("sessions")
+            ShortcutDestination.SFTP -> {
+                filesViewModel.requestPicker()
+                navController.navigateTopLevel("files")
+            }
+            ShortcutDestination.ACTIVE_SSH -> {
+                if (container.terminalSessionManager.uiState.value.activeSession != null) {
+                    if (navController.currentDestination?.route?.substringBefore('?') != "terminal") {
+                        navController.navigate("terminal?hostId=0")
+                    }
+                } else {
+                    navController.navigateTopLevel("sessions")
+                }
+            }
+            ShortcutDestination.ACTIVE_SFTP -> {
+                val filesState = container.filesSessionManager.uiState.value
+                if (filesState.sessionId != null) {
+                    filesViewModel.dismissPicker()
+                } else {
+                    filesViewModel.requestPicker()
+                }
+                navController.navigateTopLevel("files")
+            }
+        }
+        onShortcutHandled()
     }
 
     pendingHostKey?.let { challenge ->

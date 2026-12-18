@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ssh"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="ssh"
+        android:shortcutLongLabel="@string/shortcut_ssh_long"
+        android:shortcutShortLabel="@string/shortcut_ssh">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="portside://sessions"
+            android:targetClass="com.bartku.portsidemobile.MainActivity"
+            android:targetPackage="com.bartku.portsidemobile" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_sftp"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="sftp"
+        android:shortcutLongLabel="@string/shortcut_sftp_long"
+        android:shortcutShortLabel="@string/shortcut_sftp">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="portside://files"
+            android:targetClass="com.bartku.portsidemobile.MainActivity"
+            android:targetPackage="com.bartku.portsidemobile" />
+    </shortcut>
+</shortcuts>

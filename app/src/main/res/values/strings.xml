@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Portside</string>
+    <string name="shortcut_ssh">SSH</string>
+    <string name="shortcut_sftp">SFTP</string>
+    <string name="shortcut_ssh_long">New SSH session</string>
+    <string name="shortcut_sftp_long">New SFTP session</string>
+    <string name="shortcut_last_ssh_long">Last SSH session: %1$s · %2$s</string>
+    <string name="shortcut_last_sftp_long">Last SFTP: %1$s · %2$s</string>
+    <string name="shortcut_disabled">Unavailable</string>
     <string name="app_logo_description">Portside logo</string>
 
     <string name="nav_dashboard">Dashboard</string>
@@ -267,6 +274,8 @@
     <string name="files_new_session">New session</string>
     <string name="files_session_loading">Connecting…</string>
     <string name="files_session_connected">Connected</string>
+    <string name="files_session_default_name">Session %1$d</string>
+    <string name="files_rename_session">Rename SFTP session</string>
     <string name="files_drawer_long_press">Hold to choose a server</string>
     <string name="files_empty">Empty directory</string>
     <string name="files_choose_host">Choose an SFTP host</string>

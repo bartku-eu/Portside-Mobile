@@ -291,6 +291,7 @@ class DashboardScreenTest {
                 hostName = "Debian Mini PC",
                 address = "192.168.1.20",
                 path = "/home/bartku/projects",
+                displayName = "Produkcja",
             ),
             FilesSessionSummary(
                 id = "files-2",
@@ -299,6 +300,7 @@ class DashboardScreenTest {
                 address = "192.168.1.20",
                 path = "/etc",
                 isLoading = true,
+                displayName = "Testy",
             ),
         )
         var selectedSession: String? = null
@@ -326,11 +328,13 @@ class DashboardScreenTest {
         composeRule.onNodeWithText("Pliki (SFTP)").performClick()
         composeRule.waitForIdle()
         assertEquals(null, openedFilesHost)
+        composeRule.onNodeWithText("Produkcja").assertExists()
+        composeRule.onNodeWithText("Testy").assertExists()
         composeRule.onNodeWithText("/home/bartku/projects").assertExists()
         composeRule.onNodeWithText("/etc").assertExists()
         composeRule.onNodeWithText("Otwórz nową sesję SFTP").assertExists()
 
-        composeRule.onNodeWithText("/etc").performClick()
+        composeRule.onNodeWithText("Testy").performClick()
         assertEquals("files-2", selectedSession)
 
         composeRule.onNodeWithText("Pliki (SFTP)").performClick()

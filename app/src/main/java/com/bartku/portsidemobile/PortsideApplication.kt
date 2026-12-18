@@ -76,4 +76,9 @@ class AppContainer(context: Context) {
         hostKeyVerifier = hostKeyVerifier,
         favoriteRepository = favoriteRepository,
     )
+    val appShortcutsManager: AppShortcutsManager = AppShortcutsManager(
+        context = context,
+        terminalSessionManager = terminalSessionManager,
+        filesSessionManager = filesSessionManager,
+    )
 }

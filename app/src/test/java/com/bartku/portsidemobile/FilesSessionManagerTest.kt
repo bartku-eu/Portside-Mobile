@@ -131,6 +131,42 @@ class FilesSessionManagerTest {
     }
 
     @Test
+    fun sessionsGetDefaultAndCustomNamesPerHost() {
+        val manager = manager()
+        try {
+            manager.openHost(host.id, reuseExisting = false)
+            await { manager.sessions.value.size == 1 && !manager.uiState.value.isLoading }
+            val first = manager.sessions.value.first()
+            assertEquals("Sesja 1", first.displayName)
+
+            manager.openHost(host.id, reuseExisting = false)
+            await { manager.sessions.value.size == 2 && !manager.uiState.value.isLoading }
+            val second = manager.sessions.value.last()
+            assertEquals("Sesja 2", second.displayName)
+
+            manager.renameSession(second.id, "  Produkcja  ")
+            val renamed = manager.sessions.value.first { it.id == second.id }
+            assertEquals("Produkcja", renamed.displayName)
+
+            manager.renameSession(second.id, "   ")
+            assertEquals("Sesja 2", manager.sessions.value.first { it.id == second.id }.displayName)
+
+            manager.renameSession(second.id, "Produkcja")
+            manager.closeSession(second.id)
+            manager.openHost(host.id, reuseExisting = false)
+            await { manager.sessions.value.size == 2 && !manager.uiState.value.isLoading }
+            assertEquals(
+                "Sesja 3",
+                manager.sessions.value
+                    .first { it.id != first.id }
+                    .displayName,
+            )
+        } finally {
+            manager.closeAllSessions()
+        }
+    }
+
+    @Test
     fun goHomeAndGoUpOperateOnActiveSessionOnly() {
         val manager = manager()
         try {

@@ -89,6 +89,8 @@ class FilesViewModel(
         _showPicker.value = false
     }
 
+    fun renameSession(sessionId: String, newName: String?) = manager.renameSession(sessionId, newName)
+
     fun closeSession(sessionId: String) {
         manager.closeSession(sessionId)
         if (manager.sessions.value.isEmpty()) {

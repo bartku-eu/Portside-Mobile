@@ -274,6 +274,24 @@ class FilesScreenInteractionTest {
     }
 
     @Test
+    fun sessionsSheetShowsRenameAction() {
+        val session = FilesSessionSummary(
+            id = "session-1",
+            hostId = 1L,
+            hostName = "Debian Mini PC",
+            address = "192.168.1.20",
+            path = "/home/bartku",
+            displayName = "Sesja 1",
+        )
+        setContent(sessions = listOf(session))
+
+        composeRule.onNodeWithContentDescription("Sesje SFTP: 1").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Sesja 1").assertExists()
+        composeRule.onNodeWithContentDescription("Zmień nazwę sesji SFTP").assertExists()
+    }
+
+    @Test
     fun terminalShortcutInvokesCallback() {
         var opened = 0
         setContent(onOpenTerminal = { opened++ })

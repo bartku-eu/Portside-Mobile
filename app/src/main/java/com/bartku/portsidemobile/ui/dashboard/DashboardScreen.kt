@@ -1031,25 +1031,28 @@ private fun HostActions(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         filesSessions.forEach { session ->
-                            val statusLabel = when {
-                                session.isLoading -> stringResource(R.string.files_session_loading)
-                                session.hasError -> stringResource(R.string.terminal_session_error)
-                                else -> stringResource(R.string.files_session_connected)
+                            val detail = session.path.ifBlank {
+                                when {
+                                    session.isLoading -> stringResource(R.string.files_session_loading)
+                                    session.hasError -> stringResource(R.string.terminal_session_error)
+                                    else -> session.hostName
+                                }
                             }
                             DropdownMenuItem(
                                 text = {
                                     Column {
                                         Text(
-                                            text = session.path.ifBlank { session.hostName },
+                                            text = session.displayName.ifBlank { session.hostName },
                                             style = MaterialTheme.typography.bodyLarge,
-                                            fontFamily = FontFamily.Monospace,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            text = "${session.hostName} · $statusLabel",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            text = detail,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontFamily = FontFamily.Monospace,
+                                            ),
                                             color = if (session.hasError) {
                                                 MaterialTheme.colorScheme.error
                                             } else {
