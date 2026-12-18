@@ -143,6 +143,16 @@ class TerminalScreenInteractionTest {
     }
 
     @Test
+    fun activeHeaderHasUnifiedOrderWithoutDuplicateAddButton() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription("Rozmiar czcionki").assertExists()
+        composeRule.onNodeWithContentDescription("Otwórz pliki tego hosta").assertExists()
+        composeRule.onNodeWithContentDescription("Aktywne sesje: 2").assertExists()
+        composeRule.onNodeWithContentDescription("Nowa sesja").assertDoesNotExist()
+    }
+
+    @Test
     fun headerShowsActiveSessionNameAndLabel() {
         setContent()
 
@@ -172,7 +182,9 @@ class TerminalScreenInteractionTest {
         var added: Host? = null
         setContent(onAddSession = { added = it })
 
-        composeRule.onNodeWithContentDescription("Nowa sesja").performClick()
+        composeRule.onNodeWithContentDescription("Aktywne sesje: 2").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Nowa sesja").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Homeport RPi 4").performClick()
 
@@ -267,7 +279,9 @@ class TerminalScreenInteractionTest {
         var addHostCalls = 0
         setContent(state = multiSessionState, onAddHost = { addHostCalls++ })
 
-        composeRule.onNodeWithContentDescription("Nowa sesja").performClick()
+        composeRule.onNodeWithContentDescription("Aktywne sesje: 2").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Nowa sesja").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Dodaj host").performClick()
         composeRule.waitForIdle()

@@ -311,6 +311,16 @@ class FilesScreenInteractionTest {
     }
 
     @Test
+    fun activeFilesHeaderShowsUnifiedActions() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription("Katalog nadrzędny").assertExists()
+        composeRule.onNodeWithContentDescription("Odśwież status").assertExists()
+        composeRule.onNodeWithContentDescription("Ulubione").assertExists()
+        composeRule.onNodeWithContentDescription("Otwórz terminal tego hosta").assertExists()
+    }
+
+    @Test
     fun terminalShortcutInvokesCallback() {
         var opened = 0
         setContent(onOpenTerminal = { opened++ })

@@ -509,6 +509,9 @@ internal fun FilesScreen(
                                     onBack = onBack,
                                     onHome = onHome,
                                 )
+                                IconButton(onClick = onRefresh) {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
+                                }
                                 IconButton(onClick = { onFavoritesVisibleChange(true) }) {
                                     Icon(
                                         imageVector = Icons.Rounded.StarBorder,
@@ -520,9 +523,6 @@ internal fun FilesScreen(
                                         imageVector = Icons.Rounded.Terminal,
                                         contentDescription = stringResource(R.string.files_open_terminal),
                                     )
-                                }
-                                IconButton(onClick = onRefresh) {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh))
                                 }
                                 FilesSessionsBadgeButton(
                                     count = sessions.size,

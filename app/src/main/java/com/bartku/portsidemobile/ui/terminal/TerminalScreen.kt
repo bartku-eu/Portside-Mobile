@@ -549,6 +549,12 @@ private fun TerminalTopBar(
                 modifier = Modifier.weight(1f),
             )
             if (hasSessions) {
+                IconButton(onClick = onOpenFontSize) {
+                    Icon(
+                        imageVector = Icons.Rounded.FormatSize,
+                        contentDescription = stringResource(R.string.terminal_font_size),
+                    )
+                }
                 if (onOpenFiles != null) {
                     IconButton(onClick = onOpenFiles) {
                         Icon(
@@ -557,22 +563,10 @@ private fun TerminalTopBar(
                         )
                     }
                 }
-                IconButton(onClick = onOpenFontSize) {
-                    Icon(
-                        imageVector = Icons.Rounded.FormatSize,
-                        contentDescription = stringResource(R.string.terminal_font_size),
-                    )
-                }
                 SessionsBadgeButton(
                     activeSessionCount = activeSessionCount,
                     onClick = onOpenSessions,
                 )
-                IconButton(onClick = onAdd) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.terminal_add_session),
-                    )
-                }
             }
         }
     }
