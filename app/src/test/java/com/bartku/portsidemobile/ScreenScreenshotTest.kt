@@ -522,6 +522,19 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun filesBreadcrumbLongPathDark() {
+        capture("files_breadcrumb_long_path_dark") {
+            FilesTestContent(
+                state = folderState().copy(
+                    path = "/home/bartku/open_code/Projects/Agents Workflow",
+                ),
+                favorites = sampleFavorites(),
+                sessions = sampleSessions(),
+            )
+        }
+    }
+
+    @Test
     fun filesFavoritesDark() {
         capture("files_favorites_dark") {
             FilesTestContent(

@@ -299,6 +299,8 @@
     <string name="files_search_searching">Searching…</string>
     <string name="files_search_empty">No results</string>
     <string name="files_search_close">Close search</string>
+    <string name="files_breadcrumb_root">Root directory</string>
+    <string name="files_breadcrumb_navigate">Open folder %1$s</string>
 
     <string name="terminal_connecting">Connecting to %1$s…</string>
     <string name="terminal_disconnected">Session disconnected</string>

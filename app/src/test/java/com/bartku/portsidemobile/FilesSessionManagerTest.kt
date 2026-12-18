@@ -132,6 +132,30 @@ class FilesSessionManagerTest {
     }
 
     @Test
+    fun breadcrumbNavigationLoadsAncestorAndRejectsNonAncestor() {
+        val manager = manager()
+        try {
+            manager.openHost(host.id, reuseExisting = false)
+            await { !manager.uiState.value.isLoading }
+            manager.openDirectory(manager.uiState.value.entries.first { it.name == "projects" })
+            await { manager.uiState.value.path == "/home/bartku/projects" && !manager.uiState.value.busy }
+
+            manager.openAncestorDirectory("/home/bartku")
+            await { manager.uiState.value.path == "/home/bartku" && !manager.uiState.value.busy }
+            assertEquals(listOf("projects"), manager.uiState.value.entries.map { it.name })
+
+            manager.openAncestorDirectory("/")
+            await { manager.uiState.value.path == "/" && !manager.uiState.value.busy }
+            assertEquals(listOf("home"), manager.uiState.value.entries.map { it.name })
+
+            manager.openAncestorDirectory("/var/log")
+            assertEquals("/", manager.uiState.value.path)
+        } finally {
+            manager.closeAllSessions()
+        }
+    }
+
+    @Test
     fun searchesCurrentFolderAndSubfoldersRecursively() {
         val manager = manager()
         try {

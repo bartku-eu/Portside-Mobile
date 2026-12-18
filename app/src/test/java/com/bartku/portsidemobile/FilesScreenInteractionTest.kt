@@ -88,6 +88,7 @@ class FilesScreenInteractionTest {
         onNewSession: () -> Unit = {},
         onRefresh: () -> Unit = {},
         onSearch: (String) -> Unit = {},
+        onNavigateToPath: (String) -> Unit = {},
         onUpload: () -> Unit = {},
         onNewFolder: () -> Unit = {},
         onNewFile: () -> Unit = {},
@@ -120,6 +121,7 @@ class FilesScreenInteractionTest {
                     onNewSession = onNewSession,
                     onRefresh = onRefresh,
                     onSearch = onSearch,
+                    onNavigateToPath = onNavigateToPath,
                     onOpenDirectory = {},
                     onEdit = {},
                     onDownload = { onDownload() },
@@ -397,6 +399,18 @@ class FilesScreenInteractionTest {
         composeRule.onNodeWithContentDescription("Zamknij wyszukiwanie").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Szukaj w ulubionych").assertDoesNotExist()
+    }
+
+    @Test
+    fun breadcrumbSegmentOpensAncestorFolder() {
+        var navigatedPath: String? = null
+        setContent(onNavigateToPath = { navigatedPath = it })
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("projects").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals("/home/bartku/projects", navigatedPath)
     }
 
     @Test

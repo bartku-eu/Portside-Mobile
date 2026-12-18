@@ -19,6 +19,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -270,6 +272,7 @@ fun FilesRoute(
         onNewSession = viewModel::requestPicker,
         onRefresh = viewModel::refresh,
         onSearch = viewModel::search,
+        onNavigateToPath = viewModel::openAncestorDirectory,
         onOpenDirectory = viewModel::openDirectory,
         onEdit = { entry ->
             viewModel.readText(entry) { text ->
@@ -416,6 +419,7 @@ internal fun FilesScreen(
     onNewSession: () -> Unit = {},
     onRefresh: () -> Unit,
     onSearch: (String) -> Unit = {},
+    onNavigateToPath: (String) -> Unit = {},
     onOpenDirectory: (RemoteFileEntry) -> Unit,
     onEdit: (RemoteFileEntry) -> Unit,
     onDownload: (RemoteFileEntry) -> Unit,
@@ -636,17 +640,9 @@ internal fun FilesScreen(
                         )
                     }
                     if (!hostPicker && !favoritesVisible && state.path.isNotEmpty()) {
-                        Text(
-                            text = state.path,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = 6.dp),
+                        FilesPathBreadcrumb(
+                            path = state.path,
+                            onNavigateToPath = onNavigateToPath,
                         )
                     }
                     if (state.busy && !hostPicker) {
@@ -1514,6 +1510,92 @@ private fun TextInputDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
+}
+
+internal data class FilesBreadcrumbSegment(
+    val label: String,
+    val path: String,
+)
+
+internal fun filesBreadcrumbSegments(path: String): List<FilesBreadcrumbSegment> {
+    val normalizedPath = path.trim().replace(Regex("/+$"), "").ifEmpty { "/" }
+    val segments = normalizedPath.split('/').filter { it.isNotEmpty() && it != "." }
+    val breadcrumbs = mutableListOf(FilesBreadcrumbSegment(label = "/", path = "/"))
+    var currentPath = ""
+    segments.forEach { segment ->
+        currentPath = if (currentPath.isEmpty()) "/$segment" else "$currentPath/$segment"
+        breadcrumbs += FilesBreadcrumbSegment(label = segment, path = currentPath)
+    }
+    return breadcrumbs
+}
+
+@Composable
+private fun FilesPathBreadcrumb(
+    path: String,
+    onNavigateToPath: (String) -> Unit,
+) {
+    val breadcrumbs = remember(path) { filesBreadcrumbSegments(path) }
+    val scrollState = rememberScrollState()
+    LaunchedEffect(path) {
+        scrollState.scrollTo(scrollState.maxValue)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .horizontalScroll(scrollState)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        breadcrumbs.forEachIndexed { index, segment ->
+            if (index > 1) {
+                Text(
+                    text = "/",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(horizontal = 3.dp),
+                )
+            }
+            val canNavigate = segment.path != path && index < breadcrumbs.lastIndex
+            val segmentDescription = when {
+                segment.path == "/" -> stringResource(R.string.files_breadcrumb_root)
+                else -> stringResource(R.string.files_breadcrumb_navigate, segment.label)
+            }
+            Box(
+                modifier = Modifier
+                    .height(48.dp)
+                    .then(
+                        if (canNavigate) {
+                            Modifier.clickable(role = Role.Button) {
+                                onNavigateToPath(segment.path)
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = segment.label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = if (canNavigate) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    modifier = if (canNavigate) {
+                        Modifier.semantics {
+                            contentDescription = segmentDescription
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable

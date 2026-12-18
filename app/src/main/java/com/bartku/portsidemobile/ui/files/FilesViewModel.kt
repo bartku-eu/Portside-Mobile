@@ -138,6 +138,8 @@ class FilesViewModel(
 
     fun openDirectory(entry: RemoteFileEntry) = manager.openDirectory(entry)
 
+    fun openAncestorDirectory(path: String) = manager.openAncestorDirectory(path)
+
     fun goUp() = manager.goUp()
 
     fun goHome() = manager.goHome()

@@ -299,6 +299,8 @@
     <string name="files_search_searching">Szukanie…</string>
     <string name="files_search_empty">Brak wyników</string>
     <string name="files_search_close">Zamknij wyszukiwanie</string>
+    <string name="files_breadcrumb_root">Katalog główny</string>
+    <string name="files_breadcrumb_navigate">Przejdź do katalogu %1$s</string>
 
     <string name="terminal_connecting">Łączenie z %1$s…</string>
     <string name="terminal_disconnected">Rozłączono sesję</string>

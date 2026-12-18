@@ -474,6 +474,28 @@ class FilesSessionManager(
         navigateTo(holder, entry.path, "Błąd listowania katalogu.")
     }
 
+    fun openAncestorDirectory(path: String) {
+        val holder = activeHolder() ?: return
+        val targetPath = normalizeRemotePath(path)
+        val currentPath = normalizeRemotePath(holder.state.path)
+        val isAncestor = targetPath != currentPath &&
+            (targetPath == "/" && currentPath.startsWith("/") ||
+                currentPath.startsWith("${targetPath.trimEnd('/')}/"))
+        if (!isAncestor) return
+        navigateTo(holder, targetPath, "Błąd listowania katalogu.")
+    }
+
+    private fun normalizeRemotePath(path: String): String {
+        val absolute = path.trim().startsWith("/")
+        val segments = path.trim().split('/').filter { it.isNotEmpty() && it != "." }
+        val normalized = segments.joinToString("/")
+        return when {
+            normalized.isEmpty() -> "/"
+            absolute -> "/$normalized"
+            else -> normalized
+        }
+    }
+
     fun goUp() {
         val holder = activeHolder() ?: return
         val path = holder.state.path
