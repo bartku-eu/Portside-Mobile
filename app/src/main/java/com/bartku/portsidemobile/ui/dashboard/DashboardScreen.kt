@@ -121,6 +121,8 @@ fun DashboardRoute(
     onOpenFiles: (Host) -> Unit,
     onOpenActiveTerminal: () -> Unit,
     onOpenActiveFiles: () -> Unit = {},
+    filtersVisible: Boolean = true,
+    onFiltersVisibleChange: (Boolean) -> Unit = {},
     onOpenDrawer: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
@@ -198,6 +200,8 @@ fun DashboardRoute(
             container.filesSessionManager.closeSession(sessionId)
         },
         onPowerAction = viewModel::executePowerAction,
+        filtersVisible = filtersVisible,
+        onFiltersVisibleChange = onFiltersVisibleChange,
         onOpenDrawer = onOpenDrawer,
     )
 }
@@ -249,6 +253,8 @@ fun DashboardScreen(
     onNewFilesSession: (Host) -> Unit = {},
     onCloseFilesSession: (String) -> Unit = {},
     onPowerAction: (Host, PowerAction) -> Unit = { _, _ -> },
+    filtersVisible: Boolean = true,
+    onFiltersVisibleChange: (Boolean) -> Unit = {},
     onOpenDrawer: () -> Unit = {},
 ) {
     var pendingDelete by remember { mutableStateOf<Host?>(null) }
@@ -307,6 +313,28 @@ fun DashboardScreen(
                                 },
                             )
                         }
+                        IconButton(
+                            onClick = {
+                                if (filtersVisible) {
+                                    if (uiState.filter != DashboardFilter.ALL) {
+                                        onFilterChange(DashboardFilter.ALL)
+                                    }
+                                    onFiltersVisibleChange(false)
+                                } else {
+                                    onFiltersVisibleChange(true)
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.FilterAlt,
+                                contentDescription = stringResource(R.string.dashboard_filter_toggle),
+                                tint = if (filtersVisible) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onBackground
+                                },
+                            )
+                        }
                     }
                 },
             )
@@ -326,67 +354,78 @@ fun DashboardScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        Column(
+        PullToRefreshBox(
+            isRefreshing = uiState.isManualRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            if (!uiState.isLoading && uiState.totalHostCount > 0) {
-                AnimatedVisibility(
-                    visible = searchVisible,
-                    enter = expandVertically(tween(durationMillis = 200)) + fadeIn(tween(durationMillis = 160)),
-                    exit = shrinkVertically(tween(durationMillis = 180)) + fadeOut(tween(durationMillis = 100)),
-                ) {
-                    DashboardSearchField(
-                        query = uiState.query,
-                        onQueryChange = onQueryChange,
-                        onClear = onClearQuery,
-                    )
+            Column(
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                if (!uiState.isLoading && uiState.totalHostCount > 0) {
+                    AnimatedVisibility(
+                        visible = searchVisible,
+                        enter = expandVertically(tween(durationMillis = 200)) + fadeIn(tween(durationMillis = 160)),
+                        exit = shrinkVertically(tween(durationMillis = 180)) + fadeOut(tween(durationMillis = 100)),
+                    ) {
+                        DashboardSearchField(
+                            query = uiState.query,
+                            onQueryChange = onQueryChange,
+                            onClear = onClearQuery,
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = filtersVisible,
+                        enter = expandVertically(tween(durationMillis = 200)) + fadeIn(tween(durationMillis = 160)),
+                        exit = shrinkVertically(tween(durationMillis = 180)) + fadeOut(tween(durationMillis = 100)),
+                    ) {
+                        HostSummaryRow(
+                            uiState = uiState,
+                            onFilterChange = onFilterChange,
+                        )
+                    }
                 }
-                HostSummaryRow(
-                    uiState = uiState,
-                    onFilterChange = onFilterChange,
-                )
-            }
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    uiState.isLoading -> LoadingState()
-                    uiState.totalHostCount == 0 -> EmptyDashboard(onAddHost = onAddHost)
-                    uiState.hosts.isEmpty() && uiState.query.isNotBlank() -> NoResultsState(
-                        query = uiState.query,
-                        onClearQuery = onClearQuery,
-                    )
-                    uiState.hosts.isEmpty() && uiState.filter == DashboardFilter.ONLINE -> FilteredEmptyState(
-                        body = stringResource(R.string.dashboard_no_filtered_online),
-                        onShowAll = { onFilterChange(DashboardFilter.ALL) },
-                    )
-                    uiState.hosts.isEmpty() && uiState.filter == DashboardFilter.OFFLINE -> FilteredEmptyState(
-                        body = stringResource(R.string.dashboard_no_filtered_offline),
-                        onShowAll = { onFilterChange(DashboardFilter.ALL) },
-                    )
-                    uiState.hosts.isEmpty() -> NoResultsState(
-                        query = uiState.query,
-                        onClearQuery = onClearQuery,
-                    )
-                    else -> HostList(
-                        uiState = uiState,
-                        onRefresh = onRefresh,
-                        onEditHost = onEditHost,
-                        onDeleteRequest = { pendingDelete = it },
-                        onWakeHost = onWakeHost,
-                        onTerminalHost = onTerminalHost,
-                        onFilesHost = onFilesHost,
-                        terminalSessions = terminalSessions,
-                        onOpenTerminalSession = onOpenTerminalSession,
-                        onNewTerminalSession = onNewTerminalSession,
-                        onCloseTerminalSession = onCloseTerminalSession,
-                        filesSessions = filesSessions,
-                        onOpenFilesSession = onOpenFilesSession,
-                        onNewFilesSession = onNewFilesSession,
-                        onCloseFilesSession = onCloseFilesSession,
-                        onPowerRequest = { host, action -> pendingPower = host to action },
-                    )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when {
+                        uiState.isLoading -> LoadingState()
+                        uiState.totalHostCount == 0 -> EmptyDashboard(onAddHost = onAddHost)
+                        uiState.hosts.isEmpty() && uiState.query.isNotBlank() -> NoResultsState(
+                            query = uiState.query,
+                            onClearQuery = onClearQuery,
+                        )
+                        uiState.hosts.isEmpty() && uiState.filter == DashboardFilter.ONLINE -> FilteredEmptyState(
+                            body = stringResource(R.string.dashboard_no_filtered_online),
+                            onShowAll = { onFilterChange(DashboardFilter.ALL) },
+                        )
+                        uiState.hosts.isEmpty() && uiState.filter == DashboardFilter.OFFLINE -> FilteredEmptyState(
+                            body = stringResource(R.string.dashboard_no_filtered_offline),
+                            onShowAll = { onFilterChange(DashboardFilter.ALL) },
+                        )
+                        uiState.hosts.isEmpty() -> NoResultsState(
+                            query = uiState.query,
+                            onClearQuery = onClearQuery,
+                        )
+                        else -> HostList(
+                            uiState = uiState,
+                            onEditHost = onEditHost,
+                            onDeleteRequest = { pendingDelete = it },
+                            onWakeHost = onWakeHost,
+                            onTerminalHost = onTerminalHost,
+                            onFilesHost = onFilesHost,
+                            terminalSessions = terminalSessions,
+                            onOpenTerminalSession = onOpenTerminalSession,
+                            onNewTerminalSession = onNewTerminalSession,
+                            onCloseTerminalSession = onCloseTerminalSession,
+                            filesSessions = filesSessions,
+                            onOpenFilesSession = onOpenFilesSession,
+                            onNewFilesSession = onNewFilesSession,
+                            onCloseFilesSession = onCloseFilesSession,
+                            onPowerRequest = { host, action -> pendingPower = host to action },
+                        )
+                    }
                 }
             }
         }
@@ -562,11 +601,9 @@ private fun SummaryTile(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HostList(
     uiState: DashboardUiState,
-    onRefresh: () -> Unit,
     onEditHost: (Host) -> Unit,
     onDeleteRequest: (Host) -> Unit,
     onWakeHost: (Host) -> Unit,
@@ -593,48 +630,42 @@ private fun HostList(
     }
     val collapsedGroups = rememberCollapsedGroups()
 
-    PullToRefreshBox(
-        isRefreshing = uiState.isManualRefreshing,
-        onRefresh = onRefresh,
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            grouped.forEach { (groupName, cards) ->
-                val expanded = groupName !in collapsedGroups
-                item(key = "header-$groupName") {
-                    HostGroupHeader(
-                        name = groupName,
-                        expanded = expanded,
-                        onToggle = {
-                            if (expanded) collapsedGroups.add(groupName)
-                            else collapsedGroups.remove(groupName)
-                        },
+        grouped.forEach { (groupName, cards) ->
+            val expanded = groupName !in collapsedGroups
+            item(key = "header-$groupName") {
+                HostGroupHeader(
+                    name = groupName,
+                    expanded = expanded,
+                    onToggle = {
+                        if (expanded) collapsedGroups.add(groupName)
+                        else collapsedGroups.remove(groupName)
+                    },
+                )
+            }
+            if (expanded) {
+                items(items = cards, key = { it.host.id }) { card ->
+                    HostCard(
+                        card = card,
+                        onEdit = { onEditHost(card.host) },
+                        onDeleteRequest = { onDeleteRequest(card.host) },
+                        onWake = { onWakeHost(card.host) },
+                        onTerminal = { onTerminalHost(card.host) },
+                        onFiles = { onFilesHost(card.host) },
+                        terminalSessions = terminalSessions.filter { it.hostId == card.host.id },
+                        onOpenTerminalSession = onOpenTerminalSession,
+                        onNewTerminalSession = { onNewTerminalSession(card.host) },
+                        onCloseTerminalSession = onCloseTerminalSession,
+                        filesSessions = filesSessions.filter { it.hostId == card.host.id },
+                        onOpenFilesSession = onOpenFilesSession,
+                        onNewFilesSession = { onNewFilesSession(card.host) },
+                        onCloseFilesSession = onCloseFilesSession,
+                        onPowerRequest = { action -> onPowerRequest(card.host, action) },
                     )
-                }
-                if (expanded) {
-                    items(items = cards, key = { it.host.id }) { card ->
-                        HostCard(
-                            card = card,
-                            onEdit = { onEditHost(card.host) },
-                            onDeleteRequest = { onDeleteRequest(card.host) },
-                            onWake = { onWakeHost(card.host) },
-                            onTerminal = { onTerminalHost(card.host) },
-                            onFiles = { onFilesHost(card.host) },
-                            terminalSessions = terminalSessions.filter { it.hostId == card.host.id },
-                            onOpenTerminalSession = onOpenTerminalSession,
-                            onNewTerminalSession = { onNewTerminalSession(card.host) },
-                            onCloseTerminalSession = onCloseTerminalSession,
-                            filesSessions = filesSessions.filter { it.hostId == card.host.id },
-                            onOpenFilesSession = onOpenFilesSession,
-                            onNewFilesSession = { onNewFilesSession(card.host) },
-                            onCloseFilesSession = onCloseFilesSession,
-                            onPowerRequest = { action -> onPowerRequest(card.host, action) },
-                        )
-                    }
                 }
             }
         }

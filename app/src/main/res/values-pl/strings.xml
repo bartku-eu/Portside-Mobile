@@ -49,6 +49,7 @@
     <string name="dashboard_waking">Budzenie…</string>
     <string name="dashboard_terminal">Terminal</string>
     <string name="dashboard_terminal_new_session">Otwórz nową sesję</string>
+    <string name="dashboard_filter_toggle">Pokaż lub ukryj filtry</string>
     <string name="dashboard_files">Pliki (SFTP)</string>
     <string name="dashboard_files_new_session">Otwórz nową sesję SFTP</string>
     <string name="dashboard_wol_disabled_hint">Budzenie WoL wyłączone</string>

@@ -386,6 +386,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setBiometricLockEnabled(enabled: Boolean) {
         state.update { it.copy(biometricLockEnabled = enabled) }
     }
+
+    override suspend fun setDashboardFiltersVisible(visible: Boolean) {
+        state.update { it.copy(dashboardFiltersVisible = visible) }
+    }
 }
 
 private class FakeNetworkProbe(

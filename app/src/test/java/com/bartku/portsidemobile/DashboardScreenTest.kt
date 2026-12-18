@@ -1,5 +1,6 @@
 package com.bartku.portsidemobile
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -221,6 +222,41 @@ class DashboardScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("Odśwież status").assertDoesNotExist()
+    }
+
+    @Test
+    fun filterIconTogglesTilesAndResetsActiveFilter() {
+        val filtersVisible = mutableStateOf(true)
+        var selectedFilter: DashboardFilter? = null
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        totalHostCount = 2,
+                        onlineCount = 1,
+                        offlineCount = 1,
+                        filter = DashboardFilter.OFFLINE,
+                    ),
+                    onFilterChange = { selectedFilter = it },
+                    filtersVisible = filtersVisible.value,
+                    onFiltersVisibleChange = { filtersVisible.value = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Wszystkie").assertExists()
+        composeRule.onNodeWithContentDescription("Pokaż lub ukryj filtry").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(false, filtersVisible.value)
+        assertEquals(DashboardFilter.ALL, selectedFilter)
+        composeRule.onNodeWithText("Wszystkie").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Pokaż lub ukryj filtry").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(true, filtersVisible.value)
     }
 
     @Test

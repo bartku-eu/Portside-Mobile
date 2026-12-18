@@ -30,6 +30,7 @@ data class AppSettings(
     val refreshIntervalSeconds: Int = 30,
     val terminalFontSizeSp: Int = 12,
     val biometricLockEnabled: Boolean = false,
+    val dashboardFiltersVisible: Boolean = true,
 )
 
 interface SettingsRepository {
@@ -40,6 +41,7 @@ interface SettingsRepository {
     suspend fun setRefreshInterval(seconds: Int)
     suspend fun setTerminalFontSize(sp: Int)
     suspend fun setBiometricLockEnabled(enabled: Boolean)
+    suspend fun setDashboardFiltersVisible(visible: Boolean)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "portside_settings")
@@ -61,6 +63,7 @@ class DataStoreSettingsRepository(
             refreshIntervalSeconds = (preferences[Keys.REFRESH_INTERVAL] ?: 30).coerceIn(5, 600),
             terminalFontSizeSp = (preferences[Keys.TERMINAL_FONT_SIZE] ?: 12).coerceIn(8, 32),
             biometricLockEnabled = preferences[Keys.BIOMETRIC_LOCK] ?: false,
+            dashboardFiltersVisible = preferences[Keys.DASHBOARD_FILTERS_VISIBLE] ?: true,
         )
     }
 
@@ -88,6 +91,10 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[Keys.BIOMETRIC_LOCK] = enabled }
     }
 
+    override suspend fun setDashboardFiltersVisible(visible: Boolean) {
+        dataStore.edit { it[Keys.DASHBOARD_FILTERS_VISIBLE] = visible }
+    }
+
     private object Keys {
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
@@ -95,5 +102,6 @@ class DataStoreSettingsRepository(
         val REFRESH_INTERVAL = intPreferencesKey("refresh_interval_seconds")
         val TERMINAL_FONT_SIZE = intPreferencesKey("terminal_font_size_sp")
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock_enabled")
+        val DASHBOARD_FILTERS_VISIBLE = booleanPreferencesKey("dashboard_filters_visible")
     }
 }

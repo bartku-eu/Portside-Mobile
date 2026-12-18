@@ -154,6 +154,8 @@ fun PortsideApp(
                         filesViewModel.dismissPicker()
                         navController.navigate("files")
                     },
+                    filtersVisible = settings.dashboardFiltersVisible,
+                    onFiltersVisibleChange = settingsViewModel::setDashboardFiltersVisible,
                     onOpenDrawer = openDrawer,
                 )
             }

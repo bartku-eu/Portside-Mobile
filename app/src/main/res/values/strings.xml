@@ -49,6 +49,7 @@
     <string name="dashboard_waking">Waking…</string>
     <string name="dashboard_terminal">Terminal</string>
     <string name="dashboard_terminal_new_session">Open new session</string>
+    <string name="dashboard_filter_toggle">Show or hide filters</string>
     <string name="dashboard_files">Files (SFTP)</string>
     <string name="dashboard_files_new_session">Open new SFTP session</string>
     <string name="dashboard_wol_disabled_hint">Wake-on-LAN is off</string>

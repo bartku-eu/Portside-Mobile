@@ -62,6 +62,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setBiometricLockEnabled(enabled) }
     }
 
+    fun setDashboardFiltersVisible(visible: Boolean) {
+        viewModelScope.launch { repository.setDashboardFiltersVisible(visible) }
+    }
+
     fun removeKnownHost(key: KnownHostKey) {
         viewModelScope.launch(Dispatchers.IO) {
             knownHostsStore.delete(key.host, key.port)
