@@ -70,21 +70,21 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun drawerFilesShowsActiveSftpDotAndLongPressRequestsPicker() {
+    fun drawerFilesShowsSessionCountAndLongPressRequestsPicker() {
         var selected: String? = null
         var longPresses = 0
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
                 PortsideDrawerContent(
                     currentRoute = "dashboard",
-                    filesActive = true,
+                    filesSessionCount = 2,
                     onSelect = { selected = it },
                     onLongSelectFiles = { longPresses++ },
                 )
             }
         }
 
-        composeRule.onNodeWithContentDescription("Aktywna sesja SFTP").assertExists()
+        composeRule.onNodeWithContentDescription("Sesje SFTP: 2").assertExists()
         composeRule.onNodeWithText("Pliki").performTouchInput { longClick() }
         composeRule.waitForIdle()
 
@@ -93,18 +93,18 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun drawerFilesHidesDotWithoutActiveSession() {
+    fun drawerFilesHidesSessionCountWithoutOpenSessions() {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
                 PortsideDrawerContent(
                     currentRoute = "dashboard",
-                    filesActive = false,
+                    filesSessionCount = 0,
                     onSelect = {},
                 )
             }
         }
 
-        composeRule.onNodeWithContentDescription("Aktywna sesja SFTP").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Sesje SFTP", substring = true).assertDoesNotExist()
     }
 
     @Test

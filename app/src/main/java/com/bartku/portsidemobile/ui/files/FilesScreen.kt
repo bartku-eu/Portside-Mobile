@@ -65,6 +65,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -490,12 +491,6 @@ internal fun FilesScreen(
                                         onClick = { sessionsSheetOpen = true },
                                     )
                                 }
-                                IconButton(onClick = onAddHost) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Add,
-                                        contentDescription = stringResource(R.string.action_add_host),
-                                    )
-                                }
                             } else if (favoritesVisible) {
                                 IconButton(onClick = { onFavoritesVisibleChange(false) }) {
                                     Icon(
@@ -532,6 +527,21 @@ internal fun FilesScreen(
                             }
                         },
                     )
+                },
+                floatingActionButton = {
+                    if (hostPicker) {
+                        FloatingActionButton(
+                            onClick = onAddHost,
+                            modifier = Modifier.navigationBarsPadding(),
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = stringResource(R.string.action_add_host),
+                            )
+                        }
+                    }
                 },
                 snackbarHost = { SnackbarHost(snackbarHostState) },
             ) { padding ->
@@ -1304,7 +1314,7 @@ private fun HostListForFiles(
     val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {

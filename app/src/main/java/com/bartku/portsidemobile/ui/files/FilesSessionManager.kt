@@ -255,12 +255,13 @@ class FilesSessionManager(
 
     fun refresh() {
         val holder = activeHolder() ?: return
-        val operations = holder.operations ?: return
         val path = holder.state.path
         holder.scope.launch {
             updateHolder(holder) { it.copy(busy = true, error = null) }
             try {
-                val entries = withContext(Dispatchers.IO) { operations.list(path) }
+                val operations = holder.operations ?: reconnectOperations(holder)
+                    ?: error("Brak połączenia SFTP.")
+                val entries = listPath(holder, operations, path)
                 updateHolder(holder) { it.copy(entries = entries, busy = false) }
             } catch (error: Exception) {
                 updateHolder(holder) {
@@ -272,18 +273,18 @@ class FilesSessionManager(
 
     fun openFavoriteDirectory(path: String, onOpened: () -> Unit = {}) {
         val holder = activeHolder() ?: return
-        val operations = holder.operations ?: return
-        navigateTo(holder, operations, path, "Nie znaleziono wybranej ścieżki.", onOpened)
+        navigateTo(holder, path, "Nie znaleziono wybranej ścieżki.", onOpened)
     }
 
     fun openFavoriteFile(path: String, onResolved: (RemoteFileEntry?) -> Unit) {
         val holder = activeHolder() ?: return
-        val operations = holder.operations ?: return
         val parent = path.substringBeforeLast('/', missingDelimiterValue = "/").ifEmpty { "/" }
         holder.scope.launch {
             updateHolder(holder) { it.copy(busy = true, error = null) }
             try {
-                val entries = withContext(Dispatchers.IO) { operations.list(parent) }
+                val operations = holder.operations ?: reconnectOperations(holder)
+                    ?: error("Brak połączenia SFTP.")
+                val entries = listPath(holder, operations, parent)
                 val entry = entries.firstOrNull { it.path == path }
                 if (entry == null) {
                     updateHolder(holder) {
@@ -311,30 +312,26 @@ class FilesSessionManager(
     fun openDirectory(entry: RemoteFileEntry) {
         if (!entry.isDirectory) return
         val holder = activeHolder() ?: return
-        val operations = holder.operations ?: return
-        navigateTo(holder, operations, entry.path, "Błąd listowania katalogu.")
+        navigateTo(holder, entry.path, "Błąd listowania katalogu.")
     }
 
     fun goUp() {
         val holder = activeHolder() ?: return
-        val operations = holder.operations ?: return
         val path = holder.state.path
         if (path == "/" || path.isEmpty()) return
         val parent = path.substringBeforeLast('/', missingDelimiterValue = "/").ifEmpty { "/" }
-        navigateTo(holder, operations, parent, "Błąd listowania katalogu.")
+        navigateTo(holder, parent, "Błąd listowania katalogu.")
     }
 
     fun goHome() {
         val holder = activeHolder() ?: return
-        val operations = holder.operations ?: return
         val home = holder.homePath ?: holder.state.homePath ?: return
         if (home == holder.state.path) return
-        navigateTo(holder, operations, home, "Błąd listowania katalogu.")
+        navigateTo(holder, home, "Błąd listowania katalogu.")
     }
 
     private fun navigateTo(
         holder: SessionHolder,
-        operations: SftpOperations,
         targetPath: String,
         errorMessage: String,
         onSuccess: () -> Unit = {},
@@ -342,7 +339,9 @@ class FilesSessionManager(
         holder.scope.launch {
             updateHolder(holder) { it.copy(busy = true, error = null) }
             try {
-                val entries = withContext(Dispatchers.IO) { operations.list(targetPath) }
+                val operations = holder.operations ?: reconnectOperations(holder)
+                    ?: error("Brak połączenia SFTP.")
+                val entries = listPath(holder, operations, targetPath)
                 updateHolder(holder) {
                     it.copy(path = targetPath, entries = entries, busy = false, error = null)
                 }
@@ -353,6 +352,40 @@ class FilesSessionManager(
                 }
             }
         }
+    }
+
+    private suspend fun listPath(
+        holder: SessionHolder,
+        operations: SftpOperations,
+        path: String,
+    ): List<RemoteFileEntry> {
+        return try {
+            withContext(Dispatchers.IO) { operations.list(path) }
+        } catch (error: Exception) {
+            if (holder.closed) throw error
+            val fresh = reconnectOperations(holder) ?: throw error
+            withContext(Dispatchers.IO) { fresh.list(path) }
+        }
+    }
+
+    private suspend fun reconnectOperations(holder: SessionHolder): SftpOperations? {
+        val old = holder.operations
+        holder.operations = null
+        if (old != null) {
+            withContext(Dispatchers.IO) { runCatching { old.close() } }
+        }
+        val options = holder.host.toOptions() ?: return null
+        val fresh = try {
+            withContext(Dispatchers.IO) { sessionFactory(options) }
+        } catch (_: Exception) {
+            return null
+        }
+        if (holder.closed) {
+            withContext(Dispatchers.IO) { runCatching { fresh.close() } }
+            return null
+        }
+        holder.operations = fresh
+        return fresh
     }
 
     fun upload(uri: Uri, displayName: String) {

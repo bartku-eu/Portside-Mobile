@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,12 +17,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.Badge
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,7 +37,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -68,7 +66,6 @@ import com.bartku.portsidemobile.ui.hosts.HostFormRoute
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
 import com.bartku.portsidemobile.ui.settings.SettingsViewModel
 import com.bartku.portsidemobile.ui.terminal.TerminalRoute
-import com.bartku.portsidemobile.ui.theme.LocalPortsideStatusColors
 import kotlinx.coroutines.launch
 
 private data class TopLevelDestination(
@@ -102,8 +99,7 @@ fun PortsideApp(
             manager = container.filesSessionManager,
         ),
     )
-    val filesState by filesViewModel.uiState.collectAsStateWithLifecycle()
-    val filesActive = filesState.sessionId != null
+    val filesSessions by filesViewModel.sessions.collectAsStateWithLifecycle()
     val generatedPublicKey by settingsViewModel.generatedPublicKey.collectAsStateWithLifecycle()
     val knownHosts by settingsViewModel.knownHosts.collectAsStateWithLifecycle()
     val pendingHostKey by container.hostKeyPromptCoordinator.pending.collectAsStateWithLifecycle()
@@ -117,7 +113,7 @@ fun PortsideApp(
         drawerContent = {
             PortsideDrawerContent(
                 currentRoute = currentBaseRoute,
-                filesActive = filesActive,
+                filesSessionCount = filesSessions.size,
                 onSelect = { route ->
                     scope.launch { drawerState.close() }
                     if (route == "files") filesViewModel.dismissPicker()
@@ -253,7 +249,7 @@ fun PortsideApp(
 fun PortsideDrawerContent(
     currentRoute: String?,
     onSelect: (String) -> Unit,
-    filesActive: Boolean = false,
+    filesSessionCount: Int = 0,
     onLongSelectFiles: (() -> Unit)? = null,
 ) {
     ModalDrawerSheet(
@@ -304,7 +300,7 @@ fun PortsideDrawerContent(
                     destination = destination,
                     selected = isDrawerDestinationSelected(currentRoute, destination.route),
                     onSelect = onSelect,
-                    showActiveDot = destination.route == "files" && filesActive,
+                    countBadge = if (destination.route == "files") filesSessionCount else 0,
                     onLongSelect = if (destination.route == "files") onLongSelectFiles else null,
                 )
                 Spacer(Modifier.height(2.dp))
@@ -334,7 +330,7 @@ private fun DrawerDestinationItem(
     destination: TopLevelDestination,
     selected: Boolean,
     onSelect: (String) -> Unit,
-    showActiveDot: Boolean = false,
+    countBadge: Int = 0,
     onLongSelect: (() -> Unit)? = null,
 ) {
     val containerColor = if (selected) {
@@ -348,8 +344,7 @@ private fun DrawerDestinationItem(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val longPressLabel = stringResource(R.string.files_drawer_long_press)
-    val activeDescription = stringResource(R.string.files_session_active)
-    val statusColors = LocalPortsideStatusColors.current
+    val badgeDescription = stringResource(R.string.files_sessions_count, countBadge)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -364,33 +359,27 @@ private fun DrawerDestinationItem(
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.size(24.dp)) {
-            Icon(
-                imageVector = destination.icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(24.dp),
-            )
-            if (showActiveDot) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(9.dp)
-                        .clip(CircleShape)
-                        .background(statusColors.online)
-                        .semantics { contentDescription = activeDescription },
-                )
-            }
-        }
+        Icon(
+            imageVector = destination.icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(24.dp),
+        )
         Spacer(Modifier.width(16.dp))
         Text(
             text = stringResource(destination.labelRes),
             style = MaterialTheme.typography.bodyLarge,
             color = contentColor,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.weight(1f),
         )
+        if (countBadge > 0) {
+            Badge(
+                modifier = Modifier.semantics { contentDescription = badgeDescription },
+            ) {
+                Text(text = if (countBadge > 99) "99+" else countBadge.toString())
+            }
+        }
     }
 }
 

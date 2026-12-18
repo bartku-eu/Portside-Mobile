@@ -265,7 +265,6 @@
     <string name="files_close_session">Zamknij sesję</string>
     <string name="files_new_session">Nowa sesja</string>
     <string name="files_session_loading">Łączenie…</string>
-    <string name="files_session_active">Aktywna sesja SFTP</string>
     <string name="files_drawer_long_press">Przytrzymaj, aby wybrać serwer</string>
     <string name="files_empty">Pusty katalog</string>
     <string name="files_choose_host">Wybierz host SFTP</string>

@@ -12,6 +12,7 @@ import com.bartku.portsidemobile.data.repository.HostSaveResult
 import com.bartku.portsidemobile.data.secrets.SecretStore
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
+import com.bartku.portsidemobile.ssh.SshSessionOptions
 import com.bartku.portsidemobile.ui.files.FilesSessionManager
 import com.bartku.portsidemobile.ui.files.SftpOperations
 import java.io.File
@@ -70,7 +71,11 @@ class FilesSessionManagerTest {
         override suspend fun renameFavorite(hostId: Long, oldPath: String, newPath: String, newName: String) = Unit
     }
 
-    private fun manager(): FilesSessionManager {
+    private fun manager(
+        sessionFactory: (SshSessionOptions) -> SftpOperations = {
+            FakeSftpOperations().also { createdSessions += it }
+        },
+    ): FilesSessionManager {
         val context: Context = ApplicationProvider.getApplicationContext()
         return FilesSessionManager(
             context = context,
@@ -78,9 +83,7 @@ class FilesSessionManagerTest {
             secretStore = secrets,
             hostKeyVerifier = SshHostKeyVerifier { _, _, _ -> true },
             favoriteRepository = favorites,
-            sessionFactory = {
-                FakeSftpOperations().also { createdSessions += it }
-            },
+            sessionFactory = sessionFactory,
         )
     }
 
@@ -156,6 +159,34 @@ class FilesSessionManagerTest {
         }
     }
 
+    @Test
+    fun goUpReconnectsWhenBackgroundSftpSessionDied() {
+        val manager = manager(
+            sessionFactory = {
+                FakeSftpOperations().also { fake ->
+                    if (createdSessions.isEmpty()) {
+                        fake.failNextListForPath = "/home"
+                    }
+                    createdSessions += fake
+                }
+            },
+        )
+        try {
+            manager.openHost(host.id, reuseExisting = false)
+            await { !manager.uiState.value.isLoading }
+            assertEquals("/home/bartku", manager.uiState.value.path)
+
+            manager.goUp()
+            await { manager.uiState.value.path == "/home" && !manager.uiState.value.busy && manager.uiState.value.error == null }
+
+            assertEquals(2, createdSessions.size)
+            assertTrue(createdSessions.first().closed)
+            assertTrue(createdSessions[1].listCalls.contains("/home"))
+        } finally {
+            manager.closeAllSessions()
+        }
+    }
+
     private fun await(timeoutMs: Long = 3_000L, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (!condition()) {
@@ -170,9 +201,23 @@ private class FakeSftpOperations : SftpOperations {
     var closed: Boolean = false
         private set
 
+    @Volatile
+    var failNextListForPath: String? = null
+
+    val listCalls = Collections.synchronizedList(mutableListOf<String>())
+
     override fun canonicalHome(): String = "/home/bartku"
 
-    override fun list(path: String): List<RemoteFileEntry> = when (path) {
+    override fun list(path: String): List<RemoteFileEntry> {
+        listCalls += path
+        if (path == failNextListForPath) {
+            failNextListForPath = null
+            throw java.io.IOException("Software caused connection abort")
+        }
+        return entriesFor(path)
+    }
+
+    private fun entriesFor(path: String): List<RemoteFileEntry> = when (path) {
         "/" -> listOf(entry("home", "/home", isDirectory = true))
         "/home" -> listOf(entry("bartku", "/home/bartku", isDirectory = true))
         "/home/bartku" -> listOf(entry("projects", "/home/bartku/projects", isDirectory = true))

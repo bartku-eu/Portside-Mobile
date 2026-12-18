@@ -150,7 +150,7 @@ class ScreenScreenshotTest {
                     PortsideDrawerContent(
                         currentRoute = "dashboard",
                         onSelect = {},
-                        filesActive = true,
+                        filesSessionCount = 2,
                     )
                 },
             ) {

@@ -58,6 +58,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -310,6 +311,21 @@ fun TerminalScreen(
                 }
             }
         },
+        floatingActionButton = {
+            if (showPicker) {
+                FloatingActionButton(
+                    onClick = onAddHost,
+                    modifier = Modifier.navigationBarsPadding(),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.action_add_host),
+                    )
+                }
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
@@ -496,12 +512,6 @@ private fun TerminalTopBar(
                     SessionsBadgeButton(
                         activeSessionCount = activeSessionCount,
                         onClick = onOpenSessions,
-                    )
-                }
-                IconButton(onClick = onAdd) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.action_add_host),
                     )
                 }
             },
@@ -1363,7 +1373,7 @@ private fun HostPicker(
     val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
