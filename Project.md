@@ -177,7 +177,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Inputs:** `HostConfig`, ścieżka katalogu, wybrane akcje na pliku.
 - **Outputs:** Lista plików i folderów (nazwa, typ, rozmiar, data modyfikacji, uprawnienia).
 - **Rules and business logic:** Sortowanie katalogów na górze. Przełącznik pokazywania ukrytych plików (`.env`, `.config`). Edycja plików tekstowych do limitu rozmiaru (np. 1 MB).
-- **User interactions:** Nawigacja kliknięciem, menu kontekstowe (`⋮`) dla pliku (`Pobierz`, `Edytuj`, `Zmień nazwę`, `Usuń`, `Kopiuj ścieżkę`), dolny pasek / FAB (`Pobierz`, `Wyślij plik`, `Nowy folder`).
+- **User interactions:** Nawigacja kliknięciem, menu kontekstowe (`⋮`) dla pliku (`Pobierz`, `Edytuj`, `Zmień nazwę`, `Usuń`, `Kopiuj ścieżkę`), rozwijany FAB (`Wyślij plik`, `Nowy folder`, `Nowy plik`, `Szukaj`, `Ulubione`); wyszukiwanie rekurencyjne w bieżącym folderze i podfolderach z limitem głębokości i liczby wyników; ulubione pliki i foldery w Room z widokiem `Ulubione` (strzałka powrotu w nagłówku).
 - **State changes:** Aktualizacja listy po każdej operacji upload/delete/mkdir/rename.
 - **Persistence requirements:** Brak trwałego cache plików zdalnych (czyszczenie plików tymczasowych po zamknięciu edytora).
 - **Validation:** Potwierdzenie przed usunięciem pliku lub folderu.
@@ -338,7 +338,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Beta (etapy 3 i 4 są rozwijane jako Beta; zmiana na RC wymaga zgody właściciela po testach)
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261218041` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261218045` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)

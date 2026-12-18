@@ -18,6 +18,8 @@
 
     <string name="action_refresh">Odśwież status</string>
     <string name="action_add_host">Dodaj host</string>
+    <string name="picker_search">Szukaj hostów</string>
+    <string name="picker_no_results">Brak hostów spełniających kryteria</string>
     <string name="group_collapse">Zwiń grupę</string>
     <string name="group_expand">Rozwiń grupę</string>
     <string name="action_edit">Edytuj</string>
@@ -290,6 +292,11 @@
     <string name="files_favorites_empty_title">Brak ulubionych</string>
     <string name="files_favorites_empty_body">Dodaj pliki lub foldery do ulubionych, używając menu ⋮.</string>
     <string name="files_favorites_close">Wróć do plików</string>
+    <string name="files_search">Szukaj</string>
+    <string name="files_search_placeholder">Szukaj plików i folderów</string>
+    <string name="files_search_searching">Szukanie…</string>
+    <string name="files_search_empty">Brak wyników</string>
+    <string name="files_search_close">Zamknij wyszukiwanie</string>
 
     <string name="terminal_connecting">Łączenie z %1$s…</string>
     <string name="terminal_disconnected">Rozłączono sesję</string>

@@ -18,6 +18,8 @@
 
     <string name="action_refresh">Refresh status</string>
     <string name="action_add_host">Add host</string>
+    <string name="picker_search">Search hosts</string>
+    <string name="picker_no_results">No hosts match your search</string>
     <string name="group_collapse">Collapse group</string>
     <string name="group_expand">Expand group</string>
     <string name="action_edit">Edit</string>
@@ -290,6 +292,11 @@
     <string name="files_favorites_empty_title">No favorites yet</string>
     <string name="files_favorites_empty_body">Add files or folders to favorites using the ⋮ menu.</string>
     <string name="files_favorites_close">Back to files</string>
+    <string name="files_search">Search</string>
+    <string name="files_search_placeholder">Search files and folders</string>
+    <string name="files_search_searching">Searching…</string>
+    <string name="files_search_empty">No results</string>
+    <string name="files_search_close">Close search</string>
 
     <string name="terminal_connecting">Connecting to %1$s…</string>
     <string name="terminal_disconnected">Session disconnected</string>

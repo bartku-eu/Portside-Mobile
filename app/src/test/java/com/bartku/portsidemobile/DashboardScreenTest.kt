@@ -260,6 +260,29 @@ class DashboardScreenTest {
     }
 
     @Test
+    fun filterIconIsLeftOfSearchIconInHeader() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        totalHostCount = 2,
+                        onlineCount = 1,
+                        offlineCount = 1,
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        val filterBounds = composeRule.onNodeWithContentDescription("Pokaż lub ukryj filtry")
+            .fetchSemanticsNode().boundsInRoot
+        val searchBounds = composeRule.onNodeWithContentDescription("Szukaj hostów")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(filterBounds.left < searchBounds.left)
+    }
+
+    @Test
     fun summaryTilesInvokeFilterChanges() {
         var selectedFilter: DashboardFilter? = null
         composeRule.setContent {

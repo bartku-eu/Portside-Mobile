@@ -35,6 +35,9 @@ data class FilesUiState(
     val refreshing: Boolean = false,
     val error: String? = null,
     val message: String? = null,
+    val searchQuery: String = "",
+    val searchResults: List<FilesSearchResult> = emptyList(),
+    val isSearching: Boolean = false,
 )
 
 class FilesViewModel(
@@ -105,6 +108,8 @@ class FilesViewModel(
     }
 
     fun refresh() = manager.refresh()
+
+    fun search(query: String) = manager.search(query)
 
     fun addFavorite(entry: RemoteFileEntry) {
         val hostId = uiState.value.hostId ?: return

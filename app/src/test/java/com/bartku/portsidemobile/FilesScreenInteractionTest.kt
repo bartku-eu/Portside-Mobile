@@ -3,11 +3,13 @@ package com.bartku.portsidemobile
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
@@ -84,6 +86,8 @@ class FilesScreenInteractionTest {
         onCloseSession: (String) -> Unit = {},
         onCloseAllSessions: () -> Unit = {},
         onNewSession: () -> Unit = {},
+        onRefresh: () -> Unit = {},
+        onSearch: (String) -> Unit = {},
         onUpload: () -> Unit = {},
         onNewFolder: () -> Unit = {},
         onNewFile: () -> Unit = {},
@@ -114,7 +118,8 @@ class FilesScreenInteractionTest {
                     onCloseSession = onCloseSession,
                     onCloseAllSessions = onCloseAllSessions,
                     onNewSession = onNewSession,
-                    onRefresh = {},
+                    onRefresh = onRefresh,
+                    onSearch = onSearch,
                     onOpenDirectory = {},
                     onEdit = {},
                     onDownload = { onDownload() },
@@ -318,8 +323,67 @@ class FilesScreenInteractionTest {
         composeRule.onNodeWithText("Debian Mini PC").assertExists()
         composeRule.onNodeWithContentDescription("Katalog nadrzędny").assertExists()
         composeRule.onNodeWithContentDescription("Odśwież status").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Ulubione").assertExists()
+        composeRule.onNodeWithContentDescription("Ulubione").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Otwórz terminal tego hosta").assertExists()
+    }
+
+    @Test
+    fun fabSearchOpensFieldAndFavoritesMiniFabInvokesCallback() {
+        var favoritesRequested = false
+        var searched: String? = null
+        setContent(
+            onFavoritesVisibleChange = { if (it) favoritesRequested = true },
+            onSearch = { searched = it },
+        )
+
+        composeRule.onNodeWithContentDescription("Dodaj").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Szukaj").assertExists()
+        composeRule.onNodeWithContentDescription("Ulubione").assertExists()
+
+        composeRule.onNodeWithContentDescription("Szukaj").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Szukaj plików i folderów").assertExists()
+        composeRule.onNode(hasSetTextAction()).performTextInput("apk")
+        composeRule.waitForIdle()
+        assertEquals("apk", searched)
+
+        composeRule.onNodeWithContentDescription("Dodaj").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Ulubione").performClick()
+        composeRule.waitForIdle()
+        assertEquals(true, favoritesRequested)
+    }
+
+    @Test
+    fun favoritesHeaderShowsBackArrowInsteadOfStar() {
+        var hideRequested = false
+        setContent(
+            favoritesVisible = true,
+            onFavoritesVisibleChange = { if (!it) hideRequested = true },
+        )
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Wróć do plików").assertExists()
+        composeRule.onNodeWithContentDescription("Wróć do plików").performClick()
+        composeRule.waitForIdle()
+        assertEquals(true, hideRequested)
+    }
+
+    @Test
+    fun filesPickerSearchFiltersHostsAndShowsNoResults() {
+        setContent(
+            state = FilesUiState(),
+            hostStatuses = mapOf(1L to HostPickerStatus.ONLINE),
+        )
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Szukaj hostów").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasSetTextAction()).performTextInput("zzz")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Brak hostów spełniających kryteria").assertExists()
+        composeRule.onNodeWithText("Debian Mini PC").assertDoesNotExist()
     }
 
     @Test
@@ -431,16 +495,6 @@ class FilesScreenInteractionTest {
         composeRule.onNodeWithText("Usuń z ulubionych").performClick()
         composeRule.waitForIdle()
         assertEquals("/home/bartku/projects/portside/app-debug.apk", removed)
-    }
-
-    @Test
-    fun topBarStarRequestsFavorites() {
-        var openRequested = 0
-        setContent(onFavoritesVisibleChange = { if (it) openRequested++ })
-
-        composeRule.onNodeWithContentDescription("Ulubione").performClick()
-        composeRule.waitForIdle()
-        assertEquals(1, openRequested)
     }
 
     @Test

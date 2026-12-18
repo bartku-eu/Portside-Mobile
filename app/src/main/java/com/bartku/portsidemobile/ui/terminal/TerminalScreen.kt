@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -119,6 +120,8 @@ import com.bartku.portsidemobile.ui.components.CompactTopBar
 import com.bartku.portsidemobile.ui.components.HostGroupHeader
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.components.HostStatusDot
+import com.bartku.portsidemobile.ui.components.PickerSearchField
+import com.bartku.portsidemobile.ui.components.filterHostsForPicker
 import com.bartku.portsidemobile.ui.components.groupHostsForPicker
 import com.bartku.portsidemobile.ui.components.rememberCollapsedGroups
 import com.bartku.portsidemobile.ui.components.rememberHostPickerStatuses
@@ -259,6 +262,8 @@ fun TerminalScreen(
     var snippetsOpen by remember { mutableStateOf(false) }
     var renameSession by remember { mutableStateOf<TerminalSessionUi?>(null) }
     var pasteDialog by remember { mutableStateOf<String?>(null) }
+    var hostSearchVisible by rememberSaveable { mutableStateOf(false) }
+    var hostSearchQuery by rememberSaveable { mutableStateOf("") }
     val pasteEmpty = stringResource(R.string.terminal_paste_empty)
     val hasSessions = uiState.sessions.isNotEmpty()
     val hasActiveSession = uiState.activeSessionId != null
@@ -318,6 +323,16 @@ fun TerminalScreen(
                     onOpenSessions = { sessionsSheetOpen = true },
                     onAdd = openAddAction,
                     onOpenFiles = activeHostId?.let { hostId -> { onOpenFiles(hostId) } },
+                    searchAvailable = hosts.isNotEmpty(),
+                    searchVisible = hostSearchVisible,
+                    onToggleSearch = {
+                        if (hostSearchVisible) {
+                            hostSearchVisible = false
+                            hostSearchQuery = ""
+                        } else {
+                            hostSearchVisible = true
+                        }
+                    },
                 )
                 if (hasActiveSession && !showPicker) {
                     ConnectionBanner(uiState = uiState, onReconnect = onReconnect)
@@ -374,6 +389,9 @@ fun TerminalScreen(
                     hostStatuses = hostStatuses,
                     hostsRefreshing = hostsRefreshing,
                     onRefreshHosts = onRefreshHosts,
+                    searchVisible = hostSearchVisible,
+                    searchQuery = hostSearchQuery,
+                    onSearchQueryChange = { hostSearchQuery = it },
                     onSelectHost = handleHostSelected,
                 )
             }
@@ -498,6 +516,9 @@ private fun TerminalTopBar(
     onOpenSessions: () -> Unit,
     onAdd: () -> Unit,
     onOpenFiles: (() -> Unit)? = null,
+    searchAvailable: Boolean = false,
+    searchVisible: Boolean = false,
+    onToggleSearch: () -> Unit = {},
 ) {
     CompactTopBar(
         title = title,
@@ -525,6 +546,19 @@ private fun TerminalTopBar(
                 activeSessionCount = activeSessionCount,
                 onClick = onOpenSessions,
             )
+        }
+        if (pickerMode && searchAvailable) {
+            IconButton(onClick = onToggleSearch) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.picker_search),
+                    tint = if (searchVisible) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onBackground
+                    },
+                )
+            }
         }
     }
 }
@@ -1298,6 +1332,9 @@ private fun HostPicker(
     hostStatuses: Map<Long, HostPickerStatus>,
     hostsRefreshing: Boolean = false,
     onRefreshHosts: () -> Unit = {},
+    searchVisible: Boolean = false,
+    searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
     onSelectHost: (Host) -> Unit,
 ) {
     val collapsedGroups = rememberCollapsedGroups()
@@ -1334,55 +1371,77 @@ private fun HostPicker(
         return
     }
 
-    val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
-    PullToRefreshBox(
-        isRefreshing = hostsRefreshing,
-        onRefresh = onRefreshHosts,
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    val filteredHosts = remember(hosts, searchQuery) { filterHostsForPicker(hosts, searchQuery) }
+    val groupedHosts = remember(filteredHosts) { groupHostsForPicker(filteredHosts) }
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (searchVisible) {
+            PickerSearchField(
+                query = searchQuery,
+                onQueryChange = onSearchQueryChange,
+                onClear = { onSearchQueryChange("") },
+            )
+        }
+        PullToRefreshBox(
+            isRefreshing = hostsRefreshing,
+            onRefresh = onRefreshHosts,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
         ) {
-            item {
-                Column(Modifier.padding(horizontal = 4.dp)) {
-                    Text(
-                        text = stringResource(R.string.terminal_choose_host),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (error != null) {
-                        Spacer(Modifier.height(4.dp))
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item {
+                    Column(Modifier.padding(horizontal = 4.dp)) {
                         Text(
-                            text = error,
+                            text = stringResource(R.string.terminal_choose_host),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (error != null) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = error,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+                if (filteredHosts.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.picker_no_results),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                         )
                     }
                 }
-            }
-            groupedHosts.forEach { (groupName, groupHosts) ->
-                val expanded = groupName !in collapsedGroups
-                item(key = "group-$groupName") {
-                    HostGroupHeader(
-                        name = groupName,
-                        expanded = expanded,
-                        onToggle = {
-                            if (expanded) collapsedGroups.add(groupName)
-                            else collapsedGroups.remove(groupName)
-                        },
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-                }
-                if (expanded) {
-                    items(groupHosts, key = { it.id }) { host ->
-                        HostPickerCard(
-                            host = host,
-                            status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
-                            onClick = { onSelectHost(host) },
+                groupedHosts.forEach { (groupName, groupHosts) ->
+                    val expanded = groupName !in collapsedGroups
+                    item(key = "group-$groupName") {
+                        HostGroupHeader(
+                            name = groupName,
+                            expanded = expanded,
+                            onToggle = {
+                                if (expanded) collapsedGroups.add(groupName)
+                                else collapsedGroups.remove(groupName)
+                            },
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         )
+                    }
+                    if (expanded) {
+                        items(groupHosts, key = { it.id }) { host ->
+                            HostPickerCard(
+                                host = host,
+                                status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING,
+                                onClick = { onSelectHost(host) },
+                            )
+                        }
                     }
                 }
             }

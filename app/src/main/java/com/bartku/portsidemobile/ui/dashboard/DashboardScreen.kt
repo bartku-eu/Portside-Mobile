@@ -295,26 +295,6 @@ fun DashboardScreen(
                     if (!uiState.isLoading && uiState.totalHostCount > 0) {
                         IconButton(
                             onClick = {
-                                if (searchVisible) {
-                                    searchVisible = false
-                                    if (uiState.query.isNotEmpty()) onClearQuery()
-                                } else {
-                                    searchVisible = true
-                                }
-                            },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Search,
-                                contentDescription = stringResource(R.string.dashboard_search_placeholder),
-                                tint = if (searchVisible) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onBackground
-                                },
-                            )
-                        }
-                        IconButton(
-                            onClick = {
                                 if (filtersVisible) {
                                     if (uiState.filter != DashboardFilter.ALL) {
                                         onFilterChange(DashboardFilter.ALL)
@@ -329,6 +309,26 @@ fun DashboardScreen(
                                 imageVector = Icons.Rounded.FilterAlt,
                                 contentDescription = stringResource(R.string.dashboard_filter_toggle),
                                 tint = if (filtersVisible) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onBackground
+                                },
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                if (searchVisible) {
+                                    searchVisible = false
+                                    if (uiState.query.isNotEmpty()) onClearQuery()
+                                } else {
+                                    searchVisible = true
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = stringResource(R.string.dashboard_search_placeholder),
+                                tint = if (searchVisible) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onBackground

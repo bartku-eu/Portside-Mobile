@@ -1,10 +1,12 @@
 package com.bartku.portsidemobile
 
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.bartku.portsidemobile.data.model.AuthType
@@ -243,6 +245,19 @@ class TerminalScreenInteractionTest {
         composeRule.onNodeWithText("Przejdź do Dashboardu").assertDoesNotExist()
         composeRule.onNodeWithText("Wybierz zapisany serwer, aby otworzyć sesję SSH.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Aktywne sesje: 2").assertExists()
+    }
+
+    @Test
+    fun selectionModeSearchFiltersHosts() {
+        setContent(state = multiSessionState, selectionOnly = true)
+
+        composeRule.onNodeWithContentDescription("Szukaj hostów").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasSetTextAction()).performTextInput("Homeport")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Homeport RPi 4").assertExists()
+        composeRule.onNodeWithText("Debian Mini PC").assertDoesNotExist()
     }
 
     @Test

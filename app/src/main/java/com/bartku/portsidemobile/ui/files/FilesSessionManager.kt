@@ -16,10 +16,15 @@ import com.bartku.portsidemobile.ssh.SshSessionOptions
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +33,9 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_TEXT_FILE_BYTES = 1L * 1024L * 1024L
 private const val MAX_SESSION_NAME_LENGTH = 32
+private const val SEARCH_DEBOUNCE_MS = 300L
+private const val MAX_SEARCH_DEPTH = 8
+private const val MAX_SEARCH_RESULTS = 200
 
 interface SftpOperations : Closeable {
     fun canonicalHome(): String
@@ -63,6 +71,11 @@ data class FilesSessionSummary(
     val displayName: String = hostName,
 )
 
+data class FilesSearchResult(
+    val entry: RemoteFileEntry,
+    val relativePath: String,
+)
+
 /**
  * Owns all SFTP file browser sessions in the application process. Sessions
  * keep their folder and connection alive while the user works in the terminal
@@ -77,6 +90,7 @@ class FilesSessionManager(
     private val sessionFactory: (SshSessionOptions) -> SftpOperations = {
         SftpOperationsAdapter(SftpSession.connect(it))
     },
+    private val searchDebounceMs: Long = SEARCH_DEBOUNCE_MS,
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -106,6 +120,7 @@ class FilesSessionManager(
         )
         var lastUsed: Long = 0L
         var closed: Boolean = false
+        var searchJob: Job? = null
     }
 
     private val holders = LinkedHashMap<String, SessionHolder>()
@@ -114,6 +129,121 @@ class FilesSessionManager(
     private var activityCounter = 0L
 
     private fun activeHolder(): SessionHolder? = activeId?.let { holders[it] }
+
+    private fun clearSearch(holder: SessionHolder) {
+        holder.searchJob?.cancel()
+        holder.searchJob = null
+        if (
+            holder.state.searchQuery.isNotEmpty() ||
+            holder.state.searchResults.isNotEmpty() ||
+            holder.state.isSearching
+        ) {
+            updateHolder(holder) {
+                it.copy(searchQuery = "", searchResults = emptyList(), isSearching = false)
+            }
+        }
+    }
+
+    fun search(query: String) {
+        val holder = activeHolder() ?: return
+        startSearch(holder, query)
+    }
+
+    private fun startSearch(holder: SessionHolder, query: String) {
+        holder.searchJob?.cancel()
+        holder.searchJob = null
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            clearSearch(holder)
+            return
+        }
+        val rootPath = holder.state.path
+        updateHolder(holder) {
+            it.copy(
+                searchQuery = trimmed,
+                searchResults = emptyList(),
+                isSearching = true,
+                error = null,
+            )
+        }
+        holder.searchJob = holder.scope.launch {
+            try {
+                delay(searchDebounceMs)
+                val operations = holder.operations ?: reconnectOperations(holder)
+                    ?: error("Brak połączenia SFTP.")
+                val results = withContext(Dispatchers.IO) {
+                    searchRecursive(holder, operations, rootPath, trimmed)
+                }
+                if (holder.state.path == rootPath && holder.state.searchQuery == trimmed) {
+                    updateHolder(holder) {
+                        it.copy(searchResults = results, isSearching = false)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (holder.state.path == rootPath && holder.state.searchQuery == trimmed) {
+                    updateHolder(holder) {
+                        it.copy(
+                            isSearching = false,
+                            error = error.message ?: "Błąd wyszukiwania plików.",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun searchRecursive(
+        holder: SessionHolder,
+        operations: SftpOperations,
+        rootPath: String,
+        query: String,
+    ): List<FilesSearchResult> {
+        val results = mutableListOf<FilesSearchResult>()
+        val queue = ArrayDeque<Pair<String, Int>>()
+        val visited = HashSet<String>()
+        queue.add(rootPath to 0)
+        visited.add(rootPath)
+        while (queue.isNotEmpty() && results.size < MAX_SEARCH_RESULTS) {
+            currentCoroutineContext().ensureActive()
+            if (holder.closed) break
+            val (directory, depth) = queue.removeFirst()
+            val entries = try {
+                operations.list(directory)
+            } catch (error: Exception) {
+                if (directory == rootPath) throw error else emptyList()
+            }
+            for (entry in entries) {
+                currentCoroutineContext().ensureActive()
+                val relative = relativePath(rootPath, entry.path)
+                if (entry.name.contains(query, ignoreCase = true)) {
+                    results += FilesSearchResult(entry = entry, relativePath = relative)
+                    if (results.size >= MAX_SEARCH_RESULTS) break
+                }
+                if (entry.isDirectory && depth < MAX_SEARCH_DEPTH) {
+                    if (visited.add(entry.path)) {
+                        queue.add(entry.path to depth + 1)
+                    }
+                }
+            }
+        }
+        return results.sortedWith(
+            compareBy<FilesSearchResult> { !it.entry.isDirectory }
+                .thenBy { it.relativePath.lowercase() },
+        )
+    }
+
+    private fun relativePath(rootPath: String, path: String): String {
+        if (rootPath == "/") return path.removePrefix("/")
+        val prefix = if (rootPath.endsWith("/")) rootPath else "$rootPath/"
+        return path.removePrefix(prefix).ifEmpty { path }
+    }
+
+    private fun rerunSearchIfActive(holder: SessionHolder) {
+        val query = holder.state.searchQuery
+        if (query.isNotEmpty()) startSearch(holder, query)
+    }
 
     private fun publishSummaries() {
         _sessions.value = holders.values.map { holder ->
@@ -239,6 +369,8 @@ class FilesSessionManager(
 
     fun selectSession(sessionId: String) {
         val holder = holders[sessionId] ?: return
+        activeHolder()?.let { clearSearch(it) }
+        clearSearch(holder)
         activeId = sessionId
         holder.lastUsed = ++activityCounter
         publishAll()
@@ -363,6 +495,7 @@ class FilesSessionManager(
         errorMessage: String,
         onSuccess: () -> Unit = {},
     ) {
+        clearSearch(holder)
         holder.scope.launch {
             updateHolder(holder) { it.copy(busy = true, error = null) }
             try {
@@ -436,6 +569,7 @@ class FilesSessionManager(
                 updateHolder(holder) {
                     it.copy(entries = result, busy = false, message = "Wysłano $displayName")
                 }
+                rerunSearchIfActive(holder)
             } catch (error: Exception) {
                 updateHolder(holder) {
                     it.copy(busy = false, error = error.message ?: "Błąd wysyłania pliku.")
@@ -496,6 +630,7 @@ class FilesSessionManager(
                     operations.list(directory)
                 }
                 updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                rerunSearchIfActive(holder)
             } catch (error: Exception) {
                 updateHolder(holder) {
                     it.copy(busy = false, error = error.message ?: "Nie udało się utworzyć folderu.")
@@ -530,6 +665,7 @@ class FilesSessionManager(
                     operations.list(directory)
                 }
                 updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                rerunSearchIfActive(holder)
                 val created = entries.firstOrNull { it.name == clean }
                     ?: RemoteFileEntry(
                         name = clean,
@@ -573,6 +709,7 @@ class FilesSessionManager(
                 }
                 favoriteRepository.renameFavorite(hostId, entry.path, newPath, clean)
                 updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                rerunSearchIfActive(holder)
             } catch (error: Exception) {
                 updateHolder(holder) {
                     it.copy(busy = false, error = error.message ?: "Nie udało się zmienić nazwy.")
@@ -595,6 +732,7 @@ class FilesSessionManager(
                 }
                 favoriteRepository.removeFavoriteTree(hostId, entry.path)
                 updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                rerunSearchIfActive(holder)
             } catch (error: Exception) {
                 updateHolder(holder) {
                     it.copy(busy = false, error = error.message ?: "Nie udało się usunąć elementu.")

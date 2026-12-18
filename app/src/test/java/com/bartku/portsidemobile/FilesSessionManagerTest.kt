@@ -84,6 +84,7 @@ class FilesSessionManagerTest {
             hostKeyVerifier = SshHostKeyVerifier { _, _, _ -> true },
             favoriteRepository = favorites,
             sessionFactory = sessionFactory,
+            searchDebounceMs = 0L,
         )
     }
 
@@ -125,6 +126,38 @@ class FilesSessionManagerTest {
             assertTrue(manager.sessions.value.isEmpty())
             assertEquals(null, manager.uiState.value.sessionId)
             assertTrue(createdSessions.all { it.closed })
+        } finally {
+            manager.closeAllSessions()
+        }
+    }
+
+    @Test
+    fun searchesCurrentFolderAndSubfoldersRecursively() {
+        val manager = manager()
+        try {
+            manager.openHost(host.id, reuseExisting = false)
+            await { !manager.uiState.value.isLoading }
+
+            manager.search("file")
+            await {
+                !manager.uiState.value.isSearching &&
+                    manager.uiState.value.searchResults.isNotEmpty()
+            }
+
+            val results = manager.uiState.value.searchResults
+            assertEquals(1, results.size)
+            assertEquals("projects/file.txt", results.first().relativePath)
+            assertEquals("/home/bartku/projects/file.txt", results.first().entry.path)
+
+            manager.search("projects")
+            await {
+                !manager.uiState.value.isSearching &&
+                    manager.uiState.value.searchResults.any { it.entry.path == "/home/bartku/projects" }
+            }
+
+            manager.search("")
+            assertEquals("", manager.uiState.value.searchQuery)
+            assertTrue(manager.uiState.value.searchResults.isEmpty())
         } finally {
             manager.closeAllSessions()
         }

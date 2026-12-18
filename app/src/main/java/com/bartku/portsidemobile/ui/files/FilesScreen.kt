@@ -38,11 +38,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Terminal
@@ -72,6 +75,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -105,6 +109,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -119,6 +124,8 @@ import com.bartku.portsidemobile.ui.components.CompactTopBar
 import com.bartku.portsidemobile.ui.components.HostGroupHeader
 import com.bartku.portsidemobile.ui.components.HostPickerStatus
 import com.bartku.portsidemobile.ui.components.HostStatusDot
+import com.bartku.portsidemobile.ui.components.PickerSearchField
+import com.bartku.portsidemobile.ui.components.filterHostsForPicker
 import com.bartku.portsidemobile.ui.components.groupHostsForPicker
 import com.bartku.portsidemobile.ui.components.rememberCollapsedGroups
 import com.bartku.portsidemobile.ui.components.rememberHostPickerStatuses
@@ -262,6 +269,7 @@ fun FilesRoute(
         onCloseAllSessions = viewModel::closeAllSessions,
         onNewSession = viewModel::requestPicker,
         onRefresh = viewModel::refresh,
+        onSearch = viewModel::search,
         onOpenDirectory = viewModel::openDirectory,
         onEdit = { entry ->
             viewModel.readText(entry) { text ->
@@ -407,6 +415,7 @@ internal fun FilesScreen(
     onCloseAllSessions: () -> Unit = {},
     onNewSession: () -> Unit = {},
     onRefresh: () -> Unit,
+    onSearch: (String) -> Unit = {},
     onOpenDirectory: (RemoteFileEntry) -> Unit,
     onEdit: (RemoteFileEntry) -> Unit,
     onDownload: (RemoteFileEntry) -> Unit,
@@ -419,26 +428,52 @@ internal fun FilesScreen(
     var fabExpanded by remember { mutableStateOf(false) }
     var sessionsSheetOpen by remember { mutableStateOf(false) }
     var renameSessionId by remember { mutableStateOf<String?>(null) }
+    var searchVisible by rememberSaveable { mutableStateOf(false) }
+    var searchInput by rememberSaveable { mutableStateOf("") }
+    var hostSearchVisible by rememberSaveable { mutableStateOf(false) }
+    var hostSearchQuery by rememberSaveable { mutableStateOf("") }
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val hostPicker = pickerVisible || state.hostName == null
     val showFolderActions = !hostPicker && !state.isLoading && !favoritesVisible
     val scrimInteraction = remember { MutableInteractionSource() }
     val favoritePaths = remember(favorites) { favorites.map { it.path }.toSet() }
+    val showingSearch = !hostPicker && !favoritesVisible && state.searchQuery.isNotBlank()
+
+    val closeSearch: () -> Unit = {
+        searchVisible = false
+        searchInput = ""
+        if (state.searchQuery.isNotEmpty()) onSearch("")
+    }
 
     LaunchedEffect(state.path, state.sessionId, hostPicker) {
         fabExpanded = false
+        searchVisible = false
+        searchInput = ""
+        if (state.searchQuery.isNotEmpty()) onSearch("")
     }
     LaunchedEffect(state.isLoading) {
         if (state.isLoading) fabExpanded = false
     }
     LaunchedEffect(favoritesVisible) {
-        if (favoritesVisible) fabExpanded = false
+        if (favoritesVisible) {
+            fabExpanded = false
+            searchVisible = false
+            searchInput = ""
+            if (state.searchQuery.isNotEmpty()) onSearch("")
+        }
     }
     LaunchedEffect(hostPicker) {
-        if (hostPicker) fabExpanded = false
+        if (hostPicker) {
+            fabExpanded = false
+            hostSearchVisible = false
+            hostSearchQuery = ""
+        }
     }
     BackHandler(enabled = fabExpanded) {
         fabExpanded = false
+    }
+    BackHandler(enabled = searchVisible && !hostPicker && !favoritesVisible) {
+        closeSearch()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -474,12 +509,33 @@ internal fun FilesScreen(
                                     onClick = { sessionsSheetOpen = true },
                                 )
                             }
+                            if (hosts.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        if (hostSearchVisible) {
+                                            hostSearchVisible = false
+                                            hostSearchQuery = ""
+                                        } else {
+                                            hostSearchVisible = true
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Search,
+                                        contentDescription = stringResource(R.string.picker_search),
+                                        tint = if (hostSearchVisible) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onBackground
+                                        },
+                                    )
+                                }
+                            }
                         } else if (favoritesVisible) {
                             IconButton(onClick = { onFavoritesVisibleChange(false) }) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Star,
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                     contentDescription = stringResource(R.string.files_favorites_close),
-                                    tint = MaterialTheme.colorScheme.tertiary,
                                 )
                             }
                         } else {
@@ -488,12 +544,6 @@ internal fun FilesScreen(
                                 onBack = onBack,
                                 onHome = onHome,
                             )
-                            IconButton(onClick = { onFavoritesVisibleChange(true) }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.StarBorder,
-                                    contentDescription = stringResource(R.string.files_favorites),
-                                )
-                            }
                             IconButton(onClick = onOpenTerminal) {
                                 Icon(
                                     imageVector = Icons.Rounded.Terminal,
@@ -529,6 +579,16 @@ internal fun FilesScreen(
                         .fillMaxSize()
                         .padding(padding),
                 ) {
+                    if (!hostPicker && !favoritesVisible && searchVisible) {
+                        FilesSearchField(
+                            query = searchInput,
+                            onQueryChange = {
+                                searchInput = it
+                                onSearch(it)
+                            },
+                            onClose = closeSearch,
+                        )
+                    }
                     if (!hostPicker && !favoritesVisible && state.path.isNotEmpty()) {
                         Text(
                             text = state.path,
@@ -552,6 +612,9 @@ internal fun FilesScreen(
                             hostStatuses = hostStatuses,
                             hostsRefreshing = hostsRefreshing,
                             onRefreshHosts = onRefreshHosts,
+                            searchVisible = hostSearchVisible,
+                            searchQuery = hostSearchQuery,
+                            onSearchQueryChange = { hostSearchQuery = it },
                             onSelectHost = onSelectHost,
                         )
                     } else if (state.isLoading) {
@@ -564,6 +627,70 @@ internal fun FilesScreen(
                             onOpenFavorite = onOpenFavorite,
                             onRemoveFavorite = onRemoveFavorite,
                         )
+                    } else if (showingSearch) {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (state.isSearching) {
+                                item {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        Text(
+                                            text = stringResource(R.string.files_search_searching),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                            if (!state.isSearching && state.searchResults.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = stringResource(R.string.files_search_empty),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(16.dp),
+                                    )
+                                }
+                            }
+                            items(state.searchResults, key = { it.entry.path }) { result ->
+                                val entry = result.entry
+                                val isFavorite = entry.path in favoritePaths
+                                FileRow(
+                                    entry = entry,
+                                    isFavorite = isFavorite,
+                                    searchPath = result.relativePath,
+                                    onClick = {
+                                        if (entry.isDirectory) {
+                                            closeSearch()
+                                            onOpenDirectory(entry)
+                                        }
+                                    },
+                                    onEdit = { onEdit(entry) },
+                                    onDownload = { onDownload(entry) },
+                                    onToggleFavorite = {
+                                        if (isFavorite) {
+                                            onRemoveFavorite(entry.path)
+                                        } else {
+                                            onAddFavorite(entry)
+                                        }
+                                    },
+                                    onRename = { onRename(entry) },
+                                    onDelete = { onDelete(entry) },
+                                )
+                            }
+                        }
                     } else {
                         PullToRefreshBox(
                             isRefreshing = state.refreshing,
@@ -649,6 +776,16 @@ internal fun FilesScreen(
                 onNewFile = {
                     fabExpanded = false
                     onNewFile()
+                },
+                onSearch = {
+                    fabExpanded = false
+                    searchVisible = true
+                    searchInput = ""
+                    if (state.searchQuery.isNotEmpty()) onSearch("")
+                },
+                onFavorites = {
+                    fabExpanded = false
+                    onFavoritesVisibleChange(true)
                 },
             )
         }
@@ -936,6 +1073,7 @@ private fun FilesSessionRow(
 private fun FileRow(
     entry: RemoteFileEntry,
     isFavorite: Boolean,
+    searchPath: String? = null,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDownload: () -> Unit,
@@ -979,6 +1117,16 @@ private fun FileRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (searchPath != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = searchPath,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (dateLabel.isNotEmpty()) {
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -1111,6 +1259,8 @@ private fun FilesFabMenu(
     onUpload: () -> Unit,
     onNewFolder: () -> Unit,
     onNewFile: () -> Unit,
+    onSearch: () -> Unit,
+    onFavorites: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val rotation by animateFloatAsState(
@@ -1137,7 +1287,7 @@ private fun FilesFabMenu(
     ) {
         StaggeredMiniFab(
             visible = expanded,
-            delayMillis = 120,
+            delayMillis = 200,
             label = stringResource(R.string.files_new_file),
             icon = Icons.Rounded.NoteAdd,
             enabled = actionsEnabled,
@@ -1145,7 +1295,7 @@ private fun FilesFabMenu(
         )
         StaggeredMiniFab(
             visible = expanded,
-            delayMillis = 60,
+            delayMillis = 150,
             label = stringResource(R.string.files_new_folder),
             icon = Icons.Rounded.CreateNewFolder,
             enabled = actionsEnabled,
@@ -1153,11 +1303,27 @@ private fun FilesFabMenu(
         )
         StaggeredMiniFab(
             visible = expanded,
-            delayMillis = 0,
+            delayMillis = 100,
             label = stringResource(R.string.files_upload),
             icon = Icons.Rounded.FileUpload,
             enabled = actionsEnabled,
             onClick = onUpload,
+        )
+        StaggeredMiniFab(
+            visible = expanded,
+            delayMillis = 50,
+            label = stringResource(R.string.files_search),
+            icon = Icons.Rounded.Search,
+            enabled = true,
+            onClick = onSearch,
+        )
+        StaggeredMiniFab(
+            visible = expanded,
+            delayMillis = 0,
+            label = stringResource(R.string.files_favorites),
+            icon = Icons.Rounded.StarBorder,
+            enabled = true,
+            onClick = onFavorites,
         )
         Surface(
             onClick = onToggle,
@@ -1303,6 +1469,45 @@ private fun TextInputDialog(
     )
 }
 
+@Composable
+private fun FilesSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        placeholder = { Text(stringResource(R.string.files_search_placeholder)) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+            )
+        },
+        trailingIcon = {
+            IconButton(onClick = onClose) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.files_search_close),
+                )
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HostListForFiles(
@@ -1310,6 +1515,9 @@ private fun HostListForFiles(
     hostStatuses: Map<Long, HostPickerStatus>,
     hostsRefreshing: Boolean = false,
     onRefreshHosts: () -> Unit = {},
+    searchVisible: Boolean = false,
+    searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
     onSelectHost: (Host) -> Unit,
 ) {
     val collapsedGroups = rememberCollapsedGroups()
@@ -1331,61 +1539,83 @@ private fun HostListForFiles(
         }
         return
     }
-    val groupedHosts = remember(hosts) { groupHostsForPicker(hosts) }
-    PullToRefreshBox(
-        isRefreshing = hostsRefreshing,
-        onRefresh = onRefreshHosts,
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    val filteredHosts = remember(hosts, searchQuery) { filterHostsForPicker(hosts, searchQuery) }
+    val groupedHosts = remember(filteredHosts) { groupHostsForPicker(filteredHosts) }
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (searchVisible) {
+            PickerSearchField(
+                query = searchQuery,
+                onQueryChange = onSearchQueryChange,
+                onClear = { onSearchQueryChange("") },
+            )
+        }
+        PullToRefreshBox(
+            isRefreshing = hostsRefreshing,
+            onRefresh = onRefreshHosts,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
         ) {
-            item {
-                Text(
-                    text = stringResource(R.string.files_choose_host),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-            groupedHosts.forEach { (groupName, groupHosts) ->
-                val expanded = groupName !in collapsedGroups
-                item(key = "files-group-$groupName") {
-                    HostGroupHeader(
-                        name = groupName,
-                        expanded = expanded,
-                        onToggle = {
-                            if (expanded) collapsedGroups.add(groupName)
-                            else collapsedGroups.remove(groupName)
-                        },
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item {
+                    Text(
+                        text = stringResource(R.string.files_choose_host),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
-                if (expanded) {
-                    items(groupHosts, key = { it.id }) { host ->
-                        Surface(
-                            onClick = { onSelectHost(host) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        ) {
-                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(host.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(
-                                        text = "${host.address}:${host.port}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                if (filteredHosts.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.picker_no_results),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+                groupedHosts.forEach { (groupName, groupHosts) ->
+                    val expanded = groupName !in collapsedGroups
+                    item(key = "files-group-$groupName") {
+                        HostGroupHeader(
+                            name = groupName,
+                            expanded = expanded,
+                            onToggle = {
+                                if (expanded) collapsedGroups.add(groupName)
+                                else collapsedGroups.remove(groupName)
+                            },
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
+                    if (expanded) {
+                        items(groupHosts, key = { it.id }) { host ->
+                            Surface(
+                                onClick = { onSelectHost(host) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            ) {
+                                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(host.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            text = "${host.address}:${host.port}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    HostStatusDot(status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING)
                                 }
-                                HostStatusDot(status = hostStatuses[host.id] ?: HostPickerStatus.CHECKING)
                             }
                         }
                     }
