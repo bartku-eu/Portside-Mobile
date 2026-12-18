@@ -534,6 +534,24 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun filesFavoritesSearchDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                FilesTestContent(
+                    state = folderState(),
+                    favorites = sampleFavorites(),
+                    favoritesVisible = true,
+                    sessions = sampleSessions(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Szukaj w ulubionych").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("screenshots/files_favorites_search_dark.png")
+    }
+
+    @Test
     fun filesSessionsDark() {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {

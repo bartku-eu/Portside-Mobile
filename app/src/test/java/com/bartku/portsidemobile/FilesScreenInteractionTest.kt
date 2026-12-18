@@ -356,18 +356,47 @@ class FilesScreenInteractionTest {
     }
 
     @Test
-    fun favoritesHeaderShowsBackArrowInsteadOfStar() {
-        var hideRequested = false
+    fun favoritesHeaderSearchFiltersByNameAndPathAndHasNoResultsState() {
+        val folderFavorite = Favorite(
+            id = 1L,
+            hostId = 1L,
+            path = "/home/bartku/projects",
+            name = "projects",
+            isDirectory = true,
+            addedAt = 1L,
+        )
+        val fileFavorite = Favorite(
+            id = 2L,
+            hostId = 1L,
+            path = "/home/bartku/projects/portside/app-debug.apk",
+            name = "app-debug.apk",
+            isDirectory = false,
+            addedAt = 2L,
+        )
         setContent(
+            favorites = listOf(folderFavorite, fileFavorite),
             favoritesVisible = true,
-            onFavoritesVisibleChange = { if (!it) hideRequested = true },
         )
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("Wróć do plików").assertExists()
-        composeRule.onNodeWithContentDescription("Wróć do plików").performClick()
+        composeRule.onNodeWithContentDescription("Wróć do plików").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Szukaj w ulubionych").performClick()
         composeRule.waitForIdle()
-        assertEquals(true, hideRequested)
+        composeRule.onNodeWithText("Szukaj w ulubionych").assertExists()
+        composeRule.onNode(hasSetTextAction()).performTextInput("PORTSIDE")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("app-debug.apk").assertExists()
+        composeRule.onNodeWithText("projects").assertDoesNotExist()
+
+        composeRule.onNode(hasSetTextAction()).performTextInput(" missing")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Brak pasujących ulubionych").assertExists()
+        composeRule.onNodeWithText("app-debug.apk").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Zamknij wyszukiwanie").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Szukaj w ulubionych").assertDoesNotExist()
     }
 
     @Test

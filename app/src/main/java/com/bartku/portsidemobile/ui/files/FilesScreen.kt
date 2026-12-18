@@ -432,6 +432,8 @@ internal fun FilesScreen(
     var searchInput by rememberSaveable { mutableStateOf("") }
     var hostSearchVisible by rememberSaveable { mutableStateOf(false) }
     var hostSearchQuery by rememberSaveable { mutableStateOf("") }
+    var favoritesSearchVisible by rememberSaveable { mutableStateOf(false) }
+    var favoritesSearchQuery by rememberSaveable { mutableStateOf("") }
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val hostPicker = pickerVisible || state.hostName == null
     val showFolderActions = !hostPicker && !state.isLoading && !favoritesVisible
@@ -443,6 +445,22 @@ internal fun FilesScreen(
         searchVisible = false
         searchInput = ""
         if (state.searchQuery.isNotEmpty()) onSearch("")
+    }
+    val closeFavoritesSearch: () -> Unit = {
+        favoritesSearchVisible = false
+        favoritesSearchQuery = ""
+    }
+
+    val visibleFavorites = remember(favorites, favoritesSearchQuery) {
+        val query = favoritesSearchQuery.trim()
+        if (query.isEmpty()) {
+            favorites
+        } else {
+            favorites.filter { favorite ->
+                favorite.name.contains(query, ignoreCase = true) ||
+                    favorite.path.contains(query, ignoreCase = true)
+            }
+        }
     }
 
     LaunchedEffect(state.path, state.sessionId, hostPicker) {
@@ -460,6 +478,9 @@ internal fun FilesScreen(
             searchVisible = false
             searchInput = ""
             if (state.searchQuery.isNotEmpty()) onSearch("")
+        } else {
+            favoritesSearchVisible = false
+            favoritesSearchQuery = ""
         }
     }
     LaunchedEffect(hostPicker) {
@@ -471,6 +492,9 @@ internal fun FilesScreen(
     }
     BackHandler(enabled = fabExpanded) {
         fabExpanded = false
+    }
+    BackHandler(enabled = favoritesVisible && favoritesSearchVisible) {
+        closeFavoritesSearch()
     }
     BackHandler(enabled = searchVisible && !hostPicker && !favoritesVisible) {
         closeSearch()
@@ -532,10 +556,23 @@ internal fun FilesScreen(
                                 }
                             }
                         } else if (favoritesVisible) {
-                            IconButton(onClick = { onFavoritesVisibleChange(false) }) {
+                            IconButton(
+                                onClick = {
+                                    if (favoritesSearchVisible) {
+                                        closeFavoritesSearch()
+                                    } else {
+                                        favoritesSearchVisible = true
+                                    }
+                                },
+                            ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = stringResource(R.string.files_favorites_close),
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = stringResource(R.string.files_favorites_search_toggle),
+                                    tint = if (favoritesSearchVisible) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onBackground
+                                    },
                                 )
                             }
                         } else {
@@ -579,9 +616,18 @@ internal fun FilesScreen(
                         .fillMaxSize()
                         .padding(padding),
                 ) {
+                    if (favoritesVisible && favoritesSearchVisible) {
+                        FilesSearchField(
+                            query = favoritesSearchQuery,
+                            placeholder = stringResource(R.string.files_favorites_search_placeholder),
+                            onQueryChange = { favoritesSearchQuery = it },
+                            onClose = closeFavoritesSearch,
+                        )
+                    }
                     if (!hostPicker && !favoritesVisible && searchVisible) {
                         FilesSearchField(
                             query = searchInput,
+                            placeholder = stringResource(R.string.files_search_placeholder),
                             onQueryChange = {
                                 searchInput = it
                                 onSearch(it)
@@ -623,7 +669,8 @@ internal fun FilesScreen(
                         }
                     } else if (favoritesVisible) {
                         FavoritesList(
-                            favorites = favorites,
+                            favorites = visibleFavorites,
+                            isSearchActive = favoritesSearchQuery.isNotBlank(),
                             onOpenFavorite = onOpenFavorite,
                             onRemoveFavorite = onRemoveFavorite,
                         )
@@ -1472,6 +1519,7 @@ private fun TextInputDialog(
 @Composable
 private fun FilesSearchField(
     query: String,
+    placeholder: String,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -1481,7 +1529,7 @@ private fun FilesSearchField(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
-        placeholder = { Text(stringResource(R.string.files_search_placeholder)) },
+        placeholder = { Text(placeholder) },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Rounded.Search,
@@ -1628,6 +1676,7 @@ private fun HostListForFiles(
 @Composable
 private fun FavoritesList(
     favorites: List<Favorite>,
+    isSearchActive: Boolean,
     onOpenFavorite: (Favorite) -> Unit,
     onRemoveFavorite: (String) -> Unit,
 ) {
@@ -1638,28 +1687,37 @@ private fun FavoritesList(
                 .padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Rounded.StarBorder,
-                    contentDescription = null,
-                    modifier = Modifier.size(56.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(16.dp))
+            if (isSearchActive) {
                 Text(
-                    text = stringResource(R.string.files_favorites_empty_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.files_favorites_empty_body),
+                    text = stringResource(R.string.files_favorites_search_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Rounded.StarBorder,
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.files_favorites_empty_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.files_favorites_empty_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
         return

@@ -291,7 +291,9 @@
     <string name="files_remove_favorite">Usuń z ulubionych</string>
     <string name="files_favorites_empty_title">Brak ulubionych</string>
     <string name="files_favorites_empty_body">Dodaj pliki lub foldery do ulubionych, używając menu ⋮.</string>
-    <string name="files_favorites_close">Wróć do plików</string>
+    <string name="files_favorites_search_toggle">Szukaj w ulubionych</string>
+    <string name="files_favorites_search_placeholder">Szukaj w ulubionych</string>
+    <string name="files_favorites_search_empty">Brak pasujących ulubionych</string>
     <string name="files_search">Szukaj</string>
     <string name="files_search_placeholder">Szukaj plików i folderów</string>
     <string name="files_search_searching">Szukanie…</string>
