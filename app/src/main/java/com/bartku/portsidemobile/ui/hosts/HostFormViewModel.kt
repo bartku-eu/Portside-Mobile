@@ -54,7 +54,7 @@ data class HostFormUiState(
     val broadcastAddress: String = HostValidator.DEFAULT_BROADCAST,
     val wolPort: String = "9",
     val relayHostId: Long? = null,
-    val relayCommand: String = "wakeonlan {mac}",
+    val relayCommand: String = HostValidator.DEFAULT_RELAY_COMMAND,
     val powerSleepCommand: String = "sudo systemctl suspend",
     val powerRebootCommand: String = "sudo systemctl reboot",
     val powerPoweroffCommand: String = "sudo poweroff",

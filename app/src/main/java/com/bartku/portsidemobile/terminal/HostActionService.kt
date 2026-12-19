@@ -2,6 +2,7 @@ package com.bartku.portsidemobile.terminal
 
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
+import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.secrets.SecretStore
 import com.bartku.portsidemobile.ssh.RemoteCommandExecutor
@@ -44,7 +45,13 @@ class HostActionService(
         val relay = hostRepository.getHost(relayId)
             ?: return HostActionResult.Failure("Nie znaleziono hosta Relay.")
         val options = relay.toSshOptions() ?: return HostActionResult.Failure("Brak poświadczenia hosta Relay.")
-        val command = host.relayCommand.ifBlank { "wakeonlan {mac}" }.replace("{mac}", mac)
+        val template = host.relayCommand.ifBlank { HostValidator.DEFAULT_RELAY_COMMAND }
+        val command = resolveRelayCommand(
+            template = template,
+            mac = mac,
+            broadcastAddress = host.broadcastAddress,
+            wolPort = host.wolPort,
+        )
         return runCommand(options, command)
     }
 
@@ -87,4 +94,18 @@ class HostActionService(
             hostKeyVerifier = hostKeyVerifier,
         )
     }
+}
+
+internal fun resolveRelayCommand(
+    template: String,
+    mac: String,
+    broadcastAddress: String,
+    wolPort: Int,
+): String {
+    val broadcast = broadcastAddress.trim().ifBlank { HostValidator.DEFAULT_BROADCAST }
+    val port = wolPort.takeIf { it in 1..65535 } ?: HostValidator.DEFAULT_WOL_PORT
+    return template
+        .replace("{mac}", mac)
+        .replace("{broadcast}", broadcast)
+        .replace("{port}", port.toString())
 }

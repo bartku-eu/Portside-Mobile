@@ -10,6 +10,7 @@ object HostValidator {
     const val DEFAULT_BROADCAST = "255.255.255.255"
     const val DEFAULT_WOL_PORT = 9
     const val DEFAULT_PORT = 22
+    const val DEFAULT_RELAY_COMMAND = "wakeonlan -i {broadcast} -p {port} {mac}"
 
     private val hostnameLabel = Regex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
     private val macGroup = Regex("^[0-9A-Fa-f]{2}$")
@@ -134,7 +135,7 @@ object HostValidator {
                 broadcastAddress = broadcast,
                 wolPort = wolPort,
                 relayHostId = relayHostId,
-                relayCommand = relayCommand.ifEmpty { "wakeonlan {mac}" },
+                relayCommand = relayCommand.ifEmpty { DEFAULT_RELAY_COMMAND },
                 powerSleepCommand = sleepCommand,
                 powerRebootCommand = rebootCommand,
                 powerPoweroffCommand = poweroffCommand,

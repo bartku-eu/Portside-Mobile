@@ -131,7 +131,7 @@
     <string name="form_relay_host">WoL Relay host</string>
     <string name="form_relay_none">Off</string>
     <string name="form_relay_command">Relay command</string>
-    <string name="form_relay_command_hint">Use {mac} as the MAC address placeholder, e.g. wakeonlan {mac}.</string>
+    <string name="form_relay_command_hint">{mac}, {broadcast} and {port} are replaced automatically, e.g. wakeonlan -i {broadcast} -p {port} {mac}.</string>
     <string name="form_power_sleep">Sleep command</string>
     <string name="form_power_reboot">Restart command</string>
     <string name="form_power_poweroff">Power off command</string>

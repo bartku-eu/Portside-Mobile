@@ -30,7 +30,7 @@ Zaimplementowany zakres:
 - paleta terminala automatycznie dopasowana do motywu: ciemna (tło `#0F172A`, jasny tekst, cyanowy kursor) i jasna (tło `#F8FAFC`, ciemny tekst `#0F172A`, kursor `#0369A1`), z kolorami ANSI i zaznaczeniem dopasowanymi do kontrastu;
 - Ustawienia z rozwijanymi wierszami wyboru (jedna linia z aktualną wartością, po kliknięciu lista opcji z radio buttonami);
 - usługa pierwszoplanowa z cichym powiadomieniem i akcją „Rozłącz wszystkie”, blokadą uśpienia CPU tylko przy aktywnych sesjach i keep-alive co 20 s;
-- **WoL Relay** przez inny host SSH z konfigurowalnym poleceniem i placeholderem `{mac}`;
+- **WoL Relay** przez inny host SSH z konfigurowalnym poleceniem i automatycznymi placeholderami `{mac}`, `{broadcast}` i `{port}` (domyślnie `wakeonlan -i {broadcast} -p {port} {mac}`);
 - **akcje zasilania** (`Uśpij`, `Restart`, `Wyłącz`) z konfigurowalnymi poleceniami SSH i obowiązkowym potwierdzeniem;
 - **snippety** zapisywane w Room, z możliwością wstawienia do terminala z Enterem lub bez;
 - **skróty aplikacji (długie przytrzymanie ikony)**: stałe `SSH` (nowa sesja SSH) i `SFTP` (nowa sesja SFTP) oraz dynamiczne skróty aktywnych sesji z etykietą `nazwa sesji · host` (`Produkcja · Debian`, `Testy · Homeport`), znikające po zamknięciu sesji; obsługa zimnego startu, `onNewIntent`, blokady biometrycznej i wygasłych skrótów;

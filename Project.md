@@ -148,7 +148,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Purpose:** Wysyłanie pakietu Magic Packet bezpośrednio w sieci LAN lub pośrednio (Relay) przez inny host SSH.
 - **Inputs:** `macAddress`, `broadcastIp`, `wolPort` (domyślnie 9), opcjonalne `relayHostId`.
 - **Outputs:** Wynik wysyłki (sukces/błąd).
-- **Rules and business logic:** Bezpośrednie WoL buduje standardową ramkę UDP (6x `0xFF` + 16x MAC). Jeśli wybrano `relayHostId`, łączy się po SSH z hostem pośredniczącym i wykonuje `wakeonlan <MAC>` (lub komendę zdefiniowaną przez użytkownika).
+- **Rules and business logic:** Bezpośrednie WoL buduje standardową ramkę UDP (6x `0xFF` + 16x MAC). Jeśli wybrano `relayHostId`, łączy się po SSH z hostem pośredniczącym i wykonuje komendę zdefiniowaną przez użytkownika, podstawiając `{mac}`, `{broadcast}` i `{port}` z konfiguracji hosta (domyślnie `wakeonlan -i {broadcast} -p {port} {mac}`).
 - **User interactions:** Kliknięcie przycisku `Obudź (WoL)`.
 - **State changes:** Uruchamia polling statusu hosta co 2 s przez max 60 s.
 - **Persistence requirements:** Ustawienia WoL zapisywane w encji `HostConfig`.
@@ -338,7 +338,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Beta (etapy 3 i 4 są rozwijane jako Beta; zmiana na RC wymaga zgody właściciela po testach)
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261218049` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261219002` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)

@@ -153,7 +153,7 @@ class PortsideBackupManager(
             macAddress = obj.optString("macAddress", ""),
             broadcastAddress = obj.optString("broadcastAddress", HostValidator.DEFAULT_BROADCAST),
             wolPort = obj.optInt("wolPort", HostValidator.DEFAULT_WOL_PORT).toString(),
-            relayCommand = obj.optString("relayCommand", "wakeonlan {mac}"),
+            relayCommand = obj.optString("relayCommand", HostValidator.DEFAULT_RELAY_COMMAND),
             powerSleepCommand = obj.optString("powerSleepCommand", "sudo systemctl suspend"),
             powerRebootCommand = obj.optString("powerRebootCommand", "sudo systemctl reboot"),
             powerPoweroffCommand = obj.optString("powerPoweroffCommand", "sudo poweroff"),

@@ -153,4 +153,26 @@ class HostValidatorTest {
         assertEquals("AA:BB:CC:DD:EE:FF", HostValidator.normalizeMac("aa-bb-cc-dd-ee-ff"))
         assertNull(HostValidator.normalizeMac("AA:BB:CC:DD:EE"))
     }
+
+    @Test
+    fun acceptsUniversalRelayCommandPlaceholdersAndDefaultsToIt() {
+        val withPlaceholders = HostValidator.validate(
+            validInput().copy(
+                relayHostId = 2L,
+                relayCommand = "wakeonlan -i {broadcast} -p {port} {mac}",
+            ),
+        )
+        assertTrue(withPlaceholders.isValid)
+        assertEquals(
+            "wakeonlan -i {broadcast} -p {port} {mac}",
+            withPlaceholders.host?.relayCommand,
+        )
+
+        val withoutRelay = HostValidator.validate(validInput().copy(relayCommand = ""))
+        assertEquals(HostValidator.DEFAULT_RELAY_COMMAND, withoutRelay.host?.relayCommand)
+        assertEquals(
+            "wakeonlan -i {broadcast} -p {port} {mac}",
+            HostValidator.DEFAULT_RELAY_COMMAND,
+        )
+    }
 }
