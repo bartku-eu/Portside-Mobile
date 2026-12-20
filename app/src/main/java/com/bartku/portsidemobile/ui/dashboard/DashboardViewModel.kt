@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.settings.SettingsRepository
+import com.bartku.portsidemobile.ssh.HostRoute
 import com.bartku.portsidemobile.ssh.NetworkProbe
 import com.bartku.portsidemobile.ssh.ProbeResult
 import com.bartku.portsidemobile.ssh.ProbeTarget
@@ -49,6 +50,7 @@ enum class DashboardFilter {
 data class HostStatus(
     val state: HostState,
     val latencyMs: Long? = null,
+    val route: HostRoute? = null,
 )
 
 data class HostCardUi(
@@ -249,6 +251,7 @@ class DashboardViewModel(
                         this[hostId] = HostStatus(
                             state = if (result.online) HostState.ONLINE else HostState.OFFLINE,
                             latencyMs = result.latencyMs,
+                            route = result.resolvedRoute,
                         )
                     }
                 }
@@ -299,7 +302,7 @@ class DashboardViewModel(
                     waitedMs += wakePollIntervalMs
                     val result = probe(host, timeoutMs)
                     if (result.online) {
-                        setStatus(host.id, HostStatus(HostState.ONLINE, result.latencyMs))
+                        setStatus(host.id, HostStatus(HostState.ONLINE, result.latencyMs, result.resolvedRoute))
                         _events.emit(DashboardEvent.WakeOnline(host.name))
                         return@launch
                     }
@@ -353,7 +356,12 @@ class DashboardViewModel(
 
     private suspend fun probe(host: Host, timeoutMs: Int): ProbeResult =
         networkProbe.probe(
-            target = ProbeTarget(host.address, host.fallbackAddress, host.port),
+            target = ProbeTarget(
+                address = host.address,
+                fallbackAddress = host.fallbackAddress,
+                port = host.port,
+                fallbackPort = host.fallbackPort,
+            ),
             timeoutMs = timeoutMs,
         )
 

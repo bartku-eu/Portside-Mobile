@@ -106,6 +106,7 @@ import com.bartku.portsidemobile.ui.components.EmptyStateLogo
 import com.bartku.portsidemobile.ui.components.HostGroupHeader
 import com.bartku.portsidemobile.ui.components.rememberCollapsedGroups
 import com.bartku.portsidemobile.ui.files.FilesSessionSummary
+import com.bartku.portsidemobile.ssh.HostRoute
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.PowerAction
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
@@ -743,13 +744,21 @@ private fun HostCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (status.state == HostState.ONLINE && status.latencyMs != null) {
+                    if (status.state == HostState.ONLINE && (status.latencyMs != null || status.route != null)) {
                         Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(R.string.dashboard_latency, status.latencyMs),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (status.latencyMs != null) {
+                                Text(
+                                    text = stringResource(R.string.dashboard_latency, status.latencyMs),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            status.route?.let { route ->
+                                if (status.latencyMs != null) Spacer(Modifier.width(8.dp))
+                                RouteBadge(route = route)
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.width(8.dp))
@@ -779,6 +788,31 @@ private fun HostCard(
                 onPowerRequest = onPowerRequest,
             )
         }
+    }
+}
+
+@Composable
+private fun RouteBadge(route: HostRoute) {
+    val label = when (route) {
+        HostRoute.PRIMARY -> stringResource(R.string.route_lan)
+        HostRoute.FALLBACK -> stringResource(R.string.route_tailscale)
+    }
+    val description = when (route) {
+        HostRoute.PRIMARY -> stringResource(R.string.route_lan_description)
+        HostRoute.FALLBACK -> stringResource(R.string.route_tailscale_description)
+    }
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.semantics { contentDescription = description },
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            maxLines = 1,
+        )
     }
 }
 

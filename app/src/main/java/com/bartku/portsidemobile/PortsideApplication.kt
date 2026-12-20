@@ -17,6 +17,7 @@ import com.bartku.portsidemobile.data.settings.DataStoreSettingsRepository
 import com.bartku.portsidemobile.data.settings.SettingsRepository
 import com.bartku.portsidemobile.security.HostKeyPromptCoordinator
 import com.bartku.portsidemobile.security.RoomKnownHostsStore
+import com.bartku.portsidemobile.ssh.HostRouteResolver
 import com.bartku.portsidemobile.ssh.KnownHostsVerifier
 import com.bartku.portsidemobile.ssh.NetworkProbe
 import com.bartku.portsidemobile.ssh.RemoteCommandExecutor
@@ -54,6 +55,7 @@ class AppContainer(context: Context) {
     val hostKeyPromptCoordinator: HostKeyPromptCoordinator = HostKeyPromptCoordinator()
     val hostKeyVerifier: SshHostKeyVerifier = KnownHostsVerifier(knownHostsStore, hostKeyPromptCoordinator)
     val networkProbe: NetworkProbe = TcpHostProbe()
+    val hostRouteResolver: HostRouteResolver = HostRouteResolver()
     val wakeOnLanGateway: WakeOnLanGateway = WakeOnLanSender()
     private val remoteCommandExecutor: RemoteCommandExecutor = SshRemoteCommandExecutor()
     val hostActionService: HostActionService = HostActionService(
@@ -62,12 +64,14 @@ class AppContainer(context: Context) {
         directWakeOnLan = wakeOnLanGateway,
         commandExecutor = remoteCommandExecutor,
         hostKeyVerifier = hostKeyVerifier,
+        routeResolver = hostRouteResolver,
     )
     val terminalSessionManager: TerminalSessionManager = TerminalSessionManager(
         context = context,
         hostRepository = hostRepository,
         secretStore = secretStore,
         hostKeyVerifier = hostKeyVerifier,
+        routeResolver = hostRouteResolver,
     )
     val filesSessionManager: FilesSessionManager = FilesSessionManager(
         context = context,
@@ -75,6 +79,7 @@ class AppContainer(context: Context) {
         secretStore = secretStore,
         hostKeyVerifier = hostKeyVerifier,
         favoriteRepository = favoriteRepository,
+        routeResolver = hostRouteResolver,
     )
     val appShortcutsManager: AppShortcutsManager = AppShortcutsManager(
         context = context,

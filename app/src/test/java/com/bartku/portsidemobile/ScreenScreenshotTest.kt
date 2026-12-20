@@ -19,6 +19,7 @@ import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.Favorite
 import com.bartku.portsidemobile.data.settings.AppSettings
+import com.bartku.portsidemobile.ssh.HostRoute
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -83,7 +84,7 @@ class ScreenScreenshotTest {
         hosts = listOf(
             HostCardUi(
                 host = host(1, "Debian Mini PC", "HOMELAB & LAN", "192.168.1.20"),
-                status = HostStatus(HostState.ONLINE, 12),
+                status = HostStatus(HostState.ONLINE, 12, HostRoute.PRIMARY),
             ),
             HostCardUi(
                 host = host(2, "Homeport RPi 4", "HOMELAB & LAN", "192.168.1.40", wolEnabled = true, mac = "AA:BB:CC:DD:EE:FF"),
@@ -122,6 +123,29 @@ class ScreenScreenshotTest {
     @Test
     fun dashboardDark() {
         capture("dashboard_dark") { DashboardScreen(uiState = populatedState()) }
+    }
+
+    @Test
+    fun dashboardRoutesDark() {
+        capture("dashboard_routes_dark") {
+            DashboardScreen(
+                uiState = DashboardUiState(
+                    isLoading = false,
+                    totalHostCount = 2,
+                    onlineCount = 2,
+                    hosts = listOf(
+                        HostCardUi(
+                            host = host(1, "Debian Mini PC", "HOMELAB & LAN", "192.168.1.250"),
+                            status = HostStatus(HostState.ONLINE, 12, HostRoute.PRIMARY),
+                        ),
+                        HostCardUi(
+                            host = host(2, "Homeport RPi 4", "HOMELAB & LAN", "192.168.1.40"),
+                            status = HostStatus(HostState.ONLINE, 28, HostRoute.FALLBACK),
+                        ),
+                    ),
+                ),
+            )
+        }
     }
 
     @Test
@@ -335,6 +359,7 @@ class ScreenScreenshotTest {
                     groupName = "HOMELAB & LAN",
                     address = "192.168.1.20",
                     fallbackAddress = "100.64.0.20",
+                    fallbackPort = "2222",
                     port = "22",
                     username = "bartku",
                     existingSecretId = "secret-1",

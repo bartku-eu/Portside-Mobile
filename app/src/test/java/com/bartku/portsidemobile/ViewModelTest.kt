@@ -10,6 +10,7 @@ import com.bartku.portsidemobile.data.settings.AppLanguage
 import com.bartku.portsidemobile.data.settings.AppSettings
 import com.bartku.portsidemobile.data.settings.SettingsRepository
 import com.bartku.portsidemobile.data.settings.ThemeMode
+import com.bartku.portsidemobile.ssh.HostRoute
 import com.bartku.portsidemobile.ssh.NetworkProbe
 import com.bartku.portsidemobile.ssh.ProbeResult
 import com.bartku.portsidemobile.ssh.ProbeTarget
@@ -91,6 +92,26 @@ class DashboardViewModelTest {
         assertEquals(HostState.ONLINE, state.hosts.first { it.host.id == 1L }.status.state)
         assertEquals(12L, state.hosts.first { it.host.id == 1L }.status.latencyMs)
         assertEquals(HostState.OFFLINE, state.hosts.first { it.host.id == 2L }.status.state)
+    }
+
+    @Test
+    fun probeStoresResolvedRouteOnHostStatus() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = FakeHostRepository()
+        repository.setHosts(listOf(host(1)))
+        val viewModel = DashboardViewModel(
+            hostRepository = repository,
+            settingsRepository = settings,
+            networkProbe = FakeNetworkProbe {
+                ProbeResult(true, 9, "100.64.0.10", HostRoute.FALLBACK)
+            },
+            wakeOnLanGateway = FakeWakeOnLanGateway(),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        val status = viewModel.uiState.value.hosts.single().status
+        assertEquals(HostState.ONLINE, status.state)
+        assertEquals(HostRoute.FALLBACK, status.route)
     }
 
     @Test

@@ -55,6 +55,7 @@ class RoomHostRepositoryTest {
         val hosts = repository.observeHosts().first()
         assertEquals(1, hosts.size)
         assertEquals("Debian Mini PC", hosts.single().name)
+        assertEquals(2222, hosts.single().fallbackPort)
     }
 
     @Test
@@ -112,6 +113,7 @@ class RoomHostRepositoryTest {
         groupName = "HOMELAB & LAN",
         address = "192.168.1.20",
         fallbackAddress = "100.64.0.20",
+        fallbackPort = "2222",
         port = "22",
         username = "bartku",
         authType = AuthType.PASSWORD,

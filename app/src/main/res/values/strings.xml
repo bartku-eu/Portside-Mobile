@@ -47,6 +47,10 @@
     <string name="dashboard_status_checking_description">Checking host status</string>
     <string name="dashboard_status_waking_description">Host is waking up</string>
     <string name="dashboard_latency">%1$d ms</string>
+    <string name="route_lan">LAN</string>
+    <string name="route_tailscale">Tailscale</string>
+    <string name="route_lan_description">Connected via LAN</string>
+    <string name="route_tailscale_description">Connected via Tailscale</string>
     <string name="dashboard_wake">Wake (WoL)</string>
     <string name="dashboard_waking">Waking…</string>
     <string name="dashboard_terminal">Terminal</string>
@@ -106,6 +110,8 @@
     <string name="form_address_placeholder">e.g. 192.168.1.20 or server.tailnet.ts.net</string>
     <string name="form_fallback">Fallback address (optional)</string>
     <string name="form_fallback_placeholder">e.g. 100.64.0.20</string>
+    <string name="form_fallback_port">Fallback port (optional)</string>
+    <string name="form_fallback_port_placeholder">e.g. 22</string>
     <string name="form_port">SSH port</string>
     <string name="form_username">Username</string>
     <string name="form_username_placeholder">e.g. bartku</string>

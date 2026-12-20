@@ -83,18 +83,15 @@ class SftpSession private constructor(
             check(SshCrypto.isReady()) {
                 "SSH cryptography provider unavailable: ${SshCrypto.lastError ?: "unknown error"}"
             }
-            val candidates = listOfNotNull(options.address, options.fallbackAddress?.takeIf { it.isNotBlank() })
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .distinct()
+            val candidates = options.endpoints()
             require(candidates.isNotEmpty()) { "No SSH address configured" }
             var lastError: Exception? = null
-            for (address in candidates) {
+            for (endpoint in candidates) {
                 val client = SSHClient()
                 client.connectTimeout = 10_000
                 client.installHostKeyVerifier(options.hostKeyVerifier)
                 try {
-                    client.connect(address, options.port)
+                    client.connect(endpoint.address, endpoint.port)
                     when (val auth = options.auth) {
                         is SshAuth.Password -> client.authPassword(options.username, auth.password)
                         is SshAuth.PrivateKey -> {

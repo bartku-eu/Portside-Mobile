@@ -7,6 +7,9 @@ import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.repository.HostSaveResult
 import com.bartku.portsidemobile.data.secrets.SecretStore
+import com.bartku.portsidemobile.ssh.HostRoute
+import com.bartku.portsidemobile.ssh.HostRouteProbe
+import com.bartku.portsidemobile.ssh.HostRouteResolver
 import com.bartku.portsidemobile.ssh.RemoteCommandExecutor
 import com.bartku.portsidemobile.ssh.SshCommandResult
 import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
@@ -14,6 +17,7 @@ import com.bartku.portsidemobile.ssh.SshSessionOptions
 import com.bartku.portsidemobile.ssh.WakeOnLanGateway
 import com.bartku.portsidemobile.terminal.HostActionService
 import com.bartku.portsidemobile.terminal.HostActionResult
+import com.bartku.portsidemobile.terminal.PowerAction
 import com.bartku.portsidemobile.terminal.resolveRelayCommand
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -54,12 +58,21 @@ class HostActionServiceTest {
         hosts: List<Host>,
         executor: RecordingCommandExecutor = RecordingCommandExecutor(),
         gateway: RecordingWakeOnLanGateway = RecordingWakeOnLanGateway(),
+        routeResolver: HostRouteResolver = HostRouteResolver(
+            probe = HostRouteProbe { _, _, _ -> true },
+        ),
     ) = HostActionService(
         hostRepository = RelayTestHostRepository(hosts),
-        secretStore = RelayTestSecretStore(mapOf("secret-relay" to "relay-password")),
+        secretStore = RelayTestSecretStore(
+            mapOf(
+                "secret-relay" to "relay-password",
+                "secret-debian" to "debian-password",
+            ),
+        ),
         directWakeOnLan = gateway,
         commandExecutor = executor,
         hostKeyVerifier = SshHostKeyVerifier { _, _, _ -> true },
+        routeResolver = routeResolver,
     )
 
     @Test
@@ -152,6 +165,29 @@ class HostActionServiceTest {
             result,
         )
     }
+
+    @Test
+    fun powerActionUsesResolvedFallbackRouteAndFallbackPort() = runTest {
+        val executor = RecordingCommandExecutor()
+        val routedHost = debian.copy(
+            fallbackAddress = "100.64.0.10",
+            fallbackPort = 2222,
+        )
+        val resolver = HostRouteResolver(
+            probe = HostRouteProbe { address, port, _ ->
+                address == "100.64.0.10" && port == 2222
+            },
+        )
+        val result = service(
+            hosts = listOf(routedHost, relayHost),
+            executor = executor,
+            routeResolver = resolver,
+        ).power(routedHost, PowerAction.POWEROFF)
+
+        assertEquals(HostActionResult.Success, result)
+        assertEquals(HostRoute.FALLBACK, executor.lastOptions?.preferredRoute)
+        assertEquals(2222, executor.lastOptions?.fallbackPort)
+    }
 }
 
 private class RelayTestHostRepository(private val hosts: List<Host>) : HostRepository {
@@ -178,6 +214,8 @@ private class RecordingCommandExecutor(
 ) : RemoteCommandExecutor {
     var lastCommand: String? = null
         private set
+    var lastOptions: SshSessionOptions? = null
+        private set
 
     override suspend fun execute(
         options: SshSessionOptions,
@@ -185,6 +223,7 @@ private class RecordingCommandExecutor(
         timeoutSeconds: Long,
     ): SshCommandResult {
         lastCommand = command
+        lastOptions = options
         return result
     }
 }

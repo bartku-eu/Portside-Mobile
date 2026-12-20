@@ -39,6 +39,7 @@ class SshTerminalSession(
     client: TerminalSessionClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val keepAliveSeconds: Int = 20,
+    private val routeResolver: HostRouteResolver = HostRouteResolver(),
 ) : TerminalSession(client) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val sessionScope = CoroutineScope(SupervisorJob() + ioDispatcher)
@@ -103,9 +104,16 @@ class SshTerminalSession(
 
         connectJob = sessionScope.launch {
             try {
+                val preferredRoute = routeResolver.select(
+                    primaryAddress = options.address,
+                    primaryPort = options.port,
+                    fallbackAddress = options.fallbackAddress,
+                    fallbackPort = options.fallbackPort,
+                )
+                val resolvedOptions = options.copy(preferredRoute = preferredRoute)
                 val connected = withContext(ioDispatcher) {
                     SshConnector.connect(
-                        options = options,
+                        options = resolvedOptions,
                         columns = columns,
                         rows = rows,
                         keepAliveSeconds = keepAliveSeconds,

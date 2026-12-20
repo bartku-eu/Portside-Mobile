@@ -252,7 +252,12 @@ fun rememberHostPickerStatuses(
                     hosts.map { host ->
                         async {
                             host.id to networkProbe.probe(
-                                target = ProbeTarget(host.address, host.fallbackAddress, host.port),
+                                target = ProbeTarget(
+                                    address = host.address,
+                                    fallbackAddress = host.fallbackAddress,
+                                    port = host.port,
+                                    fallbackPort = host.fallbackPort,
+                                ),
                                 timeoutMs = settings.probeTimeoutMs,
                             )
                         }

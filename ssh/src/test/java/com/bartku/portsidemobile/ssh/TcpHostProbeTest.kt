@@ -22,7 +22,8 @@ class TcpHostProbeTest {
 
             assertTrue(result.online)
             assertEquals("127.0.0.1", result.resolvedAddress)
-            assertTrue(result.latencyMs != null && result.latencyMs!! >= 0)
+            assertEquals(HostRoute.PRIMARY, result.resolvedRoute)
+            assertTrue(result.latencyMs != null && result.latencyMs >= 0)
         } finally {
             server.close()
         }
@@ -39,6 +40,30 @@ class TcpHostProbeTest {
 
             assertTrue(result.online)
             assertEquals("127.0.0.1", result.resolvedAddress)
+            assertEquals(HostRoute.FALLBACK, result.resolvedRoute)
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
+    fun usesFallbackPortForFallbackAddress() = runBlocking {
+        val server = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
+        val closedPort = unusedPort()
+        try {
+            val result = probe.probe(
+                ProbeTarget(
+                    address = "127.0.0.1",
+                    fallbackAddress = "127.0.0.1",
+                    port = closedPort,
+                    fallbackPort = server.localPort,
+                ),
+                timeoutMs = 1_500,
+            )
+
+            assertTrue(result.online)
+            assertEquals(HostRoute.FALLBACK, result.resolvedRoute)
+            assertEquals(server.localPort, result.resolvedPort)
         } finally {
             server.close()
         }

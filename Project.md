@@ -134,7 +134,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Purpose:** Zarządzanie listą hostów, grupowanie oraz cykliczne sprawdzanie ich dostępności.
 - **Inputs:** Konfiguracja hosta (`HostConfig`), żądanie ręcznego odświeżenia (pull-to-refresh).
 - **Outputs:** Lista hostów ze statusem `ONLINE` / `OFFLINE` / `CHECKING` / `WAKING`, zmierzony czas odpowiedzi TCP (ms).
-- **Rules and business logic:** Status sprawdzany jest przez otwarcie gniazda TCP na `port` (domyślnie 22) z timeoutem `1500 ms`. Jeśli zdefiniowano `fallbackAddress`, aplikacja sprawdza najpierw główny adres, a w razie niepowodzenia fallback.
+- **Rules and business logic:** Status sprawdzany jest przez otwarcie gniazda TCP na `port` (domyślnie 22; dla adresu zapasowego opcjonalny `fallbackPort`) z timeoutem z Ustawień (domyślnie `1500 ms`). Oba adresy są testowane równolegle z preferencją adresu głównego (LAN), a gdy jest niedostępny — adresu zapasowego (Tailscale). Wspólny selektor trasy zapamiętuje ostatnią działającą trasę na krótki czas i jest używany przez terminal, SFTP, akcje zasilania i relay; na karcie hosta ONLINE pokazywana jest pasywna plakietka `LAN` / `Tailscale`.
 - **User interactions:** Wyszukiwanie, filtrowanie, dodawanie/edycja/usuwanie hosta, swipe-to-refresh.
 - **State changes:** `OFFLINE` -> `WAKING` (po WoL) -> `ONLINE` (po udanym TCP probe).
 - **Persistence requirements:** Tabela `hosts` w lokalnej bazie Room.
@@ -174,7 +174,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 ### Module / feature: `SftpFileManager`
 
 - **Purpose:** Przeglądanie i modyfikacja plików na zdalnym hoście przez SFTP.
-- **Inputs:** `HostConfig`, ścieżka katalogu, wybrane akcje na pliku.
+- **Inputs:** `HostConfig` (z opcjonalnym adresem zapasowym i portem zapasowym), ścieżka katalogu, wybrane akcje na pliku.
 - **Outputs:** Lista plików i folderów (nazwa, typ, rozmiar, data modyfikacji, uprawnienia).
 - **Rules and business logic:** Sortowanie katalogów na górze. Domyślnie ukryte pliki zaczynające się od kropki (`.env`, `.config`); MiniFAB `Ukryte pliki` w FAB-ie przełącza widoczność (stan w DataStore), a filtr obejmuje też wyszukiwanie rekurencyjne. Uprawnienia plików (`rw-r--r--` itp.) są wyświetlane w wierszu. Edycja plików tekstowych do limitu rozmiaru (np. 1 MB).
 - **User interactions:** Nawigacja kliknięciem w foldery lub segmenty breadcrumbu (kliknięcie segmentu otwiera tę ścieżkę w aktywnej sesji SFTP), menu kontekstowe (`⋮`) dla pliku (`Pobierz`, `Edytuj`, `Zmień nazwę`, `Usuń`, `Kopiuj ścieżkę`), rozwijany FAB (`Wyślij plik`, `Nowy folder`, `Nowy plik`, `Szukaj`, `Ulubione`, `Ukryte pliki`); wyszukiwanie rekurencyjne w bieżącym folderze i podfolderach z limitem głębokości i liczby wyników; ulubione pliki i foldery w Room z widokiem `Ulubione` (lupa w nagłówku rozwija wyszukiwanie po nazwie i ścieżce; systemowy Wstecz zamyka wyszukiwanie, a następnie widok ulubionych).
@@ -224,7 +224,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Purpose:** Przegląd statusu wszystkich komputerów i szybkie akcje.
 - **How the user opens it:** Ekran startowy lub pozycja `Dashboard` w szufladzie nawigacyjnej.
 - **Layout and regions:** Top bar z hamburgerem, nazwą oraz ikonami filtra i wyszukiwania; przewijalna lista kart pogrupowanych wg sieci (`HOMELAB & LAN`, `TAILSCALE`); odświeżanie gestem pull-to-refresh; FAB `+` (Dodaj host) w prawym dolnym rogu z uwzględnieniem systemowego paska nawigacji.
-- **Visible controls:** Na karcie: kropka statusu, nazwa, IP + tag sieci, opóźnienie TCP (ping), przyciski `Terminal`, `Pliki (SFTP)`, menu zasilania (`⏻ ▾`) lub żółty przycisk `Obudź (WoL)` dla maszyn Offline.
+- **Visible controls:** Na karcie: kropka statusu, nazwa, IP + tag sieci, opóźnienie TCP (ping), plakietka trasy `LAN` / `Tailscale` dla statusu ONLINE, przyciski `Terminal`, `Pliki (SFTP)`, menu zasilania (`⏻ ▾`) lub żółty przycisk `Obudź (WoL)` dla maszyn Offline.
 - **Control behaviour:** Kliknięcie `Obudź (WoL)` wysyła Magic Packet; `Terminal` otwiera nową sesję; `⏻` otwiera menu (`Uśpij`, `Restart`, `Wyłącz`).
 - **Loading state:** Szara kropka statusu i tekst „Sprawdzanie…” przy pierwszym ładowaniu.
 - **Empty state:** Komunikat „Brak dodanych serwerów” i przycisk `Dodaj pierwszy serwer`.
@@ -338,7 +338,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Beta (etapy 3 i 4 są rozwijane jako Beta; zmiana na RC wymaga zgody właściciela po testach)
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261220004` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261220007` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)

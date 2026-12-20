@@ -47,6 +47,10 @@
     <string name="dashboard_status_checking_description">Sprawdzanie statusu hosta</string>
     <string name="dashboard_status_waking_description">Trwa budzenie hosta</string>
     <string name="dashboard_latency">%1$d ms</string>
+    <string name="route_lan">LAN</string>
+    <string name="route_tailscale">Tailscale</string>
+    <string name="route_lan_description">Połączenie przez LAN</string>
+    <string name="route_tailscale_description">Połączenie przez Tailscale</string>
     <string name="dashboard_wake">Obudź (WoL)</string>
     <string name="dashboard_waking">Budzenie…</string>
     <string name="dashboard_terminal">Terminal</string>
@@ -106,6 +110,8 @@
     <string name="form_address_placeholder">np. 192.168.1.20 lub serwer.tailnet.ts.net</string>
     <string name="form_fallback">Adres zapasowy (opcjonalnie)</string>
     <string name="form_fallback_placeholder">np. 100.64.0.20</string>
+    <string name="form_fallback_port">Port zapasowy (opcjonalnie)</string>
+    <string name="form_fallback_port_placeholder">np. 22</string>
     <string name="form_port">Port SSH</string>
     <string name="form_username">Użytkownik</string>
     <string name="form_username_placeholder">np. bartku</string>

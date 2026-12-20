@@ -77,6 +77,8 @@ class BackupTest {
         val target = hostRepository.saveHost(
             hostInput("Debian Mini PC", "192.168.1.20", "target-secret").copy(
                 relayHostId = relay.id,
+                fallbackAddress = "100.64.0.20",
+                fallbackPort = "2222",
             ),
         ) as HostSaveResult.Saved
         snippetRepository.addSnippet("List files", "ls -la", true)
@@ -102,6 +104,8 @@ class BackupTest {
         val restoredRelay = restoredHosts.first { it.name == "Relay Pi" }
         val restoredTarget = restoredHosts.first { it.name == "Debian Mini PC" }
         assertEquals(restoredRelay.id, restoredTarget.relayHostId)
+        assertEquals("100.64.0.20", restoredTarget.fallbackAddress)
+        assertEquals(2222, restoredTarget.fallbackPort)
         assertEquals("target-secret", secrets.get(restoredTarget.secretId!!))
         assertEquals("relay-secret", secrets.get(restoredRelay.secretId!!))
         assertEquals(2, snippetRepository.observeSnippets().first().size)

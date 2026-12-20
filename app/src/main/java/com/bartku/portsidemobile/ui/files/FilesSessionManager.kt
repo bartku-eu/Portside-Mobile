@@ -10,6 +10,8 @@ import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.secrets.SecretStore
 import com.bartku.portsidemobile.ssh.RemoteFileEntry
 import com.bartku.portsidemobile.ssh.SftpSession
+import com.bartku.portsidemobile.ssh.HostRoute
+import com.bartku.portsidemobile.ssh.HostRouteResolver
 import com.bartku.portsidemobile.ssh.SshAuth
 import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
 import com.bartku.portsidemobile.ssh.SshSessionOptions
@@ -91,6 +93,7 @@ class FilesSessionManager(
         SftpOperationsAdapter(SftpSession.connect(it))
     },
     private val searchDebounceMs: Long = SEARCH_DEBOUNCE_MS,
+    private val routeResolver: HostRouteResolver = HostRouteResolver(),
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -356,7 +359,13 @@ class FilesSessionManager(
     private fun startConnection(holder: SessionHolder, host: Host) {
         holder.scope.launch {
             try {
-                val options = host.toOptions() ?: error("Brak zapisanego poświadczenia hosta.")
+                val preferredRoute = routeResolver.select(
+                    primaryAddress = host.address,
+                    primaryPort = host.port,
+                    fallbackAddress = host.fallbackAddress,
+                    fallbackPort = host.fallbackPort,
+                )
+                val options = host.toOptions(preferredRoute) ?: error("Brak zapisanego poświadczenia hosta.")
                 val operations = withContext(Dispatchers.IO) { sessionFactory(options) }
                 if (holder.closed) {
                     withContext(Dispatchers.IO) { runCatching { operations.close() } }
@@ -582,7 +591,13 @@ class FilesSessionManager(
         if (old != null) {
             withContext(Dispatchers.IO) { runCatching { old.close() } }
         }
-        val options = holder.host.toOptions() ?: return null
+        val preferredRoute = routeResolver.select(
+            primaryAddress = holder.host.address,
+            primaryPort = holder.host.port,
+            fallbackAddress = holder.host.fallbackAddress,
+            fallbackPort = holder.host.fallbackPort,
+        )
+        val options = holder.host.toOptions(preferredRoute) ?: return null
         val fresh = try {
             withContext(Dispatchers.IO) { sessionFactory(options) }
         } catch (_: Exception) {
@@ -855,11 +870,13 @@ class FilesSessionManager(
         }
     }
 
-    private fun Host.toOptions(): SshSessionOptions? {
+    private fun Host.toOptions(preferredRoute: HostRoute): SshSessionOptions? {
         val secret = secretId?.let { secretStore.get(it) } ?: return null
         return SshSessionOptions(
             address = address,
             fallbackAddress = fallbackAddress,
+            fallbackPort = fallbackPort,
+            preferredRoute = preferredRoute,
             port = port,
             username = username,
             auth = when (authType) {

@@ -17,6 +17,7 @@ import com.bartku.portsidemobile.ui.dashboard.DashboardUiState
 import com.bartku.portsidemobile.ui.dashboard.HostCardUi
 import com.bartku.portsidemobile.ui.dashboard.HostState
 import com.bartku.portsidemobile.ui.dashboard.HostStatus
+import com.bartku.portsidemobile.ssh.HostRoute
 import com.bartku.portsidemobile.ssh.TerminalConnectionState
 import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.ui.files.FilesSessionSummary
@@ -280,6 +281,40 @@ class DashboardScreenTest {
         val searchBounds = composeRule.onNodeWithContentDescription("Szukaj hostów")
             .fetchSemanticsNode().boundsInRoot
         assertTrue(filterBounds.left < searchBounds.left)
+    }
+
+    @Test
+    fun onlineHostCardShowsResolvedRouteBadge() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                DashboardScreen(
+                    uiState = DashboardUiState(
+                        isLoading = false,
+                        totalHostCount = 1,
+                        onlineCount = 1,
+                        hosts = listOf(
+                            HostCardUi(
+                                host = Host(
+                                    id = 1L,
+                                    name = "Debian Mini PC",
+                                    groupName = "HOMELAB & LAN",
+                                    address = "192.168.1.250",
+                                    fallbackAddress = "100.64.0.10",
+                                    port = 22,
+                                    username = "bartku",
+                                    authType = AuthType.PASSWORD,
+                                ),
+                                status = HostStatus(HostState.ONLINE, 12, HostRoute.FALLBACK),
+                            ),
+                        ),
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Połączenie przez Tailscale").assertExists()
+        composeRule.onNodeWithText("Tailscale").assertExists()
     }
 
     @Test

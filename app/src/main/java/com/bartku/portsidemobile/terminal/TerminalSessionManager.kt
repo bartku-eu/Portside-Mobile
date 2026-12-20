@@ -9,6 +9,7 @@ import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.secrets.SecretStore
+import com.bartku.portsidemobile.ssh.HostRouteResolver
 import com.bartku.portsidemobile.ssh.SshAuth
 import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
 import com.bartku.portsidemobile.ssh.SshSessionOptions
@@ -67,6 +68,7 @@ class TerminalSessionManager(
     private val hostRepository: HostRepository,
     private val secretStore: SecretStore,
     private val hostKeyVerifier: SshHostKeyVerifier,
+    private val routeResolver: HostRouteResolver = HostRouteResolver(),
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -117,6 +119,7 @@ class TerminalSessionManager(
             options = SshSessionOptions(
                 address = host.address,
                 fallbackAddress = host.fallbackAddress,
+                fallbackPort = host.fallbackPort,
                 port = host.port,
                 username = host.username,
                 auth = when (host.authType) {
@@ -126,6 +129,7 @@ class TerminalSessionManager(
                 hostKeyVerifier = hostKeyVerifier,
             ),
             client = client,
+            routeResolver = routeResolver,
         )
         val holder = SessionHolder(
             id = sessionId,

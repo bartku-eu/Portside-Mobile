@@ -5,6 +5,7 @@ import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.model.HostValidator
 import com.bartku.portsidemobile.data.repository.HostRepository
 import com.bartku.portsidemobile.data.secrets.SecretStore
+import com.bartku.portsidemobile.ssh.HostRouteResolver
 import com.bartku.portsidemobile.ssh.RemoteCommandExecutor
 import com.bartku.portsidemobile.ssh.SshAuth
 import com.bartku.portsidemobile.ssh.SshHostKeyVerifier
@@ -28,6 +29,7 @@ class HostActionService(
     private val directWakeOnLan: WakeOnLanGateway,
     private val commandExecutor: RemoteCommandExecutor,
     private val hostKeyVerifier: SshHostKeyVerifier,
+    private val routeResolver: HostRouteResolver = HostRouteResolver(),
 ) {
     suspend fun wake(host: Host): HostActionResult {
         if (!host.wolEnabled) return HostActionResult.Failure("Wake-on-LAN jest wyłączone dla tego hosta.")
@@ -80,11 +82,19 @@ class HostActionService(
             HostActionResult.Failure(error.message ?: "Błąd połączenia SSH.")
         }
 
-    private fun Host.toSshOptions(): SshSessionOptions? {
+    private suspend fun Host.toSshOptions(): SshSessionOptions? {
         val secret = secretId?.let { secretStore.get(it) } ?: return null
+        val preferredRoute = routeResolver.select(
+            primaryAddress = address,
+            primaryPort = port,
+            fallbackAddress = fallbackAddress,
+            fallbackPort = fallbackPort,
+        )
         return SshSessionOptions(
             address = address,
             fallbackAddress = fallbackAddress,
+            fallbackPort = fallbackPort,
+            preferredRoute = preferredRoute,
             port = port,
             username = username,
             auth = when (authType) {

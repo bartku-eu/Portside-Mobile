@@ -73,6 +73,7 @@ data class HostFormActions(
     val onGroupChange: (String) -> Unit = {},
     val onAddressChange: (String) -> Unit = {},
     val onFallbackChange: (String) -> Unit = {},
+    val onFallbackPortChange: (String) -> Unit = {},
     val onPortChange: (String) -> Unit = {},
     val onUsernameChange: (String) -> Unit = {},
     val onAuthTypeChange: (AuthType) -> Unit = {},
@@ -119,6 +120,7 @@ fun HostFormRoute(
             onGroupChange = viewModel::onGroupChange,
             onAddressChange = viewModel::onAddressChange,
             onFallbackChange = viewModel::onFallbackChange,
+            onFallbackPortChange = viewModel::onFallbackPortChange,
             onPortChange = viewModel::onPortChange,
             onUsernameChange = viewModel::onUsernameChange,
             onAuthTypeChange = viewModel::onAuthTypeChange,
@@ -327,6 +329,18 @@ fun HostFormScreen(
                                 keyboardType = KeyboardType.Uri,
                                 enabled = !state.isSaving,
                             )
+                            if (state.fallbackAddress.isNotBlank()) {
+                                Spacer(Modifier.height(12.dp))
+                                HostTextField(
+                                    value = state.fallbackPort,
+                                    onValueChange = actions.onFallbackPortChange,
+                                    label = stringResource(R.string.form_fallback_port),
+                                    placeholder = stringResource(R.string.form_fallback_port_placeholder),
+                                    error = fieldError(state, HostField.FALLBACK_PORT),
+                                    keyboardType = KeyboardType.Number,
+                                    enabled = !state.isSaving,
+                                )
+                            }
                             Spacer(Modifier.height(12.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 HostTextField(
@@ -667,6 +681,7 @@ private fun fieldError(state: HostFormUiState, field: HostField): String? {
         HostField.FALLBACK_ADDRESS to HostFieldError.INVALID_ADDRESS ->
             stringResource(R.string.error_invalid_fallback)
         HostField.PORT to HostFieldError.INVALID_PORT,
+        HostField.FALLBACK_PORT to HostFieldError.INVALID_PORT,
         HostField.WOL_PORT to HostFieldError.INVALID_PORT ->
             stringResource(R.string.error_invalid_port)
         HostField.SECRET to HostFieldError.INVALID_SECRET ->

@@ -155,6 +155,35 @@ class HostValidatorTest {
     }
 
     @Test
+    fun validatesOptionalFallbackPort() {
+        val valid = HostValidator.validate(
+            validInput().copy(
+                fallbackAddress = "100.64.0.20",
+                fallbackPort = "2222",
+            ),
+        )
+        assertTrue(valid.isValid)
+        assertEquals(2222, valid.host?.fallbackPort)
+
+        val invalid = HostValidator.validate(
+            validInput().copy(
+                fallbackAddress = "100.64.0.20",
+                fallbackPort = "70000",
+            ),
+        )
+        assertEquals(HostFieldError.INVALID_PORT, invalid.errors[HostField.FALLBACK_PORT])
+
+        val blank = HostValidator.validate(
+            validInput().copy(
+                fallbackAddress = "",
+                fallbackPort = "2222",
+            ),
+        )
+        assertTrue(blank.isValid)
+        assertNull(blank.host?.fallbackPort)
+    }
+
+    @Test
     fun acceptsUniversalRelayCommandPlaceholdersAndDefaultsToIt() {
         val withPlaceholders = HostValidator.validate(
             validInput().copy(

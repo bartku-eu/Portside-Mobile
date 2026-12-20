@@ -39,6 +39,15 @@ object HostValidator {
         if (fallback != null && !isValidHostOrIp(fallback)) {
             errors[HostField.FALLBACK_ADDRESS] = HostFieldError.INVALID_ADDRESS
         }
+        var fallbackPort: Int? = null
+        if (fallback != null && input.fallbackPort.isNotBlank()) {
+            val parsedFallbackPort = input.fallbackPort.trim().toIntOrNull()
+            if (parsedFallbackPort == null || parsedFallbackPort !in 1..65535) {
+                errors[HostField.FALLBACK_PORT] = HostFieldError.INVALID_PORT
+            } else {
+                fallbackPort = parsedFallbackPort
+            }
+        }
 
         val port = input.port.trim().toIntOrNull()
         if (port == null || port !in 1..65535) {
@@ -126,6 +135,7 @@ object HostValidator {
                 groupName = groupName,
                 address = address,
                 fallbackAddress = fallback,
+                fallbackPort = fallbackPort,
                 port = port ?: DEFAULT_PORT,
                 username = username,
                 authType = input.authType,

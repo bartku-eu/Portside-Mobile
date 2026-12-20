@@ -140,11 +140,17 @@ class PortsideBackupManager(
         } else {
             null
         }
+        val fallbackPort = if (obj.has("fallbackPort") && !obj.isNull("fallbackPort")) {
+            obj.optInt("fallbackPort").takeIf { it > 0 }?.toString().orEmpty()
+        } else {
+            ""
+        }
         val input = HostInput(
             name = obj.optString("name", ""),
             groupName = obj.optString("groupName", HostValidator.DEFAULT_GROUP),
             address = obj.optString("address", ""),
             fallbackAddress = obj.optString("fallbackAddress", ""),
+            fallbackPort = fallbackPort,
             port = obj.optInt("port", HostValidator.DEFAULT_PORT).toString(),
             username = obj.optString("username", ""),
             authType = authType,
@@ -188,6 +194,7 @@ class PortsideBackupManager(
         put("groupName", host.groupName)
         put("address", host.address)
         put("fallbackAddress", host.fallbackAddress)
+        put("fallbackPort", host.fallbackPort)
         put("port", host.port)
         put("username", host.username)
         put("authType", host.authType.name)
@@ -215,6 +222,7 @@ class PortsideBackupManager(
         groupName = groupName,
         address = address,
         fallbackAddress = fallbackAddress.orEmpty(),
+        fallbackPort = fallbackPort?.toString().orEmpty(),
         port = port.toString(),
         username = username,
         authType = authType,

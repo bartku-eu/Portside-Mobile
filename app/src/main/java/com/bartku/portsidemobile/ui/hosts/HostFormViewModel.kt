@@ -42,6 +42,7 @@ data class HostFormUiState(
     val groupName: String = HostValidator.DEFAULT_GROUP,
     val address: String = "",
     val fallbackAddress: String = "",
+    val fallbackPort: String = "",
     val port: String = "22",
     val username: String = "",
     val authType: AuthType = AuthType.PASSWORD,
@@ -104,6 +105,7 @@ class HostFormViewModel(
                     groupName = host.groupName,
                     address = host.address,
                     fallbackAddress = host.fallbackAddress.orEmpty(),
+                    fallbackPort = host.fallbackPort?.toString().orEmpty(),
                     port = host.port.toString(),
                     username = host.username,
                     authType = host.authType,
@@ -127,6 +129,7 @@ class HostFormViewModel(
     fun onGroupChange(value: String) = update { it.copy(groupName = value) }
     fun onAddressChange(value: String) = update { it.copy(address = value) }
     fun onFallbackChange(value: String) = update { it.copy(fallbackAddress = value) }
+    fun onFallbackPortChange(value: String) = update { it.copy(fallbackPort = value.filter(Char::isDigit).take(5)) }
     fun onPortChange(value: String) = update { it.copy(port = value.filter(Char::isDigit).take(5)) }
     fun onUsernameChange(value: String) = update { it.copy(username = value) }
 
@@ -196,6 +199,7 @@ class HostFormViewModel(
         groupName = groupName,
         address = address,
         fallbackAddress = fallbackAddress,
+        fallbackPort = fallbackPort,
         port = port,
         username = username,
         authType = authType,
