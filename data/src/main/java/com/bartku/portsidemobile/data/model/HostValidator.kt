@@ -178,7 +178,7 @@ object HostValidator {
         return value.split('.').all { hostnameLabel.matches(it) }
     }
 
-    private fun looksLikePrivateKey(secret: String): Boolean {
+    fun looksLikePrivateKey(secret: String): Boolean {
         val trimmed = secret.trim()
         return trimmed.contains("-----BEGIN") && trimmed.contains("PRIVATE KEY-----")
     }

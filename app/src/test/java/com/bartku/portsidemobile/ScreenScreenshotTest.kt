@@ -6,12 +6,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.Favorite
@@ -35,7 +38,6 @@ import com.bartku.portsidemobile.terminal.TerminalSessionUi
 import com.bartku.portsidemobile.ui.files.FilesScreen
 import com.bartku.portsidemobile.ui.files.FilesSessionSummary
 import com.bartku.portsidemobile.ui.files.FilesUiState
-import com.bartku.portsidemobile.ui.placeholders.FilesPlaceholderScreen
 import com.bartku.portsidemobile.ui.settings.SettingsScreen
 import com.bartku.portsidemobile.ui.theme.PortsideTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -348,6 +350,38 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun hostFormKeyImportDark() {
+        composeRule.setContent {
+            PortsideTheme(darkTheme = true) {
+                HostFormScreen(
+                    state = HostFormUiState(
+                        isEditing = true,
+                        hostId = 1L,
+                        name = "Debian Mini PC",
+                        groupName = "HOMELAB & LAN",
+                        address = "192.168.1.250",
+                        port = "22",
+                        username = "bartku",
+                        authType = AuthType.PRIVATE_KEY,
+                        existingSecretId = "secret-1",
+                        existingAuthType = AuthType.PRIVATE_KEY,
+                        wolEnabled = true,
+                        macAddress = "18:60:24:24:2D:87",
+                        broadcastAddress = "192.168.1.255",
+                        wolPort = "9",
+                    ),
+                    actions = HostFormActions(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Wczytaj klucz z pliku"))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Wczytaj klucz z pliku").assertExists()
+        composeRule.onRoot().captureRoboImage("screenshots/host_form_key_import_dark.png")
+    }
+
+    @Test
     fun settingsDark() {
         capture("settings_dark") {
             SettingsScreen(
@@ -388,6 +422,7 @@ class ScreenScreenshotTest {
                     isDirectory = false,
                     size = 25_400_000L,
                     modifiedEpochSeconds = timestamp,
+                    permissions = "rw-r--r--",
                 ),
                 RemoteFileEntry(
                     name = "output-metadata.json",
@@ -395,6 +430,7 @@ class ScreenScreenshotTest {
                     isDirectory = false,
                     size = 419L,
                     modifiedEpochSeconds = timestamp,
+                    permissions = "rw-r--r--",
                 ),
                 RemoteFileEntry(
                     name = "docker-compose",
@@ -402,6 +438,7 @@ class ScreenScreenshotTest {
                     isDirectory = true,
                     size = 0L,
                     modifiedEpochSeconds = timestamp,
+                    permissions = "rwxr-xr-x",
                 ),
             ),
         )
@@ -451,6 +488,7 @@ class ScreenScreenshotTest {
         favorites: List<Favorite> = emptyList(),
         favoritesVisible: Boolean = false,
         sessions: List<FilesSessionSummary> = emptyList(),
+        showHiddenFiles: Boolean = false,
     ) {
         val hosts = populatedState().hosts.map { it.host }
         FilesScreen(
@@ -467,6 +505,7 @@ class ScreenScreenshotTest {
             favorites = favorites,
             favoritesVisible = favoritesVisible,
             sessions = sessions,
+            showHiddenFiles = showHiddenFiles,
             onOpenDrawer = {},
             onAddHost = {},
             onSelectHost = {},
@@ -565,6 +604,27 @@ class ScreenScreenshotTest {
     }
 
     @Test
+    fun filesHiddenFilesDark() {
+        val hiddenTimestamp = ZonedDateTime.of(2026, 12, 17, 21, 8, 0, 0, ZoneId.systemDefault()).toEpochSecond()
+        val hiddenEntry = RemoteFileEntry(
+            name = ".env",
+            path = "/home/bartku/projects/portside/.env",
+            isDirectory = false,
+            size = 128L,
+            modifiedEpochSeconds = hiddenTimestamp,
+            permissions = "rw-------",
+        )
+        capture("files_hidden_files_dark") {
+            FilesTestContent(
+                state = folderState().copy(entries = listOf(hiddenEntry) + folderState().entries),
+                favorites = sampleFavorites(),
+                sessions = sampleSessions(),
+                showHiddenFiles = true,
+            )
+        }
+    }
+
+    @Test
     fun filesSessionsDark() {
         composeRule.setContent {
             PortsideTheme(darkTheme = true) {
@@ -628,10 +688,4 @@ class ScreenScreenshotTest {
         composeRule.onRoot().captureRoboImage("screenshots/files_action_menu_dark.png")
     }
 
-    @Test
-    fun filesPlaceholderDark() {
-        capture("files_placeholder_dark") {
-            FilesPlaceholderScreen(onOpenHosts = {}, onOpenDrawer = {})
-        }
-    }
 }

@@ -123,12 +123,35 @@ class FilesSessionManager(
         var searchJob: Job? = null
     }
 
+    private var showHiddenFiles: Boolean = false
+
     private val holders = LinkedHashMap<String, SessionHolder>()
     private val sessionCounters = mutableMapOf<Long, Int>()
     private var activeId: String? = null
     private var activityCounter = 0L
 
     private fun activeHolder(): SessionHolder? = activeId?.let { holders[it] }
+
+    private fun visibleEntries(entries: List<RemoteFileEntry>): List<RemoteFileEntry> =
+        if (showHiddenFiles) entries else entries.filterNot { it.name.startsWith(".") }
+
+    fun setShowHiddenFiles(showHidden: Boolean) {
+        if (showHiddenFiles == showHidden) return
+        showHiddenFiles = showHidden
+        holders.values.forEach { holder ->
+            if (holder.closed) return@forEach
+            holder.scope.launch {
+                val operations = holder.operations ?: return@launch
+                try {
+                    val entries = listPath(holder, operations, holder.state.path)
+                    updateHolder(holder) { it.copy(entries = entries) }
+                    rerunSearchIfActive(holder)
+                } catch (_: Exception) {
+                    // Keep the current listing when the refresh fails.
+                }
+            }
+        }
+    }
 
     private fun clearSearch(holder: SessionHolder) {
         holder.searchJob?.cancel()
@@ -216,6 +239,7 @@ class FilesSessionManager(
             }
             for (entry in entries) {
                 currentCoroutineContext().ensureActive()
+                if (!showHiddenFiles && entry.name.startsWith(".")) continue
                 val relative = relativePath(rootPath, entry.path)
                 if (entry.name.contains(query, ignoreCase = true)) {
                     results += FilesSearchResult(entry = entry, relativePath = relative)
@@ -341,7 +365,7 @@ class FilesSessionManager(
                 holder.operations = operations
                 val home = withContext(Dispatchers.IO) { operations.canonicalHome() }
                 if (holder.closed) return@launch
-                val entries = withContext(Dispatchers.IO) { operations.list(home) }
+                val entries = visibleEntries(withContext(Dispatchers.IO) { operations.list(home) })
                 if (holder.closed) return@launch
                 holder.homePath = home
                 updateHolder(holder) {
@@ -443,7 +467,7 @@ class FilesSessionManager(
             try {
                 val operations = holder.operations ?: reconnectOperations(holder)
                     ?: error("Brak połączenia SFTP.")
-                val entries = listPath(holder, operations, parent)
+                val entries = listPath(holder, operations, parent, applyHiddenFilter = false)
                 val entry = entries.firstOrNull { it.path == path }
                 if (entry == null) {
                     updateHolder(holder) {
@@ -453,7 +477,7 @@ class FilesSessionManager(
                     return@launch
                 }
                 updateHolder(holder) {
-                    it.copy(path = parent, entries = entries, busy = false, error = null)
+                    it.copy(path = parent, entries = visibleEntries(entries), busy = false, error = null)
                 }
                 onResolved(entry)
             } catch (error: Exception) {
@@ -540,14 +564,16 @@ class FilesSessionManager(
         holder: SessionHolder,
         operations: SftpOperations,
         path: String,
+        applyHiddenFilter: Boolean = true,
     ): List<RemoteFileEntry> {
-        return try {
+        val entries = try {
             withContext(Dispatchers.IO) { operations.list(path) }
         } catch (error: Exception) {
             if (holder.closed) throw error
             val fresh = reconnectOperations(holder) ?: throw error
             withContext(Dispatchers.IO) { fresh.list(path) }
         }
+        return if (applyHiddenFilter) visibleEntries(entries) else entries
     }
 
     private suspend fun reconnectOperations(holder: SessionHolder): SftpOperations? {
@@ -589,7 +615,7 @@ class FilesSessionManager(
                     operations.list(directory)
                 }
                 updateHolder(holder) {
-                    it.copy(entries = result, busy = false, message = "Wysłano $displayName")
+                    it.copy(entries = visibleEntries(result), busy = false, message = "Wysłano $displayName")
                 }
                 rerunSearchIfActive(holder)
             } catch (error: Exception) {
@@ -651,7 +677,7 @@ class FilesSessionManager(
                     operations.createDirectory(target)
                     operations.list(directory)
                 }
-                updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                updateHolder(holder) { it.copy(entries = visibleEntries(entries), busy = false) }
                 rerunSearchIfActive(holder)
             } catch (error: Exception) {
                 updateHolder(holder) {
@@ -686,9 +712,10 @@ class FilesSessionManager(
                     operations.upload(tempFile, target)
                     operations.list(directory)
                 }
-                updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                val visible = visibleEntries(entries)
+                updateHolder(holder) { it.copy(entries = visible, busy = false) }
                 rerunSearchIfActive(holder)
-                val created = entries.firstOrNull { it.name == clean }
+                val created = visible.firstOrNull { it.name == clean }
                     ?: RemoteFileEntry(
                         name = clean,
                         path = target,
@@ -730,7 +757,7 @@ class FilesSessionManager(
                     operations.list(directory)
                 }
                 favoriteRepository.renameFavorite(hostId, entry.path, newPath, clean)
-                updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                updateHolder(holder) { it.copy(entries = visibleEntries(entries), busy = false) }
                 rerunSearchIfActive(holder)
             } catch (error: Exception) {
                 updateHolder(holder) {
@@ -753,7 +780,7 @@ class FilesSessionManager(
                     operations.list(directory)
                 }
                 favoriteRepository.removeFavoriteTree(hostId, entry.path)
-                updateHolder(holder) { it.copy(entries = entries, busy = false) }
+                updateHolder(holder) { it.copy(entries = visibleEntries(entries), busy = false) }
                 rerunSearchIfActive(holder)
             } catch (error: Exception) {
                 updateHolder(holder) {

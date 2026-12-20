@@ -1,5 +1,7 @@
 package com.bartku.portsidemobile.ui.hosts
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +32,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -41,8 +44,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -138,6 +145,24 @@ fun HostFormScreen(
     relayHosts: List<Host> = emptyList(),
     actions: HostFormActions = HostFormActions(),
 ) {
+    val context = LocalContext.current
+    var keyFileError by remember { mutableStateOf<String?>(null) }
+    val keyFileTooLarge = stringResource(R.string.form_key_file_too_large)
+    val keyFileInvalid = stringResource(R.string.form_key_file_invalid)
+    val keyFileUnreadable = stringResource(R.string.form_key_file_unreadable)
+    val keyFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            when (val result = readPrivateKeyFile(context, uri)) {
+                is PrivateKeyFileResult.Success -> {
+                    keyFileError = null
+                    actions.onSecretChange(result.text)
+                }
+                PrivateKeyFileResult.TooLarge -> keyFileError = keyFileTooLarge
+                PrivateKeyFileResult.Invalid -> keyFileError = keyFileInvalid
+                PrivateKeyFileResult.Unreadable -> keyFileError = keyFileUnreadable
+            }
+        }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -347,6 +372,9 @@ fun HostFormScreen(
                                 state = state,
                                 actions = actions,
                                 error = fieldError(state, HostField.SECRET),
+                                keyFileError = keyFileError,
+                                onKeyFileErrorClear = { keyFileError = null },
+                                onPickKeyFile = { keyFileLauncher.launch(arrayOf("*/*")) },
                             )
                         }
                     }
@@ -522,6 +550,9 @@ private fun CredentialField(
     state: HostFormUiState,
     actions: HostFormActions,
     error: String?,
+    keyFileError: String? = null,
+    onKeyFileErrorClear: () -> Unit = {},
+    onPickKeyFile: (() -> Unit)? = null,
 ) {
     val isKey = state.authType == AuthType.PRIVATE_KEY
     val hasExistingSecret = !state.existingSecretId.isNullOrBlank()
@@ -538,13 +569,17 @@ private fun CredentialField(
             stringResource(R.string.form_secret_change_hint)
         else -> null
     }
-    val showError = fieldError(state, HostField.SECRET) ?: error
+    val showError = fieldError(state, HostField.SECRET) ?: keyFileError ?: error
     val transformation: VisualTransformation =
         if (state.secretVisible) VisualTransformation.None else PasswordVisualTransformation()
 
+    Column(modifier = Modifier.fillMaxWidth()) {
     OutlinedTextField(
         value = state.secret,
-        onValueChange = actions.onSecretChange,
+        onValueChange = {
+            onKeyFileErrorClear()
+            actions.onSecretChange(it)
+        },
         modifier = Modifier.fillMaxWidth(),
         label = { Text(label) },
         placeholder = {
@@ -580,6 +615,17 @@ private fun CredentialField(
         },
         enabled = !state.isSaving,
     )
+        if (isKey && onPickKeyFile != null) {
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = onPickKeyFile,
+                enabled = !state.isSaving,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.form_secret_import_file))
+            }
+        }
+    }
 }
 
 @Composable

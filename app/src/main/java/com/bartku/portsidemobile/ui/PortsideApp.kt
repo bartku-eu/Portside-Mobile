@@ -208,6 +208,8 @@ fun PortsideApp(
                     onOpenDrawer = openDrawer,
                     onAddHost = { navController.navigate("host/edit") },
                     onOpenTerminal = { hostId -> navController.navigate("terminal?hostId=$hostId") },
+                    showHiddenFiles = settings.filesShowHidden,
+                    onShowHiddenFilesChange = settingsViewModel::setFilesShowHidden,
                 )
             }
             composable("settings") {

@@ -208,7 +208,11 @@ fun DashboardRoute(
 
 private fun DashboardEvent.message(context: Context): String = when (this) {
     is DashboardEvent.WakeSent -> context.getString(R.string.wake_sent, hostName)
-    is DashboardEvent.WakeFailed -> context.getString(R.string.wake_failed, hostName)
+    is DashboardEvent.WakeFailed -> if (detail.isNullOrBlank()) {
+        context.getString(R.string.wake_failed, hostName)
+    } else {
+        context.getString(R.string.wake_failed_detail, hostName, detail)
+    }
     is DashboardEvent.WakeTimeout -> context.getString(R.string.wake_timeout, hostName)
     is DashboardEvent.WakeOnline -> context.getString(R.string.wake_online, hostName)
     is DashboardEvent.HostDeleted -> context.getString(R.string.delete_host_ok, hostName)

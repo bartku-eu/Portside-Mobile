@@ -66,6 +66,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setDashboardFiltersVisible(visible) }
     }
 
+    fun setFilesShowHidden(showHidden: Boolean) {
+        viewModelScope.launch { repository.setFilesShowHidden(showHidden) }
+    }
+
     fun removeKnownHost(key: KnownHostKey) {
         viewModelScope.launch(Dispatchers.IO) {
             knownHostsStore.delete(key.host, key.port)

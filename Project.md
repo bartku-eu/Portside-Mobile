@@ -81,7 +81,7 @@ Stworzyć stabilną, szybką i bezpieczną aplikację mobilną działającą w 1
 - Synchronizacja w chmurze / konta użytkowników.
 - Protokół Mosh (możliwy do rozważenia w przyszłości).
 - Port forwarding / tunele SSH z graficznym zarządzaniem.
-- Wykresy obciążenia CPU/RAM na żywo na Dashboardzie (wystarczy status Online/Offline + opcjonalny ping/uptime).
+- Wykresy obciążenia CPU/RAM na żywo na Dashboardzie (wystarczy status Online/Offline + opóźnienie TCP/ping).
 
 ### 3.5 Success definition
 
@@ -176,8 +176,8 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Purpose:** Przeglądanie i modyfikacja plików na zdalnym hoście przez SFTP.
 - **Inputs:** `HostConfig`, ścieżka katalogu, wybrane akcje na pliku.
 - **Outputs:** Lista plików i folderów (nazwa, typ, rozmiar, data modyfikacji, uprawnienia).
-- **Rules and business logic:** Sortowanie katalogów na górze. Przełącznik pokazywania ukrytych plików (`.env`, `.config`). Edycja plików tekstowych do limitu rozmiaru (np. 1 MB).
-- **User interactions:** Nawigacja kliknięciem w foldery lub segmenty breadcrumbu (kliknięcie segmentu otwiera tę ścieżkę w aktywnej sesji SFTP), menu kontekstowe (`⋮`) dla pliku (`Pobierz`, `Edytuj`, `Zmień nazwę`, `Usuń`, `Kopiuj ścieżkę`), rozwijany FAB (`Wyślij plik`, `Nowy folder`, `Nowy plik`, `Szukaj`, `Ulubione`); wyszukiwanie rekurencyjne w bieżącym folderze i podfolderach z limitem głębokości i liczby wyników; ulubione pliki i foldery w Room z widokiem `Ulubione` (lupa w nagłówku rozwija wyszukiwanie po nazwie i ścieżce; systemowy Wstecz zamyka wyszukiwanie, a następnie widok ulubionych).
+- **Rules and business logic:** Sortowanie katalogów na górze. Domyślnie ukryte pliki zaczynające się od kropki (`.env`, `.config`); MiniFAB `Ukryte pliki` w FAB-ie przełącza widoczność (stan w DataStore), a filtr obejmuje też wyszukiwanie rekurencyjne. Uprawnienia plików (`rw-r--r--` itp.) są wyświetlane w wierszu. Edycja plików tekstowych do limitu rozmiaru (np. 1 MB).
+- **User interactions:** Nawigacja kliknięciem w foldery lub segmenty breadcrumbu (kliknięcie segmentu otwiera tę ścieżkę w aktywnej sesji SFTP), menu kontekstowe (`⋮`) dla pliku (`Pobierz`, `Edytuj`, `Zmień nazwę`, `Usuń`, `Kopiuj ścieżkę`), rozwijany FAB (`Wyślij plik`, `Nowy folder`, `Nowy plik`, `Szukaj`, `Ulubione`, `Ukryte pliki`); wyszukiwanie rekurencyjne w bieżącym folderze i podfolderach z limitem głębokości i liczby wyników; ulubione pliki i foldery w Room z widokiem `Ulubione` (lupa w nagłówku rozwija wyszukiwanie po nazwie i ścieżce; systemowy Wstecz zamyka wyszukiwanie, a następnie widok ulubionych).
 - **State changes:** Aktualizacja listy po każdej operacji upload/delete/mkdir/rename.
 - **Persistence requirements:** Brak trwałego cache plików zdalnych (czyszczenie plików tymczasowych po zamknięciu edytora).
 - **Validation:** Potwierdzenie przed usunięciem pliku lub folderu.
@@ -190,7 +190,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Startup behaviour:** Ładowanie listy hostów z Room i natychmiastowe rozpoczęcie równoległego sprawdzania statusów TCP.
 - **First-run behaviour:** Ekran powitalny z pustym stanem i wyraźnym przyciskiem `Dodaj pierwszy serwer`.
 - **Main window / main screen behaviour:** Dashboard z listą hostów i dolną nawigacją (`Dashboard`, `Sesje`, `Pliki`, `Klucze / Ustawienia`).
-- **Android back navigation and state restoration:** W SFTP cofa do katalogu nadrzędnego (a na `/` zamyka SFTP); w Terminalu wraca do Dashboardu bez zabijania sesji w tle.
+- **Android back navigation and state restoration:** W SFTP cofa do katalogu nadrzędnego, a w katalogu HOME lub na `/` wychodzi do listy hostów (sesje zostają w tle); w Terminalu wraca do Dashboardu bez zabijania sesji w tle.
 - **Shutdown behaviour:** Opcja w powiadomieniu `ForegroundService` („Rozłącz wszystkie”) pozwala bezpiecznie zamknąć wszystkie sesje i wyłączyć serwis.
 - **Background tasks:** `ForegroundService` (typ `specialUse` / `connectedDevice`) aktywny wyłącznie wtedy, gdy istnieje przynajmniej jedna otwarta sesja SSH.
 - **Offline behaviour:** Aplikacja otwiera się normalnie i wyświetla zapisaną listę hostów ze statusem `OFFLINE`.
@@ -223,8 +223,8 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 - **Purpose:** Przegląd statusu wszystkich komputerów i szybkie akcje.
 - **How the user opens it:** Ekran startowy lub pozycja `Dashboard` w szufladzie nawigacyjnej.
-- **Layout and regions:** Top bar z hamburgerem, nazwą i przyciskiem odświeżania; pole wyszukiwania; przewijalna lista kart pogrupowanych wg sieci (`HOMELAB & LAN`, `TAILSCALE`); FAB `+` (Dodaj host) w prawym dolnym rogu z uwzględnieniem systemowego paska nawigacji.
-- **Visible controls:** Na karcie: kropka statusu, nazwa, IP + tag sieci, uptime/ping, przyciski `Terminal`, `Pliki (SFTP)`, menu zasilania (`⏻ ▾`) lub żółty przycisk `Obudź (WoL)` dla maszyn Offline.
+- **Layout and regions:** Top bar z hamburgerem, nazwą oraz ikonami filtra i wyszukiwania; przewijalna lista kart pogrupowanych wg sieci (`HOMELAB & LAN`, `TAILSCALE`); odświeżanie gestem pull-to-refresh; FAB `+` (Dodaj host) w prawym dolnym rogu z uwzględnieniem systemowego paska nawigacji.
+- **Visible controls:** Na karcie: kropka statusu, nazwa, IP + tag sieci, opóźnienie TCP (ping), przyciski `Terminal`, `Pliki (SFTP)`, menu zasilania (`⏻ ▾`) lub żółty przycisk `Obudź (WoL)` dla maszyn Offline.
 - **Control behaviour:** Kliknięcie `Obudź (WoL)` wysyła Magic Packet; `Terminal` otwiera nową sesję; `⏻` otwiera menu (`Uśpij`, `Restart`, `Wyłącz`).
 - **Loading state:** Szara kropka statusu i tekst „Sprawdzanie…” przy pierwszym ładowaniu.
 - **Empty state:** Komunikat „Brak dodanych serwerów” i przycisk `Dodaj pierwszy serwer`.
@@ -285,7 +285,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Data stored locally:** Konfiguracja hostów (`HostConfig`), snippety komend (`Snippet`), odciski kluczy serwerów (`KnownHost`), ustawienia aplikacji.
 - **Storage technology:** Room (SQLite) dla metadanych; `Android Keystore` + szyfrowanie AES-256-GCM (klucz niewychodzący z Keystore, losowy IV, szyfrogram w prywatnym magazynie aplikacji) dla haseł i kluczy prywatnych SSH. Nie używamy przestarzałego `EncryptedSharedPreferences`.
 - **Data location (Android):** Wewnętrzny magazyn aplikacji (`filesDir` / `databases`).
-- **Import formats:** Plik JSON (backup hostów i snippetów), pliki kluczy prywatnych OpenSSH (`.pem`, `id_ed25519`, `id_rsa`).
+- **Import formats:** Plik JSON (backup hostów i snippetów), pliki kluczy prywatnych OpenSSH (`.pem`, `id_ed25519`, `id_rsa`) wczytywane z pliku przez SAF lub wklejone w formularzu hosta.
 - **Export formats:** Plik JSON (opcjonalnie szyfrowany hasłem użytkownika).
 - **Network/API integrations:** Bezpośrednie połączenia TCP (SSH port 22 lub niestandardowy), SFTP (subsystem SSH), UDP broadcast (Wake-on-LAN port 9/7).
 - **External services:** Brak zewnętrznych chmur (działa w LAN i przez systemowego klienta Tailscale zainstalowanego na telefonie).
@@ -338,7 +338,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Beta (etapy 3 i 4 są rozwijane jako Beta; zmiana na RC wymaga zgody właściciela po testach)
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261219002` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261220004` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)

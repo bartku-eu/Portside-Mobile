@@ -249,7 +249,8 @@ class DashboardViewModelTest {
         advanceUntilIdle()
 
         assertEquals(HostState.OFFLINE, viewModel.uiState.value.hosts.single().status.state)
-        assertTrue(events.any { it is DashboardEvent.WakeFailed })
+        val failure = events.filterIsInstance<DashboardEvent.WakeFailed>().single()
+        assertEquals("network unavailable", failure.detail)
         eventJob.cancel()
     }
 }
@@ -389,6 +390,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setDashboardFiltersVisible(visible: Boolean) {
         state.update { it.copy(dashboardFiltersVisible = visible) }
+    }
+
+    override suspend fun setFilesShowHidden(showHidden: Boolean) {
+        state.update { it.copy(filesShowHidden = showHidden) }
     }
 }
 

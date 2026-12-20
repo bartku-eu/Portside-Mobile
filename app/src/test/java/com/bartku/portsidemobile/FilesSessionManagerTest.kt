@@ -132,6 +132,31 @@ class FilesSessionManagerTest {
     }
 
     @Test
+    fun hidesHiddenEntriesUntilEnabledAndFiltersSearch() {
+        val manager = manager()
+        try {
+            manager.openHost(host.id, reuseExisting = false)
+            await { !manager.uiState.value.isLoading }
+            assertTrue(manager.uiState.value.entries.none { it.name.startsWith(".") })
+
+            manager.search(".env")
+            await { !manager.uiState.value.isSearching }
+            assertTrue(manager.uiState.value.searchResults.isEmpty())
+
+            manager.setShowHiddenFiles(true)
+            await { manager.uiState.value.entries.any { it.name == ".env" } }
+
+            manager.search(".env")
+            await {
+                !manager.uiState.value.isSearching &&
+                    manager.uiState.value.searchResults.any { it.entry.name == ".env" }
+            }
+        } finally {
+            manager.closeAllSessions()
+        }
+    }
+
+    @Test
     fun breadcrumbNavigationLoadsAncestorAndRejectsNonAncestor() {
         val manager = manager()
         try {
@@ -313,8 +338,15 @@ private class FakeSftpOperations : SftpOperations {
     private fun entriesFor(path: String): List<RemoteFileEntry> = when (path) {
         "/" -> listOf(entry("home", "/home", isDirectory = true))
         "/home" -> listOf(entry("bartku", "/home/bartku", isDirectory = true))
-        "/home/bartku" -> listOf(entry("projects", "/home/bartku/projects", isDirectory = true))
-        "/home/bartku/projects" -> listOf(entry("file.txt", "/home/bartku/projects/file.txt", isDirectory = false))
+        "/home/bartku" -> listOf(
+            entry("projects", "/home/bartku/projects", isDirectory = true),
+            entry(".config", "/home/bartku/.config", isDirectory = true),
+            entry(".env", "/home/bartku/.env", isDirectory = false),
+        )
+        "/home/bartku/projects" -> listOf(
+            entry("file.txt", "/home/bartku/projects/file.txt", isDirectory = false),
+            entry(".secret", "/home/bartku/projects/.secret", isDirectory = false),
+        )
         else -> emptyList()
     }
 

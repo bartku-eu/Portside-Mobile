@@ -71,7 +71,7 @@ data class DashboardUiState(
 
 sealed interface DashboardEvent {
     data class WakeSent(val hostName: String) : DashboardEvent
-    data class WakeFailed(val hostName: String) : DashboardEvent
+    data class WakeFailed(val hostName: String, val detail: String? = null) : DashboardEvent
     data class WakeTimeout(val hostName: String) : DashboardEvent
     data class WakeOnline(val hostName: String) : DashboardEvent
     data class HostDeleted(val hostName: String) : DashboardEvent
@@ -287,7 +287,7 @@ class DashboardViewModel(
                 }
                 if (wakeError != null) {
                     setStatus(host.id, HostStatus(HostState.OFFLINE))
-                    _events.emit(DashboardEvent.WakeFailed(host.name))
+                    _events.emit(DashboardEvent.WakeFailed(host.name, wakeError))
                     return@launch
                 }
 

@@ -1,5 +1,7 @@
 package com.bartku.portsidemobile
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
 import com.bartku.portsidemobile.data.model.AuthType
 import com.bartku.portsidemobile.data.model.Host
 import com.bartku.portsidemobile.data.repository.Favorite
@@ -89,6 +92,8 @@ class FilesScreenInteractionTest {
         onRefresh: () -> Unit = {},
         onSearch: (String) -> Unit = {},
         onNavigateToPath: (String) -> Unit = {},
+        showHiddenFiles: Boolean = false,
+        onShowHiddenFilesChange: (Boolean) -> Unit = {},
         onUpload: () -> Unit = {},
         onNewFolder: () -> Unit = {},
         onNewFile: () -> Unit = {},
@@ -122,6 +127,8 @@ class FilesScreenInteractionTest {
                     onRefresh = onRefresh,
                     onSearch = onSearch,
                     onNavigateToPath = onNavigateToPath,
+                    showHiddenFiles = showHiddenFiles,
+                    onShowHiddenFilesChange = onShowHiddenFilesChange,
                     onOpenDirectory = {},
                     onEdit = {},
                     onDownload = { onDownload() },
@@ -150,6 +157,53 @@ class FilesScreenInteractionTest {
         composeRule.waitForIdle()
         assertEquals(1, newFile)
         composeRule.onNodeWithText("Wyślij plik").assertDoesNotExist()
+    }
+
+    @Test
+    fun filesFabTogglesHiddenFiles() {
+        var requested: Boolean? = null
+        setContent(onShowHiddenFilesChange = { requested = it })
+
+        composeRule.onNodeWithContentDescription("Dodaj").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Pokaż ukryte pliki").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(true, requested)
+    }
+
+    @Test
+    fun hiddenFilesFabOffersHideActionWhenVisible() {
+        setContent(showHiddenFiles = true)
+
+        composeRule.onNodeWithContentDescription("Dodaj").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Ukryj ukryte pliki").assertExists()
+    }
+
+    @Test
+    fun fileRowDisplaysPermissions() {
+        val entry = folderState.entries.first().copy(permissions = "rw-r--r--")
+        setContent(state = folderState.copy(entries = listOf(entry)))
+
+        composeRule.onNodeWithText("rw-r--r--", substring = true).assertExists()
+    }
+
+    @Test
+    fun fileMenuCopiesPathToClipboard() {
+        setContent()
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+
+        composeRule.onAllNodesWithContentDescription("Akcje pliku")[0].performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Kopiuj ścieżkę").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(
+            folderState.entries.first().path,
+            clipboard.primaryClip?.getItemAt(0)?.text?.toString(),
+        )
     }
 
     @Test

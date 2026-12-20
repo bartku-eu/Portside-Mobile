@@ -82,6 +82,7 @@
 
     <string name="wake_sent">WoL packet sent to %1$s. Waiting for the host…</string>
     <string name="wake_failed">Could not send the WoL packet to %1$s.</string>
+    <string name="wake_failed_detail">Could not send the WoL packet to %1$s: %2$s</string>
     <string name="wake_timeout">%1$s did not respond within 60 seconds.</string>
     <string name="wake_online">%1$s is online.</string>
     <string name="delete_host_ok">Deleted %1$s.</string>
@@ -117,6 +118,10 @@
     <string name="form_secret_keep_hint">Leave empty to keep the current credential.</string>
     <string name="form_secret_change_hint">Changing the method requires a new credential.</string>
     <string name="form_secret_show">Show credential</string>
+    <string name="form_secret_import_file">Load key from file</string>
+    <string name="form_key_file_too_large">Key file is too large (64 KB limit).</string>
+    <string name="form_key_file_invalid">The selected file does not look like a private key.</string>
+    <string name="form_key_file_unreadable">Could not read the file.</string>
     <string name="form_secret_hide">Hide credential</string>
     <string name="form_secret_placeholder_password">Enter the SSH password</string>
     <string name="form_secret_placeholder_key">-----BEGIN OPENSSH PRIVATE KEY-----</string>
@@ -248,9 +253,6 @@
     <string name="settings_social_github">GitHub</string>
     <string name="settings_link_coming_soon">This link will be available soon.</string>
 
-    <string name="files_placeholder_title">SFTP file manager in progress</string>
-    <string name="files_placeholder_body">Browsing, uploads, downloads and text editing arrive in the Beta stage.</string>
-    <string name="files_placeholder_action">Go to hosts</string>
     <string name="files_new_folder">New folder</string>
     <string name="files_new_file">New file</string>
     <string name="files_create">Create</string>
@@ -301,6 +303,13 @@
     <string name="files_search_close">Close search</string>
     <string name="files_breadcrumb_root">Root directory</string>
     <string name="files_breadcrumb_navigate">Open folder %1$s</string>
+    <string name="files_hidden_files">Hidden files</string>
+    <string name="files_show_hidden">Show hidden files</string>
+    <string name="files_hide_hidden">Hide hidden files</string>
+    <string name="files_hidden_shown">Hidden files: visible</string>
+    <string name="files_hidden_hidden">Hidden files: hidden</string>
+    <string name="files_copy_path">Copy path</string>
+    <string name="files_path_copied">Path copied</string>
 
     <string name="terminal_connecting">Connecting to %1$s…</string>
     <string name="terminal_disconnected">Session disconnected</string>

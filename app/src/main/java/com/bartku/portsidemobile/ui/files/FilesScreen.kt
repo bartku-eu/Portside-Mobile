@@ -1,5 +1,7 @@
 package com.bartku.portsidemobile.ui.files
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -46,11 +48,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -92,6 +97,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -164,6 +170,8 @@ fun FilesRoute(
     onOpenDrawer: () -> Unit,
     onAddHost: () -> Unit = {},
     onOpenTerminal: (Long) -> Unit = {},
+    showHiddenFiles: Boolean = false,
+    onShowHiddenFilesChange: (Boolean) -> Unit = {},
 ) {
     val hosts by viewModel.hosts.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -180,6 +188,9 @@ fun FilesRoute(
 
     LaunchedEffect(hostId) {
         if (hostId > 0L) viewModel.openHost(hostId)
+    }
+    LaunchedEffect(showHiddenFiles) {
+        viewModel.setShowHiddenFiles(showHiddenFiles)
     }
     LaunchedEffect(state.error, state.message) {
         val text = state.error ?: state.message
@@ -289,6 +300,8 @@ fun FilesRoute(
         onUpload = { uploadLauncher.launch(arrayOf("*/*")) },
         onNewFolder = { showNewFolder = true },
         onNewFile = { showNewFile = true },
+        showHiddenFiles = showHiddenFiles,
+        onShowHiddenFilesChange = onShowHiddenFilesChange,
     )
 
     if (showNewFolder) {
@@ -428,6 +441,8 @@ internal fun FilesScreen(
     onUpload: () -> Unit,
     onNewFolder: () -> Unit,
     onNewFile: () -> Unit,
+    showHiddenFiles: Boolean = false,
+    onShowHiddenFilesChange: (Boolean) -> Unit = {},
 ) {
     var fabExpanded by remember { mutableStateOf(false) }
     var sessionsSheetOpen by remember { mutableStateOf(false) }
@@ -444,6 +459,17 @@ internal fun FilesScreen(
     val scrimInteraction = remember { MutableInteractionSource() }
     val favoritePaths = remember(favorites) { favorites.map { it.path }.toSet() }
     val showingSearch = !hostPicker && !favoritesVisible && state.searchQuery.isNotBlank()
+    val context = LocalContext.current
+    val snackbarScope = rememberCoroutineScope()
+    val copiedMessage = stringResource(R.string.files_path_copied)
+    val hiddenShownMessage = stringResource(R.string.files_hidden_shown)
+    val hiddenHiddenMessage = stringResource(R.string.files_hidden_hidden)
+    val copyPath: (RemoteFileEntry) -> Unit = { entry ->
+        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
+            ClipData.newPlainText(entry.name, entry.path),
+        )
+        snackbarScope.launch { snackbarHostState.showSnackbar(copiedMessage) }
+    }
 
     val closeSearch: () -> Unit = {
         searchVisible = false
@@ -722,6 +748,7 @@ internal fun FilesScreen(
                                     },
                                     onEdit = { onEdit(entry) },
                                     onDownload = { onDownload(entry) },
+                                    onCopyPath = { copyPath(entry) },
                                     onToggleFavorite = {
                                         if (isFavorite) {
                                             onRemoveFavorite(entry.path)
@@ -767,6 +794,7 @@ internal fun FilesScreen(
                                         },
                                         onEdit = { onEdit(entry) },
                                         onDownload = { onDownload(entry) },
+                                        onCopyPath = { copyPath(entry) },
                                         onToggleFavorite = {
                                             if (isFavorite) {
                                                 onRemoveFavorite(entry.path)
@@ -829,6 +857,16 @@ internal fun FilesScreen(
                 onFavorites = {
                     fabExpanded = false
                     onFavoritesVisibleChange(true)
+                },
+                showHiddenFiles = showHiddenFiles,
+                onToggleHidden = {
+                    fabExpanded = false
+                    onShowHiddenFilesChange(!showHiddenFiles)
+                    snackbarScope.launch {
+                        snackbarHostState.showSnackbar(
+                            if (showHiddenFiles) hiddenHiddenMessage else hiddenShownMessage,
+                        )
+                    }
                 },
             )
         }
@@ -1120,6 +1158,7 @@ private fun FileRow(
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDownload: () -> Unit,
+    onCopyPath: () -> Unit,
     onToggleFavorite: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
@@ -1129,6 +1168,10 @@ private fun FileRow(
     val dateLabel = remember(entry.modifiedEpochSeconds, locale) {
         formatFileDate(entry.modifiedEpochSeconds, locale)
     }
+    val metadataLabel = listOfNotNull(
+        dateLabel.takeIf { it.isNotEmpty() },
+        entry.permissions,
+    ).joinToString(" · ")
     Surface(
         onClick = {
             if (entry.isDirectory) {
@@ -1170,12 +1213,14 @@ private fun FileRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (dateLabel.isNotEmpty()) {
+                if (metadataLabel.isNotEmpty()) {
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = dateLabel,
+                        text = metadataLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1214,6 +1259,10 @@ private fun FileRow(
                         menuExpanded = false
                         onDownload()
                     },
+                    onCopyPath = {
+                        menuExpanded = false
+                        onCopyPath()
+                    },
                     onToggleFavorite = {
                         menuExpanded = false
                         onToggleFavorite()
@@ -1240,6 +1289,7 @@ private fun FileActionMenu(
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onDownload: () -> Unit,
+    onCopyPath: () -> Unit,
     onToggleFavorite: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
@@ -1265,6 +1315,11 @@ private fun FileActionMenu(
                 onClick = onDownload,
             )
         }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.files_copy_path)) },
+            leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+            onClick = onCopyPath,
+        )
         DropdownMenuItem(
             text = {
                 Text(
@@ -1304,6 +1359,8 @@ private fun FilesFabMenu(
     onNewFile: () -> Unit,
     onSearch: () -> Unit,
     onFavorites: () -> Unit,
+    showHiddenFiles: Boolean,
+    onToggleHidden: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val rotation by animateFloatAsState(
@@ -1330,7 +1387,7 @@ private fun FilesFabMenu(
     ) {
         StaggeredMiniFab(
             visible = expanded,
-            delayMillis = 200,
+            delayMillis = 250,
             label = stringResource(R.string.files_new_file),
             icon = Icons.Rounded.NoteAdd,
             enabled = actionsEnabled,
@@ -1338,7 +1395,7 @@ private fun FilesFabMenu(
         )
         StaggeredMiniFab(
             visible = expanded,
-            delayMillis = 150,
+            delayMillis = 200,
             label = stringResource(R.string.files_new_folder),
             icon = Icons.Rounded.CreateNewFolder,
             enabled = actionsEnabled,
@@ -1346,7 +1403,7 @@ private fun FilesFabMenu(
         )
         StaggeredMiniFab(
             visible = expanded,
-            delayMillis = 100,
+            delayMillis = 150,
             label = stringResource(R.string.files_upload),
             icon = Icons.Rounded.FileUpload,
             enabled = actionsEnabled,
@@ -1354,7 +1411,7 @@ private fun FilesFabMenu(
         )
         StaggeredMiniFab(
             visible = expanded,
-            delayMillis = 50,
+            delayMillis = 100,
             label = stringResource(R.string.files_search),
             icon = Icons.Rounded.Search,
             enabled = true,
@@ -1362,11 +1419,22 @@ private fun FilesFabMenu(
         )
         StaggeredMiniFab(
             visible = expanded,
-            delayMillis = 0,
+            delayMillis = 50,
             label = stringResource(R.string.files_favorites),
             icon = Icons.Rounded.StarBorder,
             enabled = true,
             onClick = onFavorites,
+        )
+        StaggeredMiniFab(
+            visible = expanded,
+            delayMillis = 0,
+            label = stringResource(R.string.files_hidden_files),
+            icon = if (showHiddenFiles) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+            contentDescription = stringResource(
+                if (showHiddenFiles) R.string.files_hide_hidden else R.string.files_show_hidden,
+            ),
+            enabled = true,
+            onClick = onToggleHidden,
         )
         Surface(
             onClick = onToggle,
@@ -1422,6 +1490,7 @@ private fun StaggeredMiniFab(
     icon: ImageVector,
     enabled: Boolean,
     onClick: () -> Unit,
+    contentDescription: String = label,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -1470,7 +1539,7 @@ private fun StaggeredMiniFab(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
-                        contentDescription = label,
+                        contentDescription = contentDescription,
                         modifier = Modifier.size(22.dp),
                     )
                 }

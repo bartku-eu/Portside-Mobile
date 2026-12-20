@@ -82,6 +82,7 @@
 
     <string name="wake_sent">Wysłano pakiet WoL do %1$s. Czekam na host…</string>
     <string name="wake_failed">Nie udało się wysłać pakietu WoL do %1$s.</string>
+    <string name="wake_failed_detail">Nie udało się wysłać pakietu WoL do %1$s: %2$s</string>
     <string name="wake_timeout">Host %1$s nie odpowiedział w ciągu 60 sekund.</string>
     <string name="wake_online">Host %1$s jest online.</string>
     <string name="delete_host_ok">Usunięto host %1$s.</string>
@@ -117,6 +118,10 @@
     <string name="form_secret_keep_hint">Pozostaw puste, aby zachować obecne poświadczenie.</string>
     <string name="form_secret_change_hint">Zmiana metody wymaga podania nowego poświadczenia.</string>
     <string name="form_secret_show">Pokaż poświadczenie</string>
+    <string name="form_secret_import_file">Wczytaj klucz z pliku</string>
+    <string name="form_key_file_too_large">Plik klucza jest za duży (limit 64 KB).</string>
+    <string name="form_key_file_invalid">Wybrany plik nie wygląda na klucz prywatny.</string>
+    <string name="form_key_file_unreadable">Nie udało się odczytać pliku.</string>
     <string name="form_secret_hide">Ukryj poświadczenie</string>
     <string name="form_secret_placeholder_password">Wpisz hasło SSH</string>
     <string name="form_secret_placeholder_key">-----BEGIN OPENSSH PRIVATE KEY-----</string>
@@ -248,9 +253,6 @@
     <string name="settings_social_github">GitHub</string>
     <string name="settings_link_coming_soon">Link będzie dostępny wkrótce.</string>
 
-    <string name="files_placeholder_title">Menedżer plików SFTP w przygotowaniu</string>
-    <string name="files_placeholder_body">Przeglądanie, wysyłanie, pobieranie i edycja plików pojawią się w etapie Beta.</string>
-    <string name="files_placeholder_action">Przejdź do hostów</string>
     <string name="files_new_folder">Nowy folder</string>
     <string name="files_new_file">Nowy plik</string>
     <string name="files_create">Utwórz</string>
@@ -301,6 +303,13 @@
     <string name="files_search_close">Zamknij wyszukiwanie</string>
     <string name="files_breadcrumb_root">Katalog główny</string>
     <string name="files_breadcrumb_navigate">Przejdź do katalogu %1$s</string>
+    <string name="files_hidden_files">Ukryte pliki</string>
+    <string name="files_show_hidden">Pokaż ukryte pliki</string>
+    <string name="files_hide_hidden">Ukryj ukryte pliki</string>
+    <string name="files_hidden_shown">Ukryte pliki: widoczne</string>
+    <string name="files_hidden_hidden">Ukryte pliki: ukryte</string>
+    <string name="files_copy_path">Kopiuj ścieżkę</string>
+    <string name="files_path_copied">Skopiowano ścieżkę</string>
 
     <string name="terminal_connecting">Łączenie z %1$s…</string>
     <string name="terminal_disconnected">Rozłączono sesję</string>

@@ -31,6 +31,7 @@ data class AppSettings(
     val terminalFontSizeSp: Int = 12,
     val biometricLockEnabled: Boolean = false,
     val dashboardFiltersVisible: Boolean = true,
+    val filesShowHidden: Boolean = false,
 )
 
 interface SettingsRepository {
@@ -42,6 +43,7 @@ interface SettingsRepository {
     suspend fun setTerminalFontSize(sp: Int)
     suspend fun setBiometricLockEnabled(enabled: Boolean)
     suspend fun setDashboardFiltersVisible(visible: Boolean)
+    suspend fun setFilesShowHidden(showHidden: Boolean)
 }
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "portside_settings")
@@ -64,6 +66,7 @@ class DataStoreSettingsRepository(
             terminalFontSizeSp = (preferences[Keys.TERMINAL_FONT_SIZE] ?: 12).coerceIn(8, 32),
             biometricLockEnabled = preferences[Keys.BIOMETRIC_LOCK] ?: false,
             dashboardFiltersVisible = preferences[Keys.DASHBOARD_FILTERS_VISIBLE] ?: true,
+            filesShowHidden = preferences[Keys.FILES_SHOW_HIDDEN] ?: false,
         )
     }
 
@@ -95,6 +98,10 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[Keys.DASHBOARD_FILTERS_VISIBLE] = visible }
     }
 
+    override suspend fun setFilesShowHidden(showHidden: Boolean) {
+        dataStore.edit { it[Keys.FILES_SHOW_HIDDEN] = showHidden }
+    }
+
     private object Keys {
         val THEME = stringPreferencesKey("theme")
         val LANGUAGE = stringPreferencesKey("language")
@@ -103,5 +110,6 @@ class DataStoreSettingsRepository(
         val TERMINAL_FONT_SIZE = intPreferencesKey("terminal_font_size_sp")
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock_enabled")
         val DASHBOARD_FILTERS_VISIBLE = booleanPreferencesKey("dashboard_filters_visible")
+        val FILES_SHOW_HIDDEN = booleanPreferencesKey("files_show_hidden")
     }
 }

@@ -109,6 +109,8 @@ class FilesViewModel(
 
     fun refresh() = manager.refresh()
 
+    fun setShowHiddenFiles(showHidden: Boolean) = manager.setShowHiddenFiles(showHidden)
+
     fun search(query: String) = manager.search(query)
 
     fun addFavorite(entry: RemoteFileEntry) {

@@ -11,7 +11,21 @@ data class RemoteFileEntry(
     val isDirectory: Boolean,
     val size: Long,
     val modifiedEpochSeconds: Long,
+    val permissions: String? = null,
 )
+
+object UnixPermissions {
+    fun format(mode: Int): String {
+        val bits = mode and 0x1FF
+        val chars = charArrayOf('r', 'w', 'x', 'r', 'w', 'x', 'r', 'w', 'x')
+        val masks = intArrayOf(0x100, 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01)
+        return buildString(9) {
+            masks.forEachIndexed { index, mask ->
+                append(if (bits and mask != 0) chars[index] else '-')
+            }
+        }
+    }
+}
 
 /**
  * Minimal SFTP session used by the Beta file manager. Each instance owns one
@@ -33,6 +47,7 @@ class SftpSession private constructor(
                 isDirectory = info.isDirectory,
                 size = attrs.size,
                 modifiedEpochSeconds = attrs.mtime,
+                permissions = UnixPermissions.format(attrs.mode.mask),
             )
         }.filter { it.name != "." && it.name != ".." }
             .sortedWith(compareBy<RemoteFileEntry> { !it.isDirectory }.thenBy { it.name.lowercase() })
