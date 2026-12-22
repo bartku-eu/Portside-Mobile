@@ -15,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -1515,12 +1513,6 @@ private fun ExtraKeysBar(
         session?.write(text)
         modifiers.clear()
     }
-    val writeControl: (Char) -> Unit = { letter ->
-        TerminalInput.controlByte(letter)?.let { byte ->
-            session?.write(byteArrayOf(byte), 0, 1)
-        }
-        modifiers.clear()
-    }
 
     var expanded by rememberSaveable { mutableStateOf(true) }
     val toggleDescription = stringResource(
@@ -1591,55 +1583,128 @@ private fun ExtraKeysBar(
             }
         }
         AnimatedVisibility(visible = expanded) {
-            Column(modifier = Modifier.padding(bottom = 3.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, end = 4.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    ExtraKey(label = "ESC", onClick = { sendKeyCode(KeyEvent.KEYCODE_ESCAPE) })
-                    ExtraKey(label = "TAB", onClick = { sendKeyCode(KeyEvent.KEYCODE_TAB) })
-                    ExtraKey(
-                        label = "CTRL",
-                        active = modifiers.ctrl,
-                        onClick = { modifiers.toggleCtrl() },
-                        onLongClick = onCtrlLongPress,
-                    )
-                    ExtraKey(
-                        label = "ALT",
-                        active = modifiers.alt,
-                        onClick = { modifiers.toggleAlt() },
-                    )
-                    ExtraKey(label = "←", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_LEFT) })
-                    ExtraKey(label = "↑", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_UP) })
-                    ExtraKey(label = "↓", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_DOWN) })
-                    ExtraKey(label = "→", onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_RIGHT) })
-                    ExtraKey(label = "HOME", onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_HOME) })
-                    ExtraKey(label = "END", onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_END) })
-                    ExtraKey(label = "PGUP", onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_UP) })
-                    ExtraKey(label = "PGDN", onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_DOWN) })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ExtraKey(
+                            label = "ESC",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_ESCAPE) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        ExtraKey(
+                            label = "TAB",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_TAB) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        ExtraKey(
+                            label = "CTRL",
+                            modifier = Modifier.weight(1f),
+                            active = modifiers.ctrl,
+                            onClick = { modifiers.toggleCtrl() },
+                            onLongClick = onCtrlLongPress,
+                        )
+                        ExtraKey(
+                            label = "ALT",
+                            modifier = Modifier.weight(1f),
+                            active = modifiers.alt,
+                            onClick = { modifiers.toggleAlt() },
+                        )
+                        ExtraKey(
+                            label = "HOME",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_HOME) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        ExtraKey(
+                            label = "END",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_MOVE_END) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ExtraKey(label = "/", onClick = { writeText("/") }, modifier = Modifier.weight(0.8f))
+                        ExtraKey(label = "-", onClick = { writeText("-") }, modifier = Modifier.weight(0.8f))
+                        ExtraKey(label = "|", onClick = { writeText("|") }, modifier = Modifier.weight(0.8f))
+                        ExtraKey(label = "~", onClick = { writeText("~") }, modifier = Modifier.weight(0.8f))
+                        ExtraKey(label = ":", onClick = { writeText(":") }, modifier = Modifier.weight(0.8f))
+                        ExtraKey(
+                            label = stringResource(R.string.terminal_paste),
+                            onClick = onPaste,
+                            modifier = Modifier.weight(1.9f),
+                        )
+                        ExtraKey(
+                            label = stringResource(R.string.terminal_snippets),
+                            onClick = onSnippets,
+                            modifier = Modifier.weight(2.6f),
+                        )
+                    }
                 }
-                Spacer(Modifier.height(3.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Spacer(Modifier.width(4.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    horizontalAlignment = Alignment.End,
                 ) {
-                    ExtraKey(label = "/", onClick = { writeText("/") })
-                    ExtraKey(label = "-", onClick = { writeText("-") })
-                    ExtraKey(label = "|", onClick = { writeText("|") })
-                    ExtraKey(label = "~", onClick = { writeText("~") })
-                    ExtraKey(label = ":", onClick = { writeText(":") })
-                    ExtraKey(label = "Ctrl+C", onClick = { writeControl('C') })
-                    ExtraKey(label = "Ctrl+D", onClick = { writeControl('D') })
-                    ExtraKey(label = stringResource(R.string.terminal_paste), onClick = onPaste)
-                    ExtraKey(label = stringResource(R.string.terminal_snippets), onClick = onSnippets)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ExtraKey(
+                            label = "PGUP",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_UP) },
+                            modifier = Modifier.width(36.dp),
+                            compactHorizontalPadding = true,
+                        )
+                        ExtraKey(
+                            label = "↑",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_UP) },
+                            modifier = Modifier.width(36.dp),
+                            compactHorizontalPadding = true,
+                        )
+                        ExtraKey(
+                            label = "PGDN",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_PAGE_DOWN) },
+                            modifier = Modifier.width(36.dp),
+                            compactHorizontalPadding = true,
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ExtraKey(
+                            label = "←",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_LEFT) },
+                            modifier = Modifier.width(36.dp),
+                            compactHorizontalPadding = true,
+                        )
+                        ExtraKey(
+                            label = "↓",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_DOWN) },
+                            modifier = Modifier.width(36.dp),
+                            compactHorizontalPadding = true,
+                        )
+                        ExtraKey(
+                            label = "→",
+                            onClick = { sendKeyCode(KeyEvent.KEYCODE_DPAD_RIGHT) },
+                            modifier = Modifier.width(36.dp),
+                            compactHorizontalPadding = true,
+                        )
+                    }
                 }
             }
         }
@@ -1651,8 +1716,10 @@ private fun ExtraKeysBar(
 private fun ExtraKey(
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     active: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    compactHorizontalPadding: Boolean = false,
 ) {
     val shape = RoundedCornerShape(6.dp)
     val background = if (active) {
@@ -1667,6 +1734,7 @@ private fun ExtraKey(
     }
     Surface(
         modifier = Modifier
+            .then(modifier)
             .height(27.dp)
             .clip(shape)
             .combinedClickable(
@@ -1682,7 +1750,7 @@ private fun ExtraKey(
         ),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 6.dp),
+            modifier = Modifier.padding(horizontal = if (compactHorizontalPadding) 2.dp else 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

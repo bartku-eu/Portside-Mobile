@@ -2,6 +2,7 @@ package com.bartku.portsidemobile
 
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.geometry.Offset
@@ -206,6 +207,28 @@ class TerminalScreenInteractionTest {
         composeRule.onNodeWithContentDescription("Pokaż dodatkowe klawisze").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("ESC").assertExists()
+    }
+
+    @Test
+    fun extraKeysUseCompactNavigationClusterAndPaletteShortcuts() {
+        setContent()
+
+        composeRule.onNodeWithText("Ctrl+C").assertDoesNotExist()
+        composeRule.onNodeWithText("Ctrl+D").assertDoesNotExist()
+        composeRule.onNodeWithText("Wklej").assertExists()
+        composeRule.onNodeWithText("Snippety").assertExists()
+        composeRule.onNodeWithText("PGUP").assertExists()
+        composeRule.onNodeWithText("PGDN").assertExists()
+        composeRule.onNodeWithText("↑").assertExists()
+        composeRule.onNodeWithText("←").assertExists()
+        composeRule.onNodeWithText("↓").assertExists()
+        composeRule.onNodeWithText("→").assertExists()
+
+        composeRule.onNodeWithText("CTRL").performTouchInput { longClick() }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Ctrl+C").assertExists()
+        composeRule.onNodeWithText("Ctrl+D").assertExists()
     }
 
     @Test
