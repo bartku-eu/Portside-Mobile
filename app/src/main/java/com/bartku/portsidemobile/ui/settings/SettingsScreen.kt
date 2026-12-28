@@ -91,7 +91,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val GITHUB_URL = "https://github.com/baciany"
+private const val GITHUB_URL = "https://github.com/bartku-eu"
 private const val BIOMETRIC_ALLOWED =
     BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
 

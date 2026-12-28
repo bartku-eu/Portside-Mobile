@@ -308,7 +308,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 - **Application version/build display:** Faza i Build ID przed RTM; wersja produkcyjna i Build ID po RTM. W Ustawieniach pod kartą autora znajduje się wyśrodkowana stopka `Build <BuildID> · <Faza>` (po RTM `Build <BuildID> · <Wersja>`).
 - **Sekcja autora w Ustawieniach:** nagłówek `Autor` nad kartą; w karcie wyśrodkowana nazwa `BARTKU Dev Studio`, cztery okrągłe przyciski ikon (Pinterest, Facebook, X, GitHub) oraz `Copyright 2026 by Bartku`.
-- **GitHub:** aktywny link `https://github.com/baciany`.
+- **GitHub:** aktywny link `https://github.com/bartku-eu`.
 - **Pinterest / Facebook / X:** nieaktywne placeholdery do czasu podania prawdziwych adresów profili; po kliknięciu komunikat „Link będzie dostępny wkrótce”.
 - **Creator website / Instagram / Donations:** Placeholder
 - **Credits/third-party acknowledgements:** Termux (`terminal-emulator`, `terminal-view` — Apache 2.0), SSHJ / JSch.
@@ -397,7 +397,7 @@ Brak pliku `mockup_3views.jpg` — właściciel zdecydował o pominięciu mock-u
 | Item | Type | Impact | Proposed default or resolution | Owner decision |
 |---|---|---|---|---|
 | Biblioteka SSH (`SSHJ` vs `mwiede/jsch`) | decision | Kompatybilność z kluczami `Ed25519`/RSA i SFTP | `SSHJ` — kierunek zatwierdzony; zgodność z Androidem zostanie zweryfikowana na początku etapu 2 | Zatwierdzone: SSHJ |
-| Repozytorium GitHub | decision | Backup i współpraca | Nowe prywatne repozytorium `baciany/Portside-Mobile`, gałąź `main` | Zatwierdzone |
+| Repozytorium GitHub | decision | Backup i współpraca | Nowe prywatne repozytorium `bartku-eu/Portside-Mobile`, gałąź `main` | Zatwierdzone |
 | Nazwa i identyfikator aplikacji | decision | Instalacja i przyszłe aktualizacje | Projekt Portside Mobile, etykieta `Portside`, `applicationId` `com.bartku.portsidemobile` | Zatwierdzone |
 | `targetSdk` | decision | Zgodność z bieżącym baseline Androida | `targetSdk 36`, `compileSdk 37`, `minSdk 26` | Zatwierdzone |
 | Brak mock-upu | decision | Brak referencji graficznej | UI oparte na specyfikacji, `Design.md` i logo Portside | Zatwierdzone: pominąć mock-up |
