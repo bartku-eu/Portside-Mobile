@@ -9,12 +9,26 @@
 </p>
 
 <p align="center">
-  Status: <strong>Beta</strong> (stage 3/4) · Build <strong>261222008</strong> · Android (Kotlin + Jetpack Compose)
+  Status: <strong>RC</strong> · Build <strong>261230007</strong> (versionCode 160) · Android (Kotlin + Jetpack Compose)
 </p>
 
 <p align="center">
   <a href="README.pl.md">Polski</a>
 </p>
+
+## Download and installation
+
+- **Release:** [Portside Mobile RC-261230007](https://github.com/bartku-eu/Portside-Mobile/releases/tag/rc-261230007) (GitHub pre-release)
+- **APK:** `Portside-RC-261230007.apk`
+- **Requirement:** Android 8.0 or newer (API 26+)
+- **SHA-256:** `f58b02b549f1e4de37f553c0e2eb79db1cd9e6372b1784825e2d39cc2d383118`
+
+Installation on the phone:
+1. Open the release page in the phone browser and download `Portside-RC-261230007.apk`.
+2. When prompted, enable **Install unknown apps** for the browser.
+3. Open the downloaded APK and confirm installation.
+
+If an earlier Beta/debug build is installed, export a JSON backup in Settings, uninstall it first, and then install this RC — the release APK is signed with a new release key, so Android cannot update over the debug-signed build.
 
 ## Screenshots
 
@@ -57,18 +71,20 @@ Roborazzi JVM screenshots (light/dark, PL/EN).
 Point `ANDROID_HOME` or an untracked `local.properties` at the Android SDK.
 
 ```bash
-python3 tools/allocate_build_id.py --phase Beta
+python3 tools/allocate_build_id.py --phase RC
 ./gradlew :app:assembleDebug
 
 ./gradlew :data:testDebugUnitTest :ssh:testDebugUnitTest :app:testDebugUnitTest
 ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true -Proborazzi.test.verify=false
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. JVM tests and screenshots run on Linux without an emulator; APK installation and real-device behaviour are verified by the owner on a phone.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. JVM tests and screenshots run on Linux without an emulator; APK installation and real-device behaviour are verified by the owner on a phone. Release builds require a release keystore configuration outside the repository (`PORTSIDE_KEYSTORE_PROPERTIES` pointing to `keystore.properties`).
 
 ## Limitations
 
-- All stage 3 and 4 features are in Beta. Moving to RC requires real-phone testing and owner approval. JVM tests do not cover system bars, keyboard, TalkBack or vendor-specific behaviour.
+- This is a **pre-release RC**; real-phone verification is still in progress.
+- JVM tests and Roborazzi screenshots do not cover system bars, keyboard, TalkBack, vendor-specific behaviour, real DPI or performance.
+- Upgrading from a debug-signed Beta build requires uninstalling the old app (and exporting a backup first).
 
 ## Documentation
 

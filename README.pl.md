@@ -9,12 +9,26 @@
 </p>
 
 <p align="center">
-  Status: <strong>Beta</strong> (etap 3/4) · Build <strong>261222008</strong> · Android (Kotlin + Jetpack Compose)
+  Status: <strong>RC</strong> · Build <strong>261230007</strong> (versionCode 160) · Android (Kotlin + Jetpack Compose)
 </p>
 
 <p align="center">
   <a href="README.md">English</a>
 </p>
+
+## Pobieranie i instalacja
+
+- **Wydanie:** [Portside Mobile RC-261230007](https://github.com/bartku-eu/Portside-Mobile/releases/tag/rc-261230007) (GitHub pre-release)
+- **APK:** `Portside-RC-261230007.apk`
+- **Wymagania:** Android 8.0 lub nowszy (API 26+)
+- **SHA-256:** `f58b02b549f1e4de37f553c0e2eb79db1cd9e6372b1784825e2d39cc2d383118`
+
+Instalacja na telefonie:
+1. Otwórz stronę wydania w przeglądarce telefonu i pobierz `Portside-RC-261230007.apk`.
+2. Po pojawieniu się monitu włącz **Instaluj nieznane aplikacje** dla przeglądarki.
+3. Otwórz pobrany plik APK i potwierdź instalację.
+
+Jeśli zainstalowana jest wcześniejsza wersja Beta/debug, najpierw wykonaj eksport backupu JSON w Ustawieniach i odinstaluj ją — RC jest podpisana nowym kluczem wydawniczym, więc Android nie zainstaluje jej jako aktualizacji nad wersją debug.
 
 ## Zrzuty ekranu
 
@@ -57,18 +71,20 @@ Zrzuty wygenerowane przez Roborazzi na JVM (jasny/ciemny motyw, PL/EN).
 Wskaż SDK Androida przez `ANDROID_HOME` lub niewersjonowany `local.properties` (`sdk.dir=/workspace/android-sdk`).
 
 ```bash
-python3 tools/allocate_build_id.py --phase Beta
+python3 tools/allocate_build_id.py --phase RC
 ./gradlew :app:assembleDebug
 
 ./gradlew :data:testDebugUnitTest :ssh:testDebugUnitTest :app:testDebugUnitTest
 ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true -Proborazzi.test.verify=false
 ```
 
-APK debug trafia do `app/build/outputs/apk/debug/app-debug.apk`. Testy JVM i zrzuty działają na Linuksie bez emulatora; instalację APK i zachowanie aplikacji sprawdza właściciel na telefonie.
+APK debug trafia do `app/build/outputs/apk/debug/app-debug.apk`. Testy JVM i zrzuty działają na Linuksie bez emulatora; instalację APK i zachowanie aplikacji sprawdza właściciel na telefonie. Budowa wydania wymaga konfiguracji klucza poza repozytorium (`PORTSIDE_KEYSTORE_PROPERTIES` wskazujące `keystore.properties`).
 
 ## Ograniczenia
 
-- Wszystkie funkcje etapów 3 i 4 są w fazie Beta. Zmiana na RC wymaga testów na prawdziwym telefonie i zgody właściciela. Testy JVM nie sprawdzają systemowych pasków, klawiatury, TalkBack ani zachowania producenta urządzenia.
+- To **pre-release RC**; weryfikacja na prawdziwym telefonie jest nadal w toku.
+- Testy JVM i zrzuty Roborazzi nie sprawdzają systemowych pasków, klawiatury, TalkBack, zachowania producenta urządzenia, rzeczywistego DPI ani wydajności.
+- Aktualizacja z wersji Beta podpisanej kluczem debug wymaga odinstalowania starej aplikacji (najpierw eksport backupu).
 
 ## Dokumentacja
 

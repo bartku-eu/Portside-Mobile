@@ -1,4 +1,6 @@
 import groovy.json.JsonSlurper
+import java.io.File
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -23,6 +25,29 @@ val versionNameValue =
     if (phase == "RTM") (project.findProperty("versionName") as String? ?: "1.0.0")
     else "$phase-$buildId"
 
+val keystorePropertiesFile = File(
+    System.getenv("PORTSIDE_KEYSTORE_PROPERTIES")
+        ?: "/workspace/keys/Portside-Mobile/keystore.properties",
+)
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.isFile) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+val releaseSigningRequested = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
+if (releaseSigningRequested) {
+    val requiredKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    val missing = requiredKeys.filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+    if (!keystorePropertiesFile.isFile || missing.isNotEmpty()) {
+        throw GradleException(
+            "Release signing is not configured: expected ${keystorePropertiesFile.absolutePath} " +
+                "with keys $requiredKeys",
+        )
+    }
+}
+
 android {
     namespace = "com.bartku.portsidemobile"
     compileSdk = 37
@@ -38,9 +63,24 @@ android {
         buildConfigField("String", "PHASE", "\"$phase\"")
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.isFile) {
+            create("release") {
+                storeFile = File(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeType = keystoreProperties.getProperty("storeType", "PKCS12")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystorePropertiesFile.isFile) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

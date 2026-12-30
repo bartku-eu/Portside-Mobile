@@ -306,7 +306,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 ## 9. About and creator information
 
-- **Application version/build display:** Faza i Build ID przed RTM; wersja produkcyjna i Build ID po RTM. W Ustawieniach pod kartą autora znajduje się wyśrodkowana stopka `Build <BuildID> · <Faza>` (po RTM `Build <BuildID> · <Wersja>`).
+- **Application version/build display:** Faza i Build ID przed RTM; wersja produkcyjna i Build ID po RTM. W Ustawieniach w sekcji `INFORMACJE` na dole panelu aplikacji znajduje się wyśrodkowana linia `Build <BuildID> · <Faza>` (po RTM `Build <BuildID> · <Wersja>`).
 - **Sekcja informacyjna w Ustawieniach:** pojedynczy nagłówek `INFORMACJE` poza panelami; pod nim dwa panele bez nagłówków. Panel aplikacji: logo nad nazwą `Portside`, opis oraz wersja build na dole panelu (zamiast na dole Ustawień). Panel autora w stylu Txtly: nazwa `BARTKU.EU`, rząd pięciu okrągłych przycisków ikonowych 44 dp (globus → `https://bartku.eu`, Pinterest/Facebook/X jako placeholdery, GitHub → `https://github.bartku.eu`) oraz `Copyright 2026 by Bartku`; bez podpisu `Developer`.
 - **Developer:** `BARTKU.EU`.
 - **Strona internetowa:** aktywny link `https://bartku.eu`.
@@ -341,8 +341,8 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
-- **Current phase:** Beta (etapy 3 i 4 są rozwijane jako Beta; zmiana na RC wymaga zgody właściciela po testach)
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261230006` (pierwszy Pre-Alpha: `261217001`)
+- **Current phase:** RC (etapy 3 i 4 w wersji kandydującej; decyzją właściciela z 2026-12-30 opublikowana jako publiczny pre-release na GitHubie)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build RC: `261230007` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)
@@ -410,6 +410,7 @@ Brak pliku `mockup_3views.jpg` — właściciel zdecydował o pominięciu mock-u
 | Dodawanie hosta | decision | Dostępność akcji na Dashboardzie | FAB `+` w prawym dolnym rogu, widoczny także przy pustej liście i braku wyników | Zatwierdzone |
 | Sekcja autora | decision | Spójność z pozostałymi aplikacjami | Nagłówek `INFORMACJE` poza panelami; panel aplikacji (logo obok nazwy, opis, build) i panel autora w stylu Txtly (`BARTKU.EU`, pięć okrągłych ikon: strona internetowa + placeholdery social + GitHub, copyright) | Zatwierdzone |
 | Uprawnienia `sudo NOPASSWD` dla `poweroff`/`suspend` | assumption | Bez tego akcje zasilania wymagają hasła | Wymagane ustawienie po stronie serwera Linux lub podanie hasła | Dokumentacja w README |
+| Publikacja RC / widoczność repo | decision | Wydanie RC jako publiczny pre-release | Decyzja właściciela z 2026-12-30: RC `261230007` opublikowany jako pre-release na GitHubie, repozytorium publiczne, nowy klucz wydawniczy poza repo (backup w OneDrive) | Zatwierdzone |
 
 ## 17. Project-specific rules and approvals
 
