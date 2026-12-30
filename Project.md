@@ -307,10 +307,12 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 ## 9. About and creator information
 
 - **Application version/build display:** Faza i Build ID przed RTM; wersja produkcyjna i Build ID po RTM. W Ustawieniach pod kartą autora znajduje się wyśrodkowana stopka `Build <BuildID> · <Faza>` (po RTM `Build <BuildID> · <Wersja>`).
-- **Sekcja autora w Ustawieniach:** nagłówek `Autor` nad kartą; w karcie wyśrodkowana nazwa `BARTKU Dev Studio`, cztery okrągłe przyciski ikon (Pinterest, Facebook, X, GitHub) oraz `Copyright 2026 by Bartku`.
-- **GitHub:** aktywny link `https://github.com/bartku-eu`.
+- **Sekcja autora w Ustawieniach:** nagłówek `Autor` nad kartą; w karcie wyśrodkowana nazwa `BARTKU.EU`, aktywne linki `Strona internetowa: bartku.eu` i `GitHub: github.bartku.eu`, cztery okrągłe przyciski ikon (Pinterest, Facebook, X, GitHub) oraz `Copyright 2026 by Bartku`.
+- **Developer:** `BARTKU.EU`.
+- **Strona internetowa:** aktywny link `https://bartku.eu`.
+- **GitHub:** aktywny link `https://github.bartku.eu`.
 - **Pinterest / Facebook / X:** nieaktywne placeholdery do czasu podania prawdziwych adresów profili; po kliknięciu komunikat „Link będzie dostępny wkrótce”.
-- **Creator website / Instagram / Donations:** Placeholder
+- **Instagram / Donations:** Placeholder
 - **Credits/third-party acknowledgements:** Termux (`terminal-emulator`, `terminal-view` — Apache 2.0), SSHJ / JSch.
 
 ## 10. Technology and architecture
@@ -340,7 +342,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Beta (etapy 3 i 4 są rozwijane jako Beta; zmiana na RC wymaga zgody właściciela po testach)
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261222008` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261230002` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)
@@ -406,11 +408,11 @@ Brak pliku `mockup_3views.jpg` — właściciel zdecydował o pominięciu mock-u
 | Terminal w Alpha | scope | Jedna aktywna sesja SSH | Wielosesyjne zakładki są zaplanowane na etap 3 (Beta); w Alpha działa jedna sesja z możliwością ponownego połączenia | Zgodne z planem |
 | Nawigacja główna | decision | Miejsce na treść na telefonie | Szuflada otwierana hamburgerem zamiast dolnego paska; hamburger zastępuje logo w top barze | Zatwierdzone |
 | Dodawanie hosta | decision | Dostępność akcji na Dashboardzie | FAB `+` w prawym dolnym rogu, widoczny także przy pustej liście i braku wyników | Zatwierdzone |
-| Sekcja autora | decision | Spójność z pozostałymi aplikacjami | Układ według referencji: BARTKU Dev Studio, cztery ikony społecznościowe, copyright, stopka Build ID | Zatwierdzone |
+| Sekcja autora | decision | Spójność z pozostałymi aplikacjami | Układ: BARTKU.EU, linki bartku.eu i github.bartku.eu, cztery ikony społecznościowe z placeholderami poza GitHubem, copyright, stopka Build ID | Zatwierdzone (aktualizacja BARTKU.EU) |
 | Uprawnienia `sudo NOPASSWD` dla `poweroff`/`suspend` | assumption | Bez tego akcje zasilania wymagają hasła | Wymagane ustawienie po stronie serwera Linux lub podanie hasła | Dokumentacja w README |
 
 ## 17. Project-specific rules and approvals
 
 - **Approved deviations:** Nawigacja główna przez modalną szufladę zamiast dolnego paska (więcej miejsca na treść); gest otwierania szuflady wyłączony na ekranie Terminala w celu uniknięcia kolizji z gestami terminala.
 - **Explicitly prohibited behaviour:** Używanie `WebView` + `xterm.js` jako głównego emulatora terminala; logowanie haseł i kluczy prywatnych; automatyczne wysyłanie wielowierszowego wklejenia bez ostrzeżenia, gdy zdalny program nie obsługuje bracketed paste.
-- **Owner-approved technical choices:** Natywny Kotlin + Jetpack Compose + moduły terminala z Termuxa; Room, DataStore, Android Keystore (AES-GCM), SSHJ; repozytorium `Portside-Mobile`; `applicationId` `com.bartku.portsidemobile`; `targetSdk 36`; brak mock-upu; ciche powiadomienie sesji; szuflada nawigacyjna z hamburgerem; FAB dodawania hosta; sekcja autora w układzie BARTKU Dev Studio.
+- **Owner-approved technical choices:** Natywny Kotlin + Jetpack Compose + moduły terminala z Termuxa; Room, DataStore, Android Keystore (AES-GCM), SSHJ; repozytorium `Portside-Mobile`; `applicationId` `com.bartku.portsidemobile`; `targetSdk 36`; brak mock-upu; ciche powiadomienie sesji; szuflada nawigacyjna z hamburgerem; FAB dodawania hosta; sekcja autora w układzie BARTKU.EU.

@@ -1,11 +1,14 @@
 package com.bartku.portsidemobile
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import com.bartku.portsidemobile.data.settings.AppLanguage
 import com.bartku.portsidemobile.data.settings.AppSettings
 import com.bartku.portsidemobile.data.settings.ThemeMode
@@ -80,6 +83,21 @@ class SettingsScreenInteractionTest {
         composeRule.onNodeWithText("Polski").performClick()
         composeRule.waitForIdle()
         assertEquals(AppLanguage.POLISH, selectedLanguage)
+    }
+
+    @Test
+    fun authorSectionShowsBartkuEuLinksAndKeepsSocialPlaceholders() {
+        setContent()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("BARTKU.EU"))
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("BARTKU.EU").assertExists()
+        composeRule.onNodeWithText("Strona internetowa: bartku.eu").assertExists()
+        composeRule.onNodeWithText("GitHub: github.bartku.eu").assertExists()
+        composeRule.onNodeWithContentDescription("Pinterest").assertExists()
+        composeRule.onNodeWithContentDescription("Facebook").assertExists()
+        composeRule.onNodeWithContentDescription("X").assertExists()
+        composeRule.onNodeWithContentDescription("GitHub").assertExists()
     }
 
     @Test

@@ -78,4 +78,4 @@ APK debug trafia do `app/build/outputs/apk/debug/app-debug.apk`. Testy JVM i zrz
 
 MIT — zobacz [LICENSE](LICENSE). Biblioteki zewnętrzne i komponenty Termux zachowują własne licencje.
 
-**Autor:** BARTKU Dev Studio · [github.com/bartku-eu](https://github.com/bartku-eu) · © 2026 Bartosz Kuźduba
+**Autor:** BARTKU.EU · [bartku.eu](https://bartku.eu) · [github.bartku.eu](https://github.bartku.eu) · © 2026 Bartosz Kuźduba

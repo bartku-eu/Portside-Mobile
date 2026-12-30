@@ -78,4 +78,4 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. JVM tes
 
 MIT — see [LICENSE](LICENSE). Third-party libraries and Termux components keep their own licenses.
 
-**Author:** BARTKU Dev Studio · [github.com/bartku-eu](https://github.com/bartku-eu) · © 2026 Bartosz Kuźduba
+**Author:** BARTKU.EU · [bartku.eu](https://bartku.eu) · [github.bartku.eu](https://github.bartku.eu) · © 2026 Bartosz Kuźduba

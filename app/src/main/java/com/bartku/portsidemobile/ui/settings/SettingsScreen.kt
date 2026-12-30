@@ -91,7 +91,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val GITHUB_URL = "https://github.com/bartku-eu"
+private const val WEBSITE_URL = "https://bartku.eu"
+private const val GITHUB_URL = "https://github.bartku.eu"
 private const val BIOMETRIC_ALLOWED =
     BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
@@ -601,6 +602,7 @@ fun SettingsScreen(
 
             item {
                 AuthorCard(
+                    onWebsiteClick = { uriHandler.openUri(WEBSITE_URL) },
                     onGithubClick = { uriHandler.openUri(GITHUB_URL) },
                     onComingSoon = {
                         scope.launch {
@@ -813,6 +815,7 @@ private fun BackupPasswordDialog(
 
 @Composable
 private fun AuthorCard(
+    onWebsiteClick: () -> Unit,
     onGithubClick: () -> Unit,
     onComingSoon: () -> Unit,
 ) {
@@ -834,7 +837,30 @@ private fun AuthorCard(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(6.dp))
+            TextButton(
+                onClick = onWebsiteClick,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_author_website),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            TextButton(
+                onClick = onGithubClick,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_author_github),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,

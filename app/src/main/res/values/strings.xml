@@ -251,7 +251,9 @@
     <string name="settings_build_footer">Build %1$s · %2$s</string>
     <string name="settings_about_purpose">A private, local app for managing home servers over SSH, SFTP and Wake-on-LAN.</string>
     <string name="settings_author">Author</string>
-    <string name="settings_author_studio">BARTKU Dev Studio</string>
+    <string name="settings_author_studio">BARTKU.EU</string>
+    <string name="settings_author_website">Website: bartku.eu</string>
+    <string name="settings_author_github">GitHub: github.bartku.eu</string>
     <string name="settings_copyright">Copyright 2026 by Bartku</string>
     <string name="settings_social_pinterest">Pinterest</string>
     <string name="settings_social_facebook">Facebook</string>
