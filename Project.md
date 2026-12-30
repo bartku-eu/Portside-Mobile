@@ -307,7 +307,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 ## 9. About and creator information
 
 - **Application version/build display:** Faza i Build ID przed RTM; wersja produkcyjna i Build ID po RTM. W Ustawieniach pod kartą autora znajduje się wyśrodkowana stopka `Build <BuildID> · <Faza>` (po RTM `Build <BuildID> · <Wersja>`).
-- **Sekcja informacyjna w Ustawieniach:** pojedynczy nagłówek `INFORMACJE` poza panelami; pod nim dwa panele bez nagłówków. Panel aplikacji: logo obok nazwy `Portside`, opis oraz wersja build na dole panelu (zamiast na dole Ustawień). Panel autora w stylu Txtly: nazwa `BARTKU.EU`, rząd pięciu okrągłych przycisków ikonowych 44 dp (globus → `https://bartku.eu`, Pinterest/Facebook/X jako placeholdery, GitHub → `https://github.bartku.eu`) oraz `Copyright 2026 by Bartku`; bez podpisu `Developer`.
+- **Sekcja informacyjna w Ustawieniach:** pojedynczy nagłówek `INFORMACJE` poza panelami; pod nim dwa panele bez nagłówków. Panel aplikacji: logo nad nazwą `Portside`, opis oraz wersja build na dole panelu (zamiast na dole Ustawień). Panel autora w stylu Txtly: nazwa `BARTKU.EU`, rząd pięciu okrągłych przycisków ikonowych 44 dp (globus → `https://bartku.eu`, Pinterest/Facebook/X jako placeholdery, GitHub → `https://github.bartku.eu`) oraz `Copyright 2026 by Bartku`; bez podpisu `Developer`.
 - **Developer:** `BARTKU.EU`.
 - **Strona internetowa:** aktywny link `https://bartku.eu`.
 - **GitHub:** aktywny link `https://github.bartku.eu`.
@@ -342,7 +342,7 @@ Aplikacja jest przeznaczona dla jednego użytkownika (właściciela urządzenia)
 - **Build ID source:** `build-state.json` via `tools/allocate_build_id.py`
 - **Build ID format:** `YYMMDDNNN`
 - **Current phase:** Beta (etapy 3 i 4 są rozwijane jako Beta; zmiana na RC wymaga zgody właściciela po testach)
-- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261230004` (pierwszy Pre-Alpha: `261217001`)
+- **Current Build ID:** Zarządzany przez `build-state.json`; ostatni zweryfikowany build Beta: `261230006` (pierwszy Pre-Alpha: `261217001`)
 - **Android `versionCode` source:** `build-state.json`
 - **Android `versionName` pre-RTM:** `<Phase>-<BuildID>`
 - **Android `versionName` RTM:** produkcyjna wersja (`1.0.0`)
