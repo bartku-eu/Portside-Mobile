@@ -40,7 +40,7 @@ Zrzuty wygenerowane przez Roborazzi na JVM (jasny/ciemny motyw, PL/EN).
 - **SFTP:** wiele równoczesnych sesji w tle, breadcrumb, wyszukiwanie rekurencyjne, ulubione pliki/foldery, ukryte pliki, wysyłanie/pobieranie przez SAF, zmiana nazwy, usuwanie i edycja plików tekstowych do 1 MB.
 - **Wake-on-LAN i zasilanie:** bezpośredni WoL, relay przez inny host SSH z placeholderami `{mac}`, `{broadcast}`, `{port}`, akcje `Uśpij`, `Restart`, `Wyłącz` z potwierdzeniem.
 - **Bezpieczeństwo i dane:** Room v5 (hosty, snippety, Known Hosts, ulubione), DataStore, Android Keystore (AES-256-GCM) dla haseł i kluczy, generator kluczy Ed25519, import klucza z pliku, blokada biometryczna, backup/import JSON z opcjonalnym szyfrowaniem.
-- **Dodatki:** snippets, skróty aplikacji (SSH/SFTP i aktywne sesje), motywy ciemny/jasny/systemowy, lokalizacja PL/EN, sekcja Autor.
+- **Dodatki:** snippets, skróty aplikacji (SSH/SFTP i aktywne sesje), motywy ciemny/jasny/systemowy, lokalizacja PL/EN, sekcja INFORMACJE (panel aplikacji i panel autora BARTKU.EU).
 
 ## Technologia
 

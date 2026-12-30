@@ -40,7 +40,7 @@ Roborazzi JVM screenshots (light/dark, PL/EN).
 - **SFTP:** multiple background sessions, breadcrumb navigation, recursive search, favourite files/folders, hidden files, SAF upload/download, rename, delete and text editing up to 1 MB.
 - **Wake-on-LAN and power:** direct WoL, relay through another SSH host with `{mac}`, `{broadcast}`, `{port}` placeholders, and confirmed Sleep/Restart/Power-off actions.
 - **Security and data:** Room v5 (hosts, snippets, Known Hosts, favourites), DataStore, Android Keystore (AES-256-GCM) for passwords and keys, Ed25519 key generator, key import, biometric lock, JSON backup/import with optional encryption.
-- **Extras:** snippets, app shortcuts (SSH/SFTP and active sessions), light/dark/system themes, PL/EN localization and an Author section.
+- **Extras:** snippets, app shortcuts (SSH/SFTP and active sessions), light/dark/system themes, PL/EN localization and an Information section (app panel plus BARTKU.EU author panel).
 
 ## Tech stack
 

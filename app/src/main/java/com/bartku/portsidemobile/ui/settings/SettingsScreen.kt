@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -566,38 +567,11 @@ fun SettingsScreen(
             }
 
             item {
-                SectionCard(title = stringResource(R.string.settings_section_about)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PortsideLogo(
-                            modifier = Modifier.size(64.dp),
-                            contentDescription = null,
-                        )
-                        Spacer(Modifier.width(14.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.settings_about_name),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(R.string.settings_about_subtitle),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = stringResource(R.string.settings_about_purpose),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                SectionHeader(text = stringResource(R.string.settings_section_info))
             }
 
             item {
-                SectionHeader(text = stringResource(R.string.settings_author))
+                AppInfoCard(buildDisplay = resolvedBuildDisplay)
             }
 
             item {
@@ -613,15 +587,7 @@ fun SettingsScreen(
             }
 
             item {
-                Text(
-                    text = resolvedBuildDisplay,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 8.dp),
-                )
+                Spacer(Modifier.height(8.dp))
             }
         }
     }
@@ -814,6 +780,54 @@ private fun BackupPasswordDialog(
 }
 
 @Composable
+private fun AppInfoCard(buildDisplay: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                PortsideLogo(
+                    modifier = Modifier.size(48.dp),
+                    contentDescription = null,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.settings_about_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.settings_about_purpose),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = buildDisplay,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
 private fun AuthorCard(
     onWebsiteClick: () -> Unit,
     onGithubClick: () -> Unit,
@@ -828,68 +842,56 @@ private fun AuthorCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = stringResource(R.string.settings_author_studio),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(6.dp))
-            TextButton(
-                onClick = onWebsiteClick,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_author_website),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            TextButton(
-                onClick = onGithubClick,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_author_github),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                SocialButton(
+                    iconRes = R.drawable.ic_social_website,
+                    label = stringResource(R.string.settings_social_website),
+                    onClick = onWebsiteClick,
+                )
+                Spacer(Modifier.width(12.dp))
                 SocialButton(
                     iconRes = R.drawable.ic_social_pinterest,
                     label = stringResource(R.string.settings_social_pinterest),
                     onClick = onComingSoon,
                 )
+                Spacer(Modifier.width(12.dp))
                 SocialButton(
                     iconRes = R.drawable.ic_social_facebook,
                     label = stringResource(R.string.settings_social_facebook),
                     onClick = onComingSoon,
                 )
+                Spacer(Modifier.width(12.dp))
                 SocialButton(
                     iconRes = R.drawable.ic_social_x,
                     label = stringResource(R.string.settings_social_x),
                     onClick = onComingSoon,
                 )
+                Spacer(Modifier.width(12.dp))
                 SocialButton(
                     iconRes = R.drawable.ic_social_github,
                     label = stringResource(R.string.settings_social_github),
                     onClick = onGithubClick,
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             Text(
                 text = stringResource(R.string.settings_copyright),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
@@ -903,31 +905,29 @@ private fun SocialButton(
     label: String,
     onClick: () -> Unit,
 ) {
-    Surface(
+    IconButton(
         onClick = onClick,
-        modifier = Modifier.size(52.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .size(44.dp)
+            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = label,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            modifier = Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
     }
 }
 
 @Composable
 private fun SectionHeader(text: String) {
     Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp),
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
     )
 }
 

@@ -86,14 +86,20 @@ class SettingsScreenInteractionTest {
     }
 
     @Test
-    fun authorSectionShowsBartkuEuLinksAndKeepsSocialPlaceholders() {
+    fun infoSectionShowsAppAuthorAndSocialPlaceholders() {
         setContent()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("BARTKU.EU"))
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithText("INFORMACJE").assertExists()
+        composeRule.onNodeWithText("Portside").assertExists()
+        composeRule.onNodeWithText("Portside Mobile").assertDoesNotExist()
+        composeRule.onNodeWithText("Build 261217067 · Beta").assertExists()
         composeRule.onNodeWithText("BARTKU.EU").assertExists()
-        composeRule.onNodeWithText("Strona internetowa: bartku.eu").assertExists()
-        composeRule.onNodeWithText("GitHub: github.bartku.eu").assertExists()
+        composeRule.onNodeWithText("Developer").assertDoesNotExist()
+        composeRule.onNodeWithText("Strona internetowa: bartku.eu").assertDoesNotExist()
+        composeRule.onNodeWithText("GitHub: github.bartku.eu").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Strona internetowa").assertExists()
         composeRule.onNodeWithContentDescription("Pinterest").assertExists()
         composeRule.onNodeWithContentDescription("Facebook").assertExists()
         composeRule.onNodeWithContentDescription("X").assertExists()
